@@ -156,10 +156,30 @@ async def download(hass: HomeAssistant, url: str) -> str:
     except (aiohttp.ClientError, TimeoutError) as err:
         LOGGER.warning("Calendar download failed (%s)", type(err).__name__)
         raise ExternalError("download_failed") from err
+    # The decoding of up to MAX_BYTES runs in the executor, not on the event loop.
+    return await hass.async_add_executor_job(_decode, b"".join(chunks))
+
+
+def _decode(raw: bytes) -> str:
     try:
-        return b"".join(chunks).decode("utf-8")
+        return raw.decode("utf-8")
     except UnicodeDecodeError as err:
         raise ExternalError("invalid_ics") from err
+
+
+def _moment(value: Any, zone: Any) -> datetime | None:
+    """A Home Assistant event time in the local zone: a date (all day) or a date and time."""
+    if not isinstance(value, str):
+        return None
+    try:
+        if len(value) == 10:
+            return datetime.combine(date.fromisoformat(value), datetime.min.time(), zone)
+        parsed = dt_util.parse_datetime(value)
+    except ValueError:
+        return None
+    if parsed is None:
+        return None
+    return dt_util.as_local(parsed) if parsed.tzinfo else parsed.replace(tzinfo=zone)
 
 
 def _on_day(calendar: Calendar, day: date) -> list[Any]:
@@ -188,25 +208,18 @@ class ExternalCalendar(CalendarEntity):
 
     _attr_has_entity_name = False
 
-    def __init__(self, entry_id: str, source: dict[str, Any], text: str | None) -> None:
+    def __init__(self, entry_id: str, source: dict[str, Any], calendar: Calendar | None) -> None:
+        """The entity takes a calendar that is already parsed (see ExternalManager): it never
+        parses the file itself, on the event loop or elsewhere."""
         self.source_id = str(source["id"])
         self._attr_name = str(source.get("name") or f"ext_{self.source_id}")
         self._attr_unique_id = f"{entry_id}_ext_{self.source_id}"
-        self._calendar: Calendar | None = self._parsed(text)
+        self._calendar: Calendar | None = calendar
 
     @property
     def suggested_object_id(self) -> str:
         """The entity id stays calendar.family_hub_ext_<id>, whatever the name is."""
         return f"family_hub_ext_{self.source_id}"
-
-    @staticmethod
-    def _parsed(text: str | None) -> Calendar | None:
-        if not text:
-            return None
-        try:
-            return parse(text)
-        except ExternalError:
-            return None
 
     @property
     def event(self) -> CalendarEvent | None:
@@ -222,9 +235,9 @@ class ExternalCalendar(CalendarEntity):
         return self._calendar
 
     @callback
-    def set_content(self, text: str | None) -> None:
-        """Replace the calendar with a new ICS text and tell Home Assistant."""
-        self._calendar = self._parsed(text)
+    def set_content(self, calendar: Calendar | None) -> None:
+        """Replace the calendar (already parsed) and tell Home Assistant."""
+        self._calendar = calendar
         if self.hass is not None:
             self.async_write_ha_state()
 
@@ -318,13 +331,27 @@ class ExternalManager:
 
     # ---- lifecycle ----
 
-    def build_entities(self) -> list[ExternalCalendar]:
-        """One entity per source, with its last valid content."""
-        self.entities = {
-            s["id"]: ExternalCalendar(self._entry.entry_id, s, self.content(s["id"]))
-            for s in self.sources()
-        }
-        return list(self.entities.values())
+    async def async_parse(self, text: str) -> Calendar:
+        """parse() in the executor: a large file is read there, never on the event loop."""
+        return await self._hass.async_add_executor_job(parse, text)
+
+    async def _async_parsed(self, text: str | None) -> Calendar | None:
+        """The parsed copy of a stored text, or None when there is none or it is not valid."""
+        if not text:
+            return None
+        try:
+            return await self.async_parse(text)
+        except ExternalError:
+            return None
+
+    async def async_build_entities(self) -> list[ExternalCalendar]:
+        """One entity per source, with its last valid content, parsed once here at start."""
+        entities: dict[str, ExternalCalendar] = {}
+        for source in self.sources():
+            calendar = await self._async_parsed(self.content(source["id"]))
+            entities[source["id"]] = ExternalCalendar(self._entry.entry_id, source, calendar)
+        self.entities = entities
+        return list(entities.values())
 
     async def async_start(self) -> None:
         self._unsubs.append(async_track_time_interval(self._hass, self._refresh_all, REFRESH_EVERY))
@@ -410,11 +437,13 @@ class ExternalManager:
             )
         ]
         types = self.waste_types()
+        # Each source is read once for the whole range, then the days are taken from that.
+        read = [(source, await self._names_between(source, start, days)) for source in sources]
         for offset in range(days):
             day = start + timedelta(days=offset)
             items: dict[str, dict[str, str]] = {}
-            for source in sources:
-                for name in await self._names_on(source, day):
+            for source, names_by_day in read:
+                for name in names_by_day.get(day, []):
                     kind = type_of(name, types)
                     label = kind["label"] if kind else name
                     color = kind["color"] if kind else str(source.get("color") or "#64748B")
@@ -430,6 +459,64 @@ class ExternalManager:
             if items:
                 found.append({"date": day.isoformat(), "items": list(items.values())})
         return found
+
+    async def _names_between(
+        self, source: dict[str, Any], start: date, days: int
+    ) -> dict[date, list[str]]:
+        """The titles of one source's events on each day of a range. A Home Assistant calendar is
+        read once for the whole range, not once for each day."""
+        zone = dt_util.get_default_time_zone()
+        window_start = datetime.combine(start, datetime.min.time(), zone)
+        window = [start + timedelta(days=offset) for offset in range(days)]
+        entity_id = source.get("calendar")
+        if entity_id:
+            events = await self._ha_window(str(entity_id), window_start, days)
+            names: dict[date, list[str]] = {}
+            for day in window:
+                day_start = datetime.combine(day, datetime.min.time(), zone)
+                day_end = day_start + timedelta(days=1)
+                names[day] = [
+                    title for title, first, last in events if first < day_end and last > day_start
+                ]
+            return names
+        calendar = self.entities.get(source["id"])
+        if calendar is None or calendar.calendar is None:
+            return {}
+        return {day: [str(e.summary) for e in _on_day(calendar.calendar, day)] for day in window}
+
+    async def _ha_window(
+        self, entity_id: str, start: datetime, days: int
+    ) -> list[tuple[str, datetime, datetime]]:
+        """The events of a Home Assistant calendar over a range: (title, first, last)."""
+        zone = dt_util.get_default_time_zone()
+        try:
+            response = await self._hass.services.async_call(
+                "calendar",
+                "get_events",
+                {
+                    "entity_id": entity_id,
+                    "start_date_time": start.isoformat(),
+                    "end_date_time": (start + timedelta(days=days)).isoformat(),
+                },
+                blocking=True,
+                return_response=True,
+            )
+        except HomeAssistantError as err:
+            LOGGER.warning("Could not read the events of %s: %s", entity_id, err)
+            return []
+        found = (response or {}).get(entity_id)
+        events: Any = found.get("events", []) if isinstance(found, dict) else []
+        if not isinstance(events, list):
+            return []
+        out: list[tuple[str, datetime, datetime]] = []
+        for event in events:
+            if not isinstance(event, dict) or not event.get("summary"):
+                continue
+            first = _moment(event.get("start"), zone)
+            last = _moment(event.get("end"), zone)
+            if first is not None and last is not None:
+                out.append((str(event["summary"]), first, last))
+        return out
 
     async def _names_on(self, source: dict[str, Any], day: date) -> list[str]:
         """The titles of one source's events on a day: from the external file, or from the
@@ -501,28 +588,28 @@ class ExternalManager:
         now = dt_util.now().isoformat()
         try:
             text = await download(self._hass, source["url"])
-            parse(text)
+            calendar = await self.async_parse(text)  # the one parse of this refresh
         except ExternalError as err:
             self.data["status"][source_id] = {**self.status(source_id), "error": err.code}
         else:
             self.data["contents"][source_id] = text
             self.data["status"][source_id] = {"updated": now, "error": None}
-            self._apply(source_id)
+            self._apply(source_id, calendar)
         await self.async_save()
 
     async def async_set_content(self, source_id: str, text: str) -> None:
         """Store a new file (validated first). Used for uploads and for replacements."""
-        parse(text)
+        calendar = await self.async_parse(text)  # the one parse of this upload
         self.data["contents"][source_id] = text
         self.data["status"][source_id] = {"updated": dt_util.now().isoformat(), "error": None}
-        self._apply(source_id)
+        self._apply(source_id, calendar)
         await self.async_save()
 
     @callback
-    def _apply(self, source_id: str) -> None:
+    def _apply(self, source_id: str, calendar: Calendar | None) -> None:
         entity = self.entities.get(source_id)
         if entity is not None:
-            entity.set_content(self.content(source_id))
+            entity.set_content(calendar)
 
     async def async_forget(self, source_id: str) -> None:
         self.data["contents"].pop(source_id, None)

@@ -66,9 +66,10 @@
   <sub>The whole install and setup, step by step: <a href="docs/videos/install-and-setup.mp4"><b>watch the video (2:30)</b></a>.</sub>
 </p>
 
-1. **Install the integration.** In HACS, open **⋮ → Custom repositories**, add
-   `https://github.com/EdisonACDC/family-hub` as an **Integration**, install **Family Hub**, then restart
-   Home Assistant. Add it under **Settings → Devices & services → Add integration**.
+1. **Install the integration.** In HACS, search for **Family Hub** and install it, then restart Home
+   Assistant. If you can't find it yet, open **⋮ → Custom repositories**, add
+   `https://github.com/EdisonACDC/family-hub` as an **Integration**, and install **Family Hub** from
+   there. Then add it under **Settings → Devices & services → Add integration**.
 2. **Install the add-on.** Use the button above, or go to **Settings → Add-ons → Add-on Store → ⋮ →
    Repositories** and paste `https://github.com/EdisonACDC/family-hub`. Open **Family Hub UI**, press
    **Install**, then **Start**.

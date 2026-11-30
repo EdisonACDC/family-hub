@@ -650,15 +650,20 @@ async def test_waste_days(
         {"id": "c", "type": "scuola", "persons": []},
     ]
 
-    async def names_on(source: dict[str, Any], day: date) -> list[str]:
-        if day != tomorrow:
-            return []
-        return {"a": ["Carta"], "b": ["SOLO-MAMMA"], "c": ["Gita"]}[source["id"]]
+    async def names_between(
+        source: dict[str, Any], start: date, days: int
+    ) -> dict[date, list[str]]:
+        # Only tomorrow has events, as the names of each source.
+        names = {"a": ["Carta"], "b": ["SOLO-MAMMA"], "c": ["Gita"]}[source["id"]]
+        return {
+            start + timedelta(days=n): (names if start + timedelta(days=n) == tomorrow else [])
+            for n in range(days)
+        }
 
     with (
         patch.object(external, "sources", return_value=sources),
         patch.object(external, "_ha_sources", return_value=[]),
-        patch.object(external, "_names_on", side_effect=names_on),
+        patch.object(external, "_names_between", side_effect=names_between),
     ):
         answer = await client.get(f"{API}waste?from={_today()}&days=7", headers=headers)
         text = await answer.text()

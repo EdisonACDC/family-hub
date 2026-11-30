@@ -142,7 +142,8 @@ async def _create_two_dates(
     await row.nth(0).locator(".chosen-start").press("Tab")
     await row.nth(0).locator(".chosen-end").fill("11:00")
     await row.nth(0).locator(".chosen-end").press("Tab")
-    await _tap_day(page, grid, cells, second, today)
+    # The picker stays on the first day's month after its tap, so the second is counted from there.
+    await _tap_day(page, grid, cells, second, first)
     await row.nth(1).locator(".chosen-start").fill("18:00")
     await row.nth(1).locator(".chosen-start").press("Tab")
     await row.nth(1).locator(".chosen-end").fill("19:30")

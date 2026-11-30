@@ -62,7 +62,7 @@
   <sub>Tutta l'installazione e la configurazione, passo per passo: <a href="docs/videos/install-and-setup.mp4"><b>guarda il video (2:30)</b></a>.</sub>
 </p>
 
-1. **Installa l'integrazione.** In HACS apri **⋮ → Repository personalizzati**, aggiungi `https://github.com/EdisonACDC/family-hub` come **Integrazione**, installa **Family Hub**, poi riavvia Home Assistant. Aggiungila da **Impostazioni → Dispositivi e servizi → Aggiungi integrazione**.
+1. **Installa l'integrazione.** In HACS cerca **Family Hub** e installala, poi riavvia Home Assistant. Se non la trovi ancora, apri **⋮ → Repository personalizzati**, aggiungi `https://github.com/EdisonACDC/family-hub` come **Integrazione** e installa **Family Hub** da lì. Aggiungila poi da **Impostazioni → Dispositivi e servizi → Aggiungi integrazione**.
 2. **Installa l'add-on.** Usa il pulsante qui sopra, oppure vai su **Impostazioni → Add-on → Add-on Store → ⋮ → Repository** e incolla `https://github.com/EdisonACDC/family-hub`. Apri **Family Hub UI**, premi **Installa**, poi **Avvia**.
 3. **Apri Family Hub** dal menu laterale. La procedura guidata si apre da sola la prima volta: dai un nome alla famiglia, aggiungi le persone, scegli i calendari, e hai finito.
 

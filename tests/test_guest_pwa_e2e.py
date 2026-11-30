@@ -723,8 +723,12 @@ async def test_my_shifts_in_the_web_app(
             assert labels == ["MAMattina", "POPomeriggio", "NONotte", "Riposo", "Cancella"]
             assert not await page.locator("#board-types").evaluate("d => d.open")
             # Three days of the month shown (the next month if this one ends too soon).
-            start = dt_util.now().date() + timedelta(days=1)
-            if (start + timedelta(days=2)).month != start.month:
+            today = dt_util.now().date()
+            start = today + timedelta(days=1)
+            if start.month != today.month:
+                # Today is the month's last day: tomorrow is in the next month, so show it.
+                await page.click(".board-nav button:has-text('›')")
+            elif (start + timedelta(days=2)).month != start.month:
                 await page.click(".board-nav button:has-text('›')")
                 start = (start + timedelta(days=3)).replace(day=1)
             days = [(start + timedelta(days=n)).isoformat() for n in range(3)]

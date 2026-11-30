@@ -56,7 +56,10 @@ def test_the_touch_time_picker_sets_hour_and_minute(stack_full: Stack, tablet: P
 
 
 def test_the_date_picker_shows_the_day_and_overlaps(stack_full: Stack, tablet: Page) -> None:
-    target = date.today() + timedelta(days=3)
+    # Three days ahead, or three days back when that would pass into the next month: the picker
+    # shows this month.
+    ahead = date.today() + timedelta(days=3)
+    target = ahead if ahead.month == date.today().month else date.today() - timedelta(days=3)
     stack_full.fake.events[FAMILY].append(
         stored_event(
             "Riunione lunga",

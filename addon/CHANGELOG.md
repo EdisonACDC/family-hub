@@ -1,5 +1,17 @@
 # Changelog: Family Hub UI (add-on)
 
+## 0.11.2
+
+Stabile. Correzione alla 0.11.1; nessuna modifica incompatibile.
+
+- **Calendari ICS**: il file di un calendario (fino a 5 MB) si legge fuori dal ciclo degli eventi,
+  all'avvio, all'aggiornamento, al caricamento e alla sostituzione. Ogni aggiornamento legge il file
+  una volta sola.
+- **Web app degli invitati, rifiuti**: la vista chiede a Home Assistant gli eventi di ogni calendario
+  una volta per tutto il periodo, non una volta per giorno.
+- **Installazione**: il README dice di cercare Family Hub in HACS; il repository personalizzato è
+  l'alternativa, se non lo trovi ancora.
+
 ## 0.11.1
 
 Stabile. Correzione alla 0.11.0; nessuna modifica incompatibile.

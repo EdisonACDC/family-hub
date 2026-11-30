@@ -184,7 +184,7 @@ async def async_setup_entry(
 
     entry.async_on_unload(async_track_time_change(hass, _extend_daily, hour=3, minute=20, second=0))
     # External calendars (ICS from a link or a file) are read-only entities of their own.
-    external = data.external.build_entities() if data.external else []
+    external = await data.external.async_build_entities() if data.external else []
     _remove_orphans(hass, entry, {str(c.unique_id) for c in [*calendars, *external]})
     _reserve_entity_ids(hass, entry, calendars)
     async_add_entities([*calendars, *external])

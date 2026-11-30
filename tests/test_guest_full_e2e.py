@@ -216,8 +216,14 @@ async def test_full_mode_is_the_panel(
     external = entry.runtime_data.external
     assert external is not None
 
-    async def names_on(source: dict[str, Any], day: date) -> list[str]:
-        return ["Carta"] if day == tomorrow else []
+    async def names_between(
+        source: dict[str, Any], start: date, days: int
+    ) -> dict[date, list[str]]:
+        # Only tomorrow has a pickup: the rest of the range is empty.
+        return {
+            start + timedelta(days=n): (["Carta"] if start + timedelta(days=n) == tomorrow else [])
+            for n in range(days)
+        }
 
     rubbish = [{"id": "r", "type": "rifiuti", "persons": []}]
 
@@ -260,7 +266,7 @@ async def test_full_mode_is_the_panel(
     with (
         patch.object(external, "sources", return_value=rubbish),
         patch.object(external, "_ha_sources", return_value=[]),
-        patch.object(external, "_names_on", side_effect=names_on),
+        patch.object(external, "_names_between", side_effect=names_between),
     ):
         async with playwright_api.async_playwright() as p:
             try:

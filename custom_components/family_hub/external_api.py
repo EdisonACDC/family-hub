@@ -32,7 +32,6 @@ from .external import (
     ExternalError,
     check_url,
     download,
-    parse,
 )
 from .waste import OPT_WASTE_TYPES, WasteTypeError, clean_types  # noqa: E402
 
@@ -233,11 +232,11 @@ async def ws_ics_add(
         if msg.get("url"):
             url = check_url(str(msg["url"]))
             text = await download(hass, url)
-            parse(text)
+            await manager.async_parse(text)
             source["url"] = url
         elif msg.get("content"):
             text = str(msg["content"])
-            parse(text)
+            await manager.async_parse(text)
         else:
             raise ExternalError("no_source")
     except ExternalError as err:

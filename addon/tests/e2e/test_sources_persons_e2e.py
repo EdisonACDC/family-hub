@@ -5,7 +5,6 @@ more than one calendar is shown once, with a dot for each other calendar."""
 from __future__ import annotations
 
 import copy
-from calendar import monthrange
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date, timedelta
@@ -21,11 +20,9 @@ OLD = "calendar.mamma"
 
 
 def _day() -> date:
-    """Today, so that it is in the week shown from today; yesterday on the month's last day, so
-    that the next day is still in this month."""
-    today = date.today()
-    last = monthrange(today.year, today.month)[1]
-    return today if today.day < last else today - timedelta(days=1)
+    """Today: it is in the week shown from today, and in the month view whatever the day of the
+    month. The next day (the holiday's end) may fall in the next month; the views do not show it."""
+    return date.today()
 
 
 @contextmanager
