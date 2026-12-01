@@ -116,6 +116,9 @@ class Target:
     alexa_volume: int | None = None
     # How the reminder sounds on the phone (see CONF_PHONE_SOUND).
     phone_sound: str = DEFAULT_PHONE_SOUND
+    # The Home Assistant user linked to the person: their profile language decides the text of
+    # their phone notification when the family chose "Come Home Assistant".
+    ha_user: str | None = None
 
 
 @dataclass(frozen=True)

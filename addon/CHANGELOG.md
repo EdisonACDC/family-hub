@@ -1,5 +1,51 @@
 # Changelog: Family Hub UI (add-on)
 
+## 0.12.0b2 (beta)
+
+### Italiano
+
+Beta. Nessuna modifica incompatibile.
+
+- **Profilo utente**: con «Come Home Assistant», il pannello usa davvero la lingua del profilo
+  dell'utente di Home Assistant. Nella 0.12.0b1 restava sempre quella di sistema.
+- **Notifiche sul telefono**: con «Come Home Assistant», il promemoria di una persona collegata a un
+  utente di Home Assistant arriva nella lingua del profilo di quell'utente. Senza profilo, o per una
+  persona non collegata, nella lingua della famiglia. Alexa, il tablet e i riepiloghi restano nella
+  lingua di Home Assistant.
+- **Invitati**: la web app usa la lingua dell'invito, se ne ha una, altrimenti quella della famiglia.
+  Gli invitati non sono utenti di Home Assistant, quindi non hanno un profilo.
+- **Aggiornamento in tempo reale**: il cambio di lingua nel profilo si vede al prossimo caricamento
+  della pagina, non subito.
+
+### English
+
+Beta. No breaking changes.
+
+- **User profile**: with "Come Home Assistant", the panel now really uses the language of the Home
+  Assistant user's profile. In 0.12.0b1 it always kept the system language.
+- **Phone notifications**: with "Come Home Assistant", a reminder for a person linked to a Home
+  Assistant user arrives in that user's profile language. Without a profile, or for a person not
+  linked to a user, it uses the family's language. Alexa, the tablet and the summaries stay in Home
+  Assistant's language.
+- **Guests**: the web app uses the invite's language if it has one, otherwise the family's. Guests
+  are not Home Assistant users, so they have no profile.
+- **Live update**: a change of language in the profile shows on the next page load, not at once.
+
+### Deutsch
+
+Beta. Keine inkompatiblen Änderungen.
+
+- **Benutzerprofil**: Mit „Wie Home Assistant" verwendet das Panel jetzt tatsächlich die Sprache
+  im Profil des Home-Assistant-Benutzers. In 0.12.0b1 blieb immer die Systemsprache.
+- **Benachrichtigungen auf dem Telefon**: Mit „Wie Home Assistant" kommt eine Erinnerung für eine
+  Person, die mit einem Home-Assistant-Benutzer verknüpft ist, in der Profilsprache dieses
+  Benutzers an. Ohne Profil oder für eine nicht verknüpfte Person in der Familiensprache. Alexa,
+  das Tablet und die Zusammenfassungen bleiben in der Sprache von Home Assistant.
+- **Gäste**: Die Web-App verwendet die Sprache der Einladung, falls vorhanden, sonst die der
+  Familie. Gäste sind keine Home-Assistant-Benutzer und haben daher kein Profil.
+- **Live-Aktualisierung**: Eine Sprachänderung im Profil wird erst beim nächsten Laden der Seite
+  sichtbar, nicht sofort.
+
 ## 0.12.0b1 (beta)
 
 Beta. Nessuna modifica incompatibile. Le installazioni esistenti tengono la lingua già salvata.

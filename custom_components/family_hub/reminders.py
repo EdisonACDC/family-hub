@@ -27,16 +27,19 @@ from .const import (
     CONF_ALEXA_VOLUME,
     CONF_ALL_DAY_REMINDER,
     CONF_CHANNELS,
+    CONF_HA_USER,
     CONF_LANGUAGE,
     CONF_PHONE_SOUND,
     DEFAULT_PHONE_SOUND,
     DEFAULT_REMINDERS,
+    LANGUAGES,
     OPT_PERSONS,
     OPT_REMINDERS,
     PERSON_CHANNELS,
     family_language,
 )
 from .notifier import Delivery, Target, async_dismiss, async_send, reminder_actions, texts_for
+from .user_language import user_profile_language
 from .weather import summary_line
 
 if TYPE_CHECKING:
@@ -239,9 +242,20 @@ class ReminderManager:
                     channels=frozenset(person.get(CONF_CHANNELS, PERSON_CHANNELS)),
                     alexa_volume=person.get(CONF_ALEXA_VOLUME),
                     phone_sound=person.get(CONF_PHONE_SOUND) or DEFAULT_PHONE_SOUND,
+                    ha_user=person.get(CONF_HA_USER) or None,
                 )
             )
         return targets
+
+    async def _language_of(self, target: Target) -> str:
+        """The language of one person's phone notification: the profile language of their Home
+        Assistant user when they have one and the family chose "Come Home Assistant", else the
+        family's language."""
+        if target.ha_user and self._entry.options.get(CONF_LANGUAGE) not in LANGUAGES:
+            profile = await user_profile_language(self._hass, target.ha_user)
+            if profile:
+                return profile
+        return self._language()
 
     def with_event_channels(
         self, targets: list[Target], notify: dict[str, Any] | None
@@ -300,12 +314,7 @@ class ReminderManager:
         if mark in record.get("sent", []):
             return
         settings = self.settings
-        text = texts_for(self._language())
-        if record["all_day"]:
-            message = f"{record['summary']} · {text['tomorrow']}"
-        else:
-            when = dt_util.as_local(datetime.fromisoformat(record["start"])).strftime("%H:%M")
-            message = f"{when} · {record['summary']}"
+        family = self._language()
         person_ids = [only] if only is not None else record.get("persons", [])
         notify = record.get("notify")
         targets = self.with_event_channels(self.targets_for(person_ids), notify)
@@ -314,22 +323,38 @@ class ReminderManager:
             # The event's own choice also opens the family-wide channel (Alexa is "speaker").
             names = {"phone": "phone", "alexa": "speaker", "tablet": "tablet"}
             channels = frozenset(names[c] for c in notify.get("channels", []) if c in names)
-        await async_send(
-            self._hass,
-            Delivery(
-                title=text["reminder"],
-                message=message,
-                notification_id=f"{NOTIFICATION_PREFIX}{uid}",
-                targets=[target for target in targets if not target.quiet],
-                channels=channels,
-                tts_entity=settings["tts_entity"],
-                tablet=_tablet_allowed(targets),
-                language=self._language(),
-                actions=reminder_actions(uid, text),
-                uid=uid,
-                url=self._event_url(record),
-            ),
-        )
+        # Each person's text is in their own language ("Come Home Assistant" with a linked user
+        # who has a profile language). The family's group also carries the tablet.
+        groups: dict[str, list[Target]] = {family: []}
+        for target in targets:
+            if not target.quiet:
+                groups.setdefault(await self._language_of(target), []).append(target)
+        message = ""
+        for language, group in groups.items():
+            text = texts_for(language)
+            if record["all_day"]:
+                line = f"{record['summary']} · {text['tomorrow']}"
+            else:
+                when = dt_util.as_local(datetime.fromisoformat(record["start"])).strftime("%H:%M")
+                line = f"{when} · {record['summary']}"
+            if language == family:
+                message = line
+            await async_send(
+                self._hass,
+                Delivery(
+                    title=text["reminder"],
+                    message=line,
+                    notification_id=f"{NOTIFICATION_PREFIX}{uid}",
+                    targets=group,
+                    channels=channels,
+                    tts_entity=settings["tts_entity"],
+                    tablet=_tablet_allowed(targets) if language == family else False,
+                    language=language,
+                    actions=reminder_actions(uid, text),
+                    uid=uid,
+                    url=self._event_url(record),
+                ),
+            )
         if mark_sent:
             record["sent"] = [*record.get("sent", []), mark]
             await self._store.async_save()

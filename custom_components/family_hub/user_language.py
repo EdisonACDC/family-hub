@@ -24,10 +24,24 @@ async def user_profile_language(hass: HomeAssistant, user_id: Any) -> str | None
         stored: Any = await async_user_store(hass, user_id)
     except Exception:  # noqa: BLE001 - an older or newer Home Assistant without this store
         return None
-    data: Any = stored[0] if isinstance(stored, tuple) and stored else None
-    if not isinstance(data, dict):
+    data = _user_data(stored)
+    if data is None:
         return None
+    # The language is stored under "language" as {"language": "de", "number_format": ...}.
     value = data.get("language")
     code = value.get("language") if isinstance(value, dict) else value
     code = str(code or "").split("-")[0].lower()
     return code if code in LANGUAGES else None
+
+
+def _user_data(stored: Any) -> dict[str, Any] | None:
+    """The data of a user's store. Current Home Assistant returns a UserStore with .data; older
+    versions returned a (store, data) pair. Anything else means no data."""
+    data = getattr(stored, "data", None)
+    if isinstance(data, dict):
+        return data
+    if isinstance(stored, tuple):
+        for part in reversed(stored):
+            if isinstance(part, dict):
+                return part
+    return None
