@@ -37,7 +37,14 @@ from ical.calendar import Calendar
 from ical.calendar_stream import IcsCalendarStream
 
 from . import manual_waste
-from .const import CONF_LANGUAGE, DOMAIN, OPT_MANUAL_WASTE, OPT_PERSONS, OPT_REMINDERS
+from .const import (
+    CONF_LANGUAGE,
+    DOMAIN,
+    OPT_MANUAL_WASTE,
+    OPT_PERSONS,
+    OPT_REMINDERS,
+    family_language,
+)
 from .notifier import Delivery, async_dismiss, async_send
 from .waste import default_waste_types, labels_for, type_of, types_from_options
 
@@ -309,11 +316,12 @@ class ExternalManager:
 
     def waste_types(self) -> list[dict[str, str]]:
         """The rubbish types (label, icon, text to look for, colour): the family's or defaults."""
-        return types_from_options(dict(self._entry.options))
+        return types_from_options(dict(self._entry.options), self._hass.config.language)
 
     def language(self) -> str:
-        """The family's language, for the words of a summary (English if none is set)."""
-        return str(self._entry.options.get(CONF_LANGUAGE) or "en")
+        """The family's language, for the words of a summary: the one chosen, or Home Assistant's
+        for "Come Home Assistant"."""
+        return family_language(self._entry.options.get(CONF_LANGUAGE), self._hass.config.language)
 
     def waste_styles(self) -> dict[str, str]:
         """The colour of each rubbish type, by id."""
@@ -620,7 +628,7 @@ class ExternalManager:
 
     async def async_remind(self, source: dict[str, Any], kind: str) -> None:
         """Send the reminders of one source for this moment: evening or morning."""
-        text_for = TEXTS.get(self._entry.options.get(CONF_LANGUAGE, "en"), TEXTS["en"])
+        text_for = TEXTS.get(self.language(), TEXTS["en"])
         today = dt_util.as_local(dt_util.now()).date()
         if source.get("type") == "rifiuti":
             # Rubbish: one reminder for all the pickups of the day, the evening before and the
@@ -656,7 +664,7 @@ class ExternalManager:
     async def _post(self, source: dict[str, Any], uid: str, message: str, title: str) -> None:
         if uid in self.data["done"]:
             return
-        lang = self._entry.options.get(CONF_LANGUAGE, "en")
+        lang = self.language()
         data = self._entry.runtime_data
         if data is None:
             return
@@ -682,7 +690,7 @@ class ExternalManager:
                 channels=frozenset(reminders.get("channels", [])),
                 tts_entity=None,
                 tablet=True,
-                language=str(self._entry.options.get(CONF_LANGUAGE) or "en"),
+                language=self.language(),
                 actions=actions,
                 uid=uid,
             ),

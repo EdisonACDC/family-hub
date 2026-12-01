@@ -2090,6 +2090,8 @@
   // the family's notifications and the guests' web app always speak the same one. Only the
   // language is written: the rest is what Home Assistant has, not the guide's unsaved draft.
   // Before the first save there is no family yet: the language is a preview until "Salva".
+  // "auto" is "Come Home Assistant": the page keeps the language it has, which the add-on's
+  // settings message sets for this user, so the page never asks for the code "auto" itself.
   function saveLanguageNow(language) {
     if (!state.draftConfigured) return;
     request({ op: "config_get" }).then(function (config) {
@@ -2103,7 +2105,7 @@
         sources: sourcesForSave(config.sources || {})
       };
       return request({ op: "config_save", config: saved }).then(function () {
-        state.savedLanguage = language;  // leaving the guide keeps it
+        state.savedLanguage = language === "auto" ? I.lang : language;  // leaving the guide keeps it
       });
     }).catch(function () { /* not saved now: it is saved with the guide's "Salva" */ });
   }
@@ -2111,9 +2113,10 @@
   function buildFamilyFields(box) {
     var f = I.f, fam = state.draft.family;
     box.appendChild(fieldRow(f("familyName"), textInput(fam.family_name, function (v) { fam.family_name = v; }, { maxlength: 60, required: true })));
-    box.appendChild(fieldRow(f("language"), selectInput([["it", "Italiano"], ["de", "Deutsch"], ["en", "English"]], fam.language, function (v) {
+    box.appendChild(fieldRow(f("language"), selectInput([["auto", f("languageAuto")], ["it", "Italiano"], ["de", "Deutsch"], ["en", "English"]], fam.language, function (v) {
       fam.language = v;
-      setLanguage(v);
+      // "Come Home Assistant" is drawn by the settings message from the server, for this user.
+      if (v !== "auto") setLanguage(v);
       saveLanguageNow(v);
     })));
     box.appendChild(fieldRow(f("weekday"), selectInput([["monday", f("monday")], ["sunday", f("sunday")]], fam.first_weekday, function (v) { fam.first_weekday = v; })));
@@ -2227,7 +2230,7 @@
       };
       // What is saved: leaving without saving goes back to it (the theme is previewed live).
       state.savedTheme = config.screen.theme || "auto";
-      state.savedLanguage = config.family.language || I.lang;
+      state.savedLanguage = (config.family.language && config.family.language !== "auto") ? config.family.language : I.lang;
       state.draftConfigured = !!config.configured;
       state.draftDirty = false;
       showWizard();

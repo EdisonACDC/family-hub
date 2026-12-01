@@ -15,10 +15,11 @@ from tests.e2e.test_tablet import _device
 
 
 def _pickup_day() -> str:
-    """The next Tuesday, still to come and in this month: a pickup is written on Tuesdays, and it
-    shows in the week shown from today. Late in a month there is no such Tuesday: skipped."""
+    """Today if it is a Tuesday, else the next one: a pickup is written on Tuesdays, and it must
+    fall in the seven days "Prossimi ritiri" covers (today up to, not including, today plus seven).
+    Late in a month there is no such Tuesday: skipped."""
     today = date.today()
-    tuesday = today + timedelta(days=(1 - today.weekday()) % 7 or 7)
+    tuesday = today + timedelta(days=(1 - today.weekday()) % 7)
     if tuesday.month != today.month:
         pytest.skip("No Tuesday still to come in this month")
     return tuesday.isoformat()

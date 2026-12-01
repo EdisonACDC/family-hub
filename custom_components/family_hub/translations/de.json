@@ -84,6 +84,9 @@
     }
   },
   "selector": {
+    "language": {
+      "options": { "auto": "Wie Home Assistant", "it": "Italiano", "de": "Deutsch", "en": "English" }
+    },
     "weekday": {
       "options": { "monday": "Montag", "sunday": "Sonntag" }
     },

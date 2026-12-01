@@ -31,8 +31,8 @@ from .const import (
     CONF_SPEAKER,
     DEFAULT_REMINDERS,
     DOMAIN,
-    LANGUAGE_NAMES,
-    LANGUAGES,
+    LANGUAGE_AUTO,
+    LANGUAGE_CHOICES,
     OPT_CATEGORIES,
     OPT_PERSONS,
     OPT_REMINDERS,
@@ -40,8 +40,8 @@ from .const import (
     WEEKDAYS,
     category_id_for,
     default_categories,
+    family_language,
     first_weekday_for,
-    language_from_home,
 )
 from .reminders import parse_hhmm
 
@@ -72,16 +72,9 @@ def _select(options: list[str], translation_key: str | None = None) -> selector.
 
 
 def _language_select() -> selector.SelectSelector:
-    """The languages with their own names (Italiano, Deutsch, English), not the codes."""
-    return selector.SelectSelector(
-        selector.SelectSelectorConfig(
-            options=[
-                selector.SelectOptionDict(value=code, label=LANGUAGE_NAMES[code])
-                for code in LANGUAGES
-            ],
-            mode=selector.SelectSelectorMode.DROPDOWN,
-        )
-    )
+    """ "Come Home Assistant", then the languages. The names come from the translations
+    (selector.language in strings.json): each language is named in its own words."""
+    return _select(LANGUAGE_CHOICES, "language")
 
 
 def _parse_offsets(text: str) -> list[int] | None:
@@ -104,13 +97,13 @@ def _bad_time(value: Any) -> bool:
 
 
 def user_schema(hass: Any) -> vol.Schema:
-    """The first form, with the language and the first weekday of Home Assistant as defaults."""
-    language = language_from_home(hass.config.language)
-    weekday = first_weekday_for(language, hass.config.country)
+    """The first form. The language defaults to "Come Home Assistant"; the first weekday to the
+    one of Home Assistant's language and country."""
+    weekday = first_weekday_for(family_language(None, hass.config.language), hass.config.country)
     return vol.Schema(
         {
             vol.Required(CONF_FAMILY_NAME): vol.All(str, vol.Length(max=60)),
-            vol.Required(CONF_LANGUAGE, default=language): _language_select(),
+            vol.Required(CONF_LANGUAGE, default=LANGUAGE_AUTO): _language_select(),
             vol.Required(CONF_FIRST_WEEKDAY, default=weekday): _select(WEEKDAYS, "weekday"),
         }
     )
@@ -196,7 +189,9 @@ class FamilyHubConfigFlow(ConfigFlow, domain=DOMAIN):
                         CONF_LANGUAGE: user_input[CONF_LANGUAGE],
                         CONF_FIRST_WEEKDAY: user_input[CONF_FIRST_WEEKDAY],
                         OPT_PERSONS: [],
-                        OPT_CATEGORIES: default_categories(user_input[CONF_LANGUAGE]),
+                        OPT_CATEGORIES: default_categories(
+                            family_language(user_input[CONF_LANGUAGE], self.hass.config.language)
+                        ),
                         OPT_REMINDERS: dict(DEFAULT_REMINDERS),
                     },
                 )

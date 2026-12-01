@@ -46,7 +46,8 @@ from .const import (
     DEFAULT_PHONE_SOUND,
     DEFAULT_REMINDERS,
     DOMAIN,
-    LANGUAGES,
+    LANGUAGE_AUTO,
+    LANGUAGE_CHOICES,
     OPT_CATEGORIES,
     OPT_MANUAL_WASTE,
     OPT_PERSONS,
@@ -60,12 +61,14 @@ from .const import (
     THEMES,
     TIME_FORMATS,
     WEEKDAYS,
+    family_language,
 )
 from .external import TYPES as ICS_TYPES
 from .external_api import async_register_external_commands
 from .notifier import announce_on_echos, phone_os, sound_data, texts_for
 from .notify_settings import alexa_targets, available_services, echo_entities
 from .shifts import ShiftError, apply_to_future, clean_shifts
+from .user_language import user_profile_language
 from .waste import types_from_options
 
 PERSON_TEXT_KEYS = (
@@ -234,7 +237,7 @@ def clean_config(
 
     options: dict[str, Any] = {
         CONF_FAMILY_NAME: _text(family.get(CONF_FAMILY_NAME), CONF_FAMILY_NAME, required=True),
-        CONF_LANGUAGE: _choice(family.get(CONF_LANGUAGE), LANGUAGES, CONF_LANGUAGE),
+        CONF_LANGUAGE: _choice(family.get(CONF_LANGUAGE), LANGUAGE_CHOICES, CONF_LANGUAGE),
         CONF_FIRST_WEEKDAY: _choice(family.get(CONF_FIRST_WEEKDAY), WEEKDAYS, CONF_FIRST_WEEKDAY),
         CONF_TIME_FORMAT: _choice(family.get(CONF_TIME_FORMAT), TIME_FORMATS, CONF_TIME_FORMAT),
         CONF_COUNTRY: _text(family.get(CONF_COUNTRY), CONF_COUNTRY),
@@ -402,7 +405,7 @@ def describe(options: dict[str, Any]) -> dict[str, Any]:
         },
         "family": {
             CONF_FAMILY_NAME: options.get(CONF_FAMILY_NAME, ""),
-            CONF_LANGUAGE: options.get(CONF_LANGUAGE, "en"),
+            CONF_LANGUAGE: options.get(CONF_LANGUAGE, LANGUAGE_AUTO),
             CONF_FIRST_WEEKDAY: options.get(CONF_FIRST_WEEKDAY, "monday"),
             CONF_TIME_FORMAT: options.get(CONF_TIME_FORMAT, "24h"),
             CONF_COUNTRY: options.get(CONF_COUNTRY, ""),
@@ -439,19 +442,22 @@ def _entry(hass: HomeAssistant, entry_id: str | None) -> ConfigEntry | None:
     return entries[0] if len(entries) == 1 else None
 
 
-@websocket_command({vol.Required("type"): "family_hub/info"})
+@websocket_command({vol.Required("type"): "family_hub/info", vol.Optional("user_id"): str})
 @async_response
 async def ws_info(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
-    """The integration's version and whether Family Hub is set up. Any signed-in user may ask:
-    it holds no family data. The tablet add-on uses it to say what is missing or out of date."""
+    """The integration's version, whether Family Hub is set up, and the language of the page.
+    Any signed-in user may ask: it holds no family data. The tablet add-on uses it to say what is
+    missing or out of date. With a user_id, the language is that user's Home Assistant profile
+    language when they have one (for "Come Home Assistant"), else Home Assistant's."""
     integration = await async_get_integration(hass, DOMAIN)
+    profile = await user_profile_language(hass, msg.get("user_id"))
     connection.send_result(
         msg["id"],
         {
             "version": str(integration.version),
             "configured": _entry(hass, None) is not None,
-            # Home Assistant's language: the page uses it until the family has chosen one.
-            "language": str(hass.config.language or ""),
+            # The page uses it until the family has chosen a language of its own.
+            "language": profile or str(hass.config.language or ""),
         },
     )
 
@@ -620,11 +626,14 @@ async def ws_manual_waste_get(
         {
             "schedule": manual_waste.normalize(
                 dict(entry.options.get(OPT_MANUAL_WASTE) or manual_waste.empty()),
-                {kind["id"] for kind in types_from_options(dict(entry.options))},
+                {
+                    kind["id"]
+                    for kind in types_from_options(dict(entry.options), hass.config.language)
+                },
             ),
             "types": [
                 {"id": kind["id"], "label": kind["label"]}
-                for kind in types_from_options(dict(entry.options))
+                for kind in types_from_options(dict(entry.options), hass.config.language)
             ],
         },
     )
@@ -648,7 +657,7 @@ async def ws_manual_waste_save(
     if entry is None:
         connection.send_error(msg["id"], "not_found", "Family Hub is not set up")
         return
-    kinds = {kind["id"] for kind in types_from_options(dict(entry.options))}
+    kinds = {kind["id"] for kind in types_from_options(dict(entry.options), hass.config.language)}
     try:
         schedule = manual_waste.normalize(msg["schedule"], kinds)
     except manual_waste.ManualWasteError as err:
@@ -702,7 +711,7 @@ async def ws_notify_test(
             connection.send_error(msg["id"], "no_service", "No phone is chosen")
             return
         # The test sounds as the reminders will.
-        language = str(entry.options.get(CONF_LANGUAGE) or "en")
+        language = family_language(entry.options.get(CONF_LANGUAGE), hass.config.language)
         sound = sound_data(
             person.get(CONF_PHONE_SOUND) or DEFAULT_PHONE_SOUND, phone_os(hass, phone), language
         )
@@ -729,7 +738,9 @@ async def ws_notify_test(
         if not speakers:
             connection.send_error(msg["id"], "no_service", "No Echo is chosen")
             return
-        test_text = texts_for(str(entry.options.get(CONF_LANGUAGE) or "en"))["test"]
+        test_text = texts_for(
+            family_language(entry.options.get(CONF_LANGUAGE), hass.config.language)
+        )["test"]
         await announce_on_echos(hass, speakers, test_text, volume)
         connection.send_result(msg["id"], {"sent": len(speakers)})
         return

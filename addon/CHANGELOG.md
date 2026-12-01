@@ -1,5 +1,22 @@
 # Changelog: Family Hub UI (add-on)
 
+## 0.12.0b1 (beta)
+
+Beta. Nessuna modifica incompatibile. Le installazioni esistenti tengono la lingua già salvata.
+
+- **Come Home Assistant**: in Impostazioni famiglia, la lingua ha una nuova scelta predefinita,
+  «Come Home Assistant», oltre a Italiano, Deutsch e English. La famiglia può ancora scegliere
+  una lingua precisa; quella resta anche se cambi la lingua di Home Assistant.
+- **Pannello e tablet**: con «Come Home Assistant» ogni schermo usa la lingua del profilo
+  dell'utente di Home Assistant che lo apre; se non ne ha una, la lingua di Home Assistant. Una
+  lingua senza testi (per esempio francese) diventa l'inglese.
+- **Notifiche, promemoria, Alexa e testi generati**: con «Come Home Assistant» usano la lingua di
+  Home Assistant.
+- **Web app degli invitati**: usa la lingua dell'invito, se ne ha una, altrimenti quella della
+  famiglia.
+- **Nuove famiglie**: iniziano con «Come Home Assistant». Le installazioni che hanno già una lingua
+  la conservano.
+
 ## 0.11.2
 
 Stabile. Correzione alla 0.11.1; nessuna modifica incompatibile.

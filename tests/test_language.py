@@ -21,6 +21,7 @@ from custom_components.family_hub.const import (
     OPT_CATEGORIES,
     OPT_PERSONS,
     OPT_REMINDERS,
+    family_language,
     first_weekday_for,
     language_from_home,
 )
@@ -65,7 +66,8 @@ async def test_the_guide_defaults_follow_home_assistant(hass: HomeAssistant) -> 
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
     defaults = _defaults(result["data_schema"].schema)
-    assert defaults[CONF_LANGUAGE] == "de"
+    # 0.12.0: the language defaults to "Come Home Assistant", which follows Home Assistant.
+    assert defaults[CONF_LANGUAGE] == "auto"
     assert defaults[CONF_FIRST_WEEKDAY] == "monday"
 
 
@@ -75,7 +77,9 @@ async def test_the_guide_defaults_to_english_for_an_unknown_language(hass: HomeA
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
     defaults = _defaults(result["data_schema"].schema)
-    assert defaults[CONF_LANGUAGE] == "en"
+    # "Come Home Assistant" is the choice; for fr the family's texts are English.
+    assert defaults[CONF_LANGUAGE] == "auto"
+    assert family_language(defaults[CONF_LANGUAGE], hass.config.language) == "en"
 
 
 @pytest.mark.parametrize("language", ["it", "de", "en"])

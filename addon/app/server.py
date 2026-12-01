@@ -642,8 +642,10 @@ class Hub:
         calendars = await self.family_calendars()
         return list(calendars[0]["persons"]) if calendars else []
 
-    async def settings_message(self) -> dict[str, Any] | None:
+    async def settings_message(self, user_id: str | None = None) -> dict[str, Any] | None:
         """The page's settings from Home Assistant: theme, language, clock, first day of the week.
+        The language is the family's, or for "Come Home Assistant" the language of the user who
+        opened this page (their Home Assistant profile, else Home Assistant's).
         None while Home Assistant does not answer: the page keeps what it has, not a guess."""
         try:
             config = await self.ha.call("family_hub/config/get")
@@ -654,7 +656,8 @@ class Hub:
         language = str(family.get("language") or "").lower()
         if language not in SUPPORTED_LANGUAGES:
             try:
-                info = await self.ha.call("family_hub/info")
+                payload = {"user_id": user_id} if user_id else {}
+                info = await self.ha.call("family_hub/info", **payload)
             except HAError:
                 return None
             home = str(info.get("language") or "").split("-")[0].lower()
@@ -674,10 +677,16 @@ class Hub:
     async def broadcast_settings(self) -> None:
         """Send every browser its settings. While Home Assistant does not answer, nothing is sent;
         the retry loop keeps asking, so a wall tablet is put right without a reload."""
-        message = await self.settings_message()
-        self.settings_pending = message is None
-        if message is not None:
-            await self.broadcast(message)
+        # Each browser gets the language of the user in front of it, so a wall tablet and a phone
+        # can show different languages when "Come Home Assistant" is chosen.
+        pending = False
+        for ws, user_id in list(self.browsers.items()):
+            message = await self.settings_message(user_id)
+            if message is None:
+                pending = True
+            else:
+                await self._send(ws, message)
+        self.settings_pending = pending
 
     async def admin_ids(self) -> set[str]:
         """Home Assistant users in the system-admin group."""
@@ -1274,7 +1283,7 @@ async def _ws_handler(request: web.Request) -> web.WebSocketResponse:
     hub.browsers[ws] = user_id
     await hub.send_identity(ws, user_id)
     await ws.send_json({"type": "connection", "connected": hub.ha.connected})
-    message = await hub.settings_message()
+    message = await hub.settings_message(user_id)
     if message is None:
         hub.settings_pending = True
     else:

@@ -26,6 +26,10 @@ OPT_SHARED_USERS: Final = "shared_users"
 OPT_MANUAL_WASTE: Final = "manual_waste"
 
 LANGUAGES: Final[list[str]] = ["it", "de", "en"]
+# "Come Home Assistant": the language follows Home Assistant (the user's profile on the wall
+# page, the instance's language for the rest). The default for a new family.
+LANGUAGE_AUTO: Final = "auto"
+LANGUAGE_CHOICES: Final[list[str]] = [LANGUAGE_AUTO, *LANGUAGES]
 # Each language named in its own words, for the language selector (never the bare code).
 LANGUAGE_NAMES: Final[dict[str, str]] = {"it": "Italiano", "de": "Deutsch", "en": "English"}
 # Family settings, kept in the entry options since config entry version 2.
@@ -87,6 +91,14 @@ def language_from_home(language: str | None) -> str:
     English. Never a fixed language."""
     code = str(language or "").split("-")[0].lower()
     return code if code in LANGUAGES else "en"
+
+
+def family_language(option: str | None, home: str | None) -> str:
+    """The language the family's texts use: the one it chose, or Home Assistant's when the choice
+    is "Come Home Assistant" (or missing). Never a fixed language."""
+    if option in LANGUAGES:
+        return str(option)
+    return language_from_home(home)
 
 
 def first_weekday_for(language: str, country: str | None) -> str:

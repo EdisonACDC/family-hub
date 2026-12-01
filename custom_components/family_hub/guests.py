@@ -47,10 +47,12 @@ from .const import (
     CONF_WEEK_FROM_TODAY,
     DEFAULT_REMINDERS,
     DOMAIN,
+    LANGUAGES,
     OPT_CATEGORIES,
     OPT_PERSONS,
     OPT_REMINDERS,
     OPT_SHIFTS,
+    family_language,
 )
 from .shifts import ShiftError, clean_shifts
 from .storage import event_version
@@ -739,7 +741,14 @@ class GuestManager:
 
     @property
     def language(self) -> str:
-        return str(self.entry.options.get(CONF_LANGUAGE) or "en")
+        """The family's language: the one chosen, or Home Assistant's for "Come Home Assistant"."""
+        return family_language(self.entry.options.get(CONF_LANGUAGE), self.hass.config.language)
+
+    def device_language(self, device: dict[str, Any]) -> str:
+        """The language of a guest's web app: the invite's own language when it has one, else the
+        family's (see language)."""
+        own = str(device.get("language") or "")
+        return own if own in LANGUAGES else self.language
 
     def _persons(self) -> dict[str, dict[str, Any]]:
         return {str(p["id"]): p for p in self.entry.options.get(OPT_PERSONS, [])}
@@ -1738,7 +1747,7 @@ class GuestManager:
                 },
                 # The external calendars it may see: name, type and colour, never entity ids.
                 "externals": self.guest_externals(device),
-                "language": self.language,
+                "language": self.device_language(device),
                 "theme": str(options.get(CONF_THEME) or "auto"),
                 "first_weekday": str(options.get(CONF_FIRST_WEEKDAY) or "monday"),
                 "time_format": str(options.get(CONF_TIME_FORMAT) or "24h"),

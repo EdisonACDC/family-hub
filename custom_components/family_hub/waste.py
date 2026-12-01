@@ -12,6 +12,8 @@ import re
 import unicodedata
 from typing import Any
 
+from .const import family_language
+
 OPT_WASTE_TYPES = "waste_types"
 MAX_TYPES = 12
 
@@ -168,8 +170,12 @@ def clean_types(value: Any) -> list[dict[str, str]]:
     return result
 
 
-def types_from_options(options: dict[str, Any]) -> list[dict[str, str]]:
-    """The family's types, or the defaults. Colours chosen before 0.6.1 (per kind) still apply."""
+def types_from_options(
+    options: dict[str, Any], home_language: str | None = None
+) -> list[dict[str, str]]:
+    """The family's types, or the defaults in the family's language: the one it chose, or Home
+    Assistant's (home_language) for "Come Home Assistant". Colours chosen before 0.6.1 (per kind)
+    still apply."""
     saved = options.get(OPT_WASTE_TYPES)
     if isinstance(saved, list) and saved:
         try:
@@ -179,7 +185,7 @@ def types_from_options(options: dict[str, Any]) -> list[dict[str, str]]:
     old_colors = options.get("waste_styles", {})
     return [
         {**kind, "color": color_of(old_colors.get(kind["id"])) or kind["color"]}
-        for kind in default_waste_types(str(options.get("language") or "en"))
+        for kind in default_waste_types(family_language(options.get("language"), home_language))
     ]
 
 

@@ -33,7 +33,7 @@
   var FORM = {
     it: {
       back: "Indietro", save: "Salva", add: "Aggiungi", remove: "Rimuovi", none: "Nessuno",
-      familyName: "Nome della famiglia", language: "Lingua", weekday: "Primo giorno della settimana",
+      familyName: "Nome della famiglia", language: "Lingua", languageAuto: "Come Home Assistant", weekday: "Primo giorno della settimana",
       timeFormat: "Formato ora", country: "Paese", region: "Land o regione",
       monday: "Lunedì", sunday: "Domenica", h24: "24 ore", h12: "12 ore",
       personName: "Nome", color: "Colore", role: "Ruolo", haUser: "Utente Home Assistant",
@@ -141,7 +141,7 @@
     },
     de: {
       back: "Zurück", save: "Speichern", add: "Hinzufügen", remove: "Entfernen", none: "Keine",
-      familyName: "Name der Familie", language: "Sprache", weekday: "Erster Wochentag",
+      familyName: "Name der Familie", language: "Sprache", languageAuto: "Wie Home Assistant", weekday: "Erster Wochentag",
       timeFormat: "Zeitformat", country: "Land", region: "Bundesland oder Region",
       monday: "Montag", sunday: "Sonntag", h24: "24 Stunden", h12: "12 Stunden",
       personName: "Name", color: "Farbe", role: "Rolle", haUser: "Home-Assistant-Benutzer",
@@ -250,7 +250,7 @@
     },
     en: {
       back: "Back", save: "Save", add: "Add", remove: "Remove", none: "None",
-      familyName: "Family name", language: "Language", weekday: "First day of the week",
+      familyName: "Family name", language: "Language", languageAuto: "Like Home Assistant", weekday: "First day of the week",
       timeFormat: "Time format", country: "Country", region: "State or region",
       monday: "Monday", sunday: "Sunday", h24: "24 hours", h12: "12 hours",
       personName: "Name", color: "Colour", role: "Role", haUser: "Home Assistant user",

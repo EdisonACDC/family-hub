@@ -34,6 +34,7 @@ from .const import (
     OPT_PERSONS,
     OPT_REMINDERS,
     PERSON_CHANNELS,
+    family_language,
 )
 from .notifier import Delivery, Target, async_dismiss, async_send, reminder_actions, texts_for
 from .weather import summary_line
@@ -100,6 +101,10 @@ def _tablet_allowed(targets: list[Target]) -> bool:
 
 class ReminderManager:
     """Owns every reminder and summary timer of one Family Hub entry."""
+
+    def _language(self) -> str:
+        """The family's language for reminders: the one chosen, or Home Assistant's."""
+        return family_language(self._entry.options.get(CONF_LANGUAGE), self._hass.config.language)
 
     def __init__(self, hass: HomeAssistant, entry: FamilyHubConfigEntry, store: EventStore) -> None:
         self._hass = hass
@@ -295,7 +300,7 @@ class ReminderManager:
         if mark in record.get("sent", []):
             return
         settings = self.settings
-        text = texts_for(self._entry.options.get(CONF_LANGUAGE, "en"))
+        text = texts_for(self._language())
         if record["all_day"]:
             message = f"{record['summary']} · {text['tomorrow']}"
         else:
@@ -319,7 +324,7 @@ class ReminderManager:
                 channels=channels,
                 tts_entity=settings["tts_entity"],
                 tablet=_tablet_allowed(targets),
-                language=self._entry.options.get(CONF_LANGUAGE, "en"),
+                language=self._language(),
                 actions=reminder_actions(uid, text),
                 uid=uid,
                 url=self._event_url(record),
@@ -336,9 +341,7 @@ class ReminderManager:
         weather entity was chosen in the guide."""
         chosen = self._entry.options.get("sources", {}).get("weather", [])
         if kind == "morning" and chosen:
-            weather = await summary_line(
-                self._hass, chosen[0], self._entry.options.get(CONF_LANGUAGE, "en")
-            )
+            weather = await summary_line(self._hass, chosen[0], self._language())
             if weather:
                 lines = [weather, *lines]
         return "\n".join(lines)
@@ -348,7 +351,7 @@ class ReminderManager:
     ) -> list[tuple[datetime, str, list[str]]]:
         """The Family Hub appointments of one day: (sort key, line, the persons it is for)."""
         names = {pid: person["name"] for pid, person in self._persons.items()}
-        text = texts_for(self._entry.options.get(CONF_LANGUAGE, "en"))
+        text = texts_for(self._language())
         rows: list[tuple[datetime, str, list[str]]] = []
         for record in self._store.events.values():
             if record["all_day"]:
@@ -379,7 +382,7 @@ class ReminderManager:
             return
         now = dt_util.as_local(dt_util.now())
         day = now.date() if kind == "morning" else now.date() + timedelta(days=1)
-        text = texts_for(self._entry.options.get(CONF_LANGUAGE, "en"))
+        text = texts_for(self._language())
         rows = self._family_summary_rows(day, now)
         data = getattr(self._entry, "runtime_data", None)
         external = data.external if data is not None else None
@@ -416,7 +419,7 @@ class ReminderManager:
                         channels=send_on,
                         tts_entity=None,
                         tablet=False,
-                        language=self._entry.options.get(CONF_LANGUAGE, "en"),
+                        language=self._language(),
                     ),
                 )
         if "tablet" in channels:
@@ -430,7 +433,7 @@ class ReminderManager:
                     channels=frozenset({"tablet"}),
                     tts_entity=None,
                     tablet=True,
-                    language=self._entry.options.get(CONF_LANGUAGE, "en"),
+                    language=self._language(),
                 ),
             )
 
