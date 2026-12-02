@@ -1020,6 +1020,26 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     return (state.me.categories || []).concat(state.me.externals || [])
       .filter(function (c) { return c.id === id; })[0];
   }
+  // Default names not yet renamed by the family are shown in the page language.
+  var DEFAULT_LABELS = [
+    { id: "famiglia", it: "Famiglia", de: "Familie", en: "Family" },
+    { id: "scuola", it: "Scuola", de: "Schule", en: "School" },
+    { id: "dottore", it: "Dottore", de: "Arzt", en: "Doctor" },
+    { id: "compleanni", it: "Compleanni", de: "Geburtstage", en: "Birthdays" },
+    { id: "manualwaste", it: "Ritiri a mano", de: "Abholungen (von Hand)", en: "Pickups (made by hand)" },
+    { it: "Mattina", de: "Früh", en: "Morning" },
+    { it: "Pomeriggio", de: "Spät", en: "Afternoon" },
+    { it: "Notte", de: "Nacht", en: "Night" }
+  ];
+  function labelOf(name, id) {
+    var text = String(name || "");
+    for (var i = 0; i < DEFAULT_LABELS.length; i++) {
+      var row = DEFAULT_LABELS[i];
+      if (id !== undefined && row.id !== undefined && row.id !== id) continue;
+      if (row.it === text || row.de === text || row.en === text) return row[state.lang] || row.en;
+    }
+    return name;
+  }
   function colorOf(item) {
     var person = personOf((item.persons || [])[0]);
     if (person && person.color) return person.color;
@@ -1315,7 +1335,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
       el("p", {}, [day + " · " + whenText(item),
         item.status === "pending" ? el("span", { class: "badge", text: t("pending") }) : null]),
       personChips(item),
-      category ? el("p", { text: "🗂️ " + category.name }) : null,
+      category ? el("p", { text: "🗂️ " + labelOf(category.name, category.id) }) : null,
       item.location ? el("p", { text: "📍 " + item.location }) : null,
       item.note ? el("p", { text: "📝 " + item.note }) : null,
       item.chosen && item.dates && item.dates.length ? el("p", { class: "event-meta chosen-line", text: chosenLine(item) }) : null,
@@ -1344,7 +1364,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
           Array.prototype.forEach.call(group.children, function (c) { c.setAttribute("aria-pressed", "false"); });
           chip.setAttribute("aria-pressed", "true");
         }
-      }, [dot, option.name]);
+      }, [dot, labelOf(option.name, option.id)]);
       group.appendChild(chip);
     });
     return group;
@@ -1696,7 +1716,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
       var button = el("button", { type: "button", class: "board-tool", "data-tool": type.id,
         "aria-pressed": b.tool === type.id ? "true" : "false",
         onclick: function () { b.tool = type.id; renderBoard(); } },
-        [el("span", { class: "board-mark", text: shiftMark(type.name) }), type.name]);
+        [el("span", { class: "board-mark", text: shiftMark(type.name) }), labelOf(type.name)]);
       button.style.setProperty("--shift", shiftColor(index));
       tools.appendChild(button);
     });
@@ -1815,7 +1835,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
       shown.textContent = "";
       pattern.forEach(function (id) {
         var index = typeIndex(id);
-        shown.appendChild(el("span", { class: "chip", text: index === -1 ? t("rest") : b.types[index].name }));
+        shown.appendChild(el("span", { class: "chip", text: index === -1 ? t("rest") : labelOf(b.types[index].name) }));
       });
     }
     var pick = el("div", { class: "chips" });

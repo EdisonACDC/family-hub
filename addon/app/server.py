@@ -1344,7 +1344,7 @@ VERSION_MARK = "__VERSION__"
 async def cache_headers(request: web.Request, handler: Any) -> web.StreamResponse:
     """Static files with a version in the address (?v=...) never change, so the browser keeps them a
     year. Any other static file is checked again each time."""
-    response = await handler(request)
+    response: web.StreamResponse = await handler(request)
     if request.path.startswith("/static/"):
         if request.query.get("v"):
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"

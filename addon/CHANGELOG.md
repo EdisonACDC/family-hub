@@ -1,5 +1,39 @@
 # Changelog: Family Hub UI (add-on)
 
+## 0.12.0b3 (beta)
+
+### Italiano
+
+Beta. Nessuna modifica incompatibile.
+
+- **Nomi predefiniti**: le categorie «Famiglia», «Scuola», «Dottore», «Compleanni», il calendario
+  «Ritiri a mano» e i turni «Mattina», «Pomeriggio», «Notte» sono mostrati nella lingua della pagina
+  finché non vengono rinominati. Un nome scelto dalla famiglia resta com'è. Il nome salvato non
+  cambia.
+- **Formato delle date**: le date sullo schermo seguono la lingua della pagina: 01.12.2026 in
+  tedesco, 01/12/2026 in italiano e inglese, come il segnaposto del campo data.
+
+### English
+
+Beta. No breaking changes.
+
+- **Default names**: the categories "Famiglia", "Scuola", "Dottore", "Compleanni", the "Ritiri a
+  mano" calendar and the shifts "Mattina", "Pomeriggio", "Notte" are shown in the page's language
+  until they are renamed. A name the family chose stays as it is. The stored name does not change.
+- **Date format**: dates on screen follow the page's language: 01.12.2026 in German, 01/12/2026 in
+  Italian and English, like the date field's placeholder.
+
+### Deutsch
+
+Beta. Keine inkompatiblen Änderungen.
+
+- **Standardnamen**: Die Kategorien „Famiglia", „Scuola", „Dottore", „Compleanni", der Kalender
+  „Ritiri a mano" und die Schichten „Mattina", „Pomeriggio", „Notte" werden in der Seitensprache
+  angezeigt, solange sie nicht umbenannt wurden. Ein von der Familie gewählter Name bleibt
+  unverändert. Der gespeicherte Name ändert sich nicht.
+- **Datumsformat**: Die Daten auf dem Bildschirm folgen der Seitensprache: 01.12.2026 auf Deutsch,
+  01/12/2026 auf Italienisch und Englisch, wie der Platzhalter im Datumsfeld.
+
 ## 0.12.0b2 (beta)
 
 ### Italiano

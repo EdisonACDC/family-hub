@@ -138,10 +138,15 @@
     return showTime(pad(d.getHours()) + ":" + pad(d.getMinutes()), state.timeFormat);
   }
 
-  // Dates are always day/month/year on screen; they are stored as yyyy-mm-dd.
+  // Dates are always day/month/year on screen; they are stored as yyyy-mm-dd. The separator
+  // follows the page language, as the date field's placeholder does: 01.12.2026 in German,
+  // 01/12/2026 in Italian and English.
+  function dateSeparator() { return I.lang === "de" ? "." : "/"; }
+
   function showDate(isoDay) {
     var parts = isoDay.split("-");
-    return parts[2] + "/" + parts[1] + "/" + parts[0];
+    var sep = dateSeparator();
+    return parts[2] + sep + parts[1] + sep + parts[0];
   }
 
   function parseDate(text) {
@@ -568,6 +573,33 @@
     return text;
   }
 
+  // The names Family Hub gives when it creates a category, the pickups calendar and the shift
+  // models, in each language. A name still equal to one of them (never renamed by the family) is
+  // shown in the page's language; a name the family chose is shown as it is. Display only: the
+  // stored name, and every input, keep what is saved.
+  var DEFAULT_LABELS = [
+    { id: "famiglia", it: "Famiglia", de: "Familie", en: "Family" },
+    { id: "scuola", it: "Scuola", de: "Schule", en: "School" },
+    { id: "dottore", it: "Dottore", de: "Arzt", en: "Doctor" },
+    { id: "compleanni", it: "Compleanni", de: "Geburtstage", en: "Birthdays" },
+    { id: "manualwaste", it: "Ritiri a mano", de: "Abholungen (von Hand)", en: "Pickups (made by hand)" },
+    { it: "Mattina", de: "Früh", en: "Morning" },
+    { it: "Pomeriggio", de: "Spät", en: "Afternoon" },
+    { it: "Notte", de: "Nacht", en: "Night" }
+  ];
+
+  // The name to show for a default name, in the page's language. With an id, only that category's
+  // row counts; without one, any row whose name matches is used.
+  function labelOf(name, id) {
+    var text = String(name || "");
+    for (var i = 0; i < DEFAULT_LABELS.length; i++) {
+      var row = DEFAULT_LABELS[i];
+      if (id !== undefined && row.id !== undefined && row.id !== id) continue;
+      if (row.it === text || row.de === text || row.en === text) return row[I.lang] || row.en;
+    }
+    return name;
+  }
+
   function readableName(entityId) {
     var raw = String(entityId || "").split(".").slice(1).join(".").replace(/_/g, " ").trim();
     return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : "";
@@ -581,7 +613,7 @@
     var ordered = state.calendars.filter(function (c) { return !c.external; })
       .concat(state.calendars.filter(function (c) { return c.external; }));
     ordered.forEach(function (cal) {
-      var row = switchRow(shownName(cal.name, cal.entity_id), !state.hidden[cal.entity_id], function (on) {
+      var row = switchRow(labelOf(shownName(cal.name, cal.entity_id), cal.category_id), !state.hidden[cal.entity_id], function (on) {
         state.hidden[cal.entity_id] = !on;
         paintCalendarsButton();
         renderWeek();
@@ -983,7 +1015,7 @@
     select.textContent = "";
     state.calendars.forEach(function (cal) {
       if (cal.external || !cal.category_id) return;  // read only: no events can be added there
-      select.appendChild(el("option", { value: cal.category_id }, cal.name));
+      select.appendChild(el("option", { value: cal.category_id }, labelOf(cal.name, cal.category_id)));
     });
   }
 
@@ -1966,7 +1998,7 @@
       var last = lastDayOf(ev);
       if (last === day) return text + " · " + I.f("allDayLabel");
       // Several days: "26/10 – 30/10/2026 · 5 giorni".
-      return day.split("-").slice(1).reverse().join("/") + " – " + showDate(last) + " · "
+      return day.split("-").slice(1).reverse().join(dateSeparator()) + " – " + showDate(last) + " · "
         + I.f("daysCount").replace("{n}", String(daysOf(ev).length));
     }
     var end = ev.end ? timeOf(ev.end) : "";
@@ -2390,7 +2422,7 @@
 
   function categoryName(id) {
     var found = shareCategories().filter(function (c) { return c.id === id; })[0];
-    return found ? found.name : id;
+    return found ? labelOf(found.name, id) : id;
   }
 
   function shortDateTime(iso) {
@@ -2643,7 +2675,7 @@
     box.appendChild(el("p", { class: "share-label" }, I.f("shareCalendars")));
     var cats = el("div", { class: "share-checks", "data-field": "categories" });
     shareCategories().forEach(function (c) {
-      cats.appendChild(checkRow(c.name, draft.categories.indexOf(c.id) !== -1, function (on) {
+      cats.appendChild(checkRow(labelOf(c.name, c.id), draft.categories.indexOf(c.id) !== -1, function (on) {
         draft.categories = on ? draft.categories.concat([c.id]) : draft.categories.filter(function (x) { return x !== c.id; });
       }));
     });
@@ -3505,7 +3537,7 @@
         choice.entity = sources[0].entity_id;
         choice.category = categories.length ? categories[0].category_id : "";
         body.appendChild(fieldRow(f("importSource"), selectInput(sources.map(function (s) { return [s.entity_id, shownName(s.name, s.entity_id)]; }), choice.entity, function (v) { choice.entity = v; clearPreview(); })));
-        body.appendChild(fieldRow(f("importCategory"), selectInput(categories.map(function (c) { return [c.category_id, c.name]; }), choice.category, function (v) { choice.category = v; clearPreview(); })));
+        body.appendChild(fieldRow(f("importCategory"), selectInput(categories.map(function (c) { return [c.category_id, labelOf(c.name, c.category_id)]; }), choice.category, function (v) { choice.category = v; clearPreview(); })));
         body.appendChild(fieldRow(f("importPerson"), selectInput([["", f("importNobody")]].concat(persons.map(function (p) { return [p.id, p.name]; })), "", function (v) { choice.person = v; clearPreview(); })));
         body.appendChild(button(f("importPreview"), "btn", preview));
         body.appendChild(out);
@@ -3841,7 +3873,7 @@
 
     var pick = el("div", { class: "shift-pick" });
     var options = [["", I.f("shiftNone")]];
-    (state.shiftData.shifts[state.shiftPerson] || []).forEach(function (m) { options.push([m.id, m.name]); });
+    (state.shiftData.shifts[state.shiftPerson] || []).forEach(function (m) { options.push([m.id, labelOf(m.name)]); });
     state.shiftChoice = state.shiftChoice || "";
     pick.appendChild(fieldRow(I.f("shiftChoose"), selectInput(options, state.shiftChoice, function (v) { state.shiftChoice = v; })));
     box.appendChild(pick);
@@ -4179,7 +4211,8 @@
 
   function formatDay(iso) {
     var d = new Date(iso);
-    return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear() + " " +
+    var sep = dateSeparator();
+    return pad(d.getDate()) + sep + pad(d.getMonth() + 1) + sep + d.getFullYear() + " " +
       showTime(pad(d.getHours()) + ":" + pad(d.getMinutes()), state.timeFormat);
   }
 
