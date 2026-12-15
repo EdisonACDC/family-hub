@@ -223,3 +223,11 @@ html.mode-full { font-size: 16px; }
 .chosen-row.row-bad { color: #B91C1C; }
 .chosen-when { flex: 1 1 100%; font-weight: 700; font-size: 1.15rem; }
 .chosen-row input[type="time"] { width: auto; flex: 1 1 8em; font-size: 1.25rem; }
+
+/* Added without internet: still on the phone, not sent yet (dashed, with a cloud). Different from
+   "waiting for approval", which the family sees already. */
+.event.queued { border-style: dashed; border-left-style: dashed; background: transparent; opacity: 0.92; }
+.event.failed { border-color: #DC2626; }
+.badge-queued { background: transparent; border: 1px dashed currentColor; }
+.event.failed .badge-queued { color: #B91C1C; }
+.queued-note { margin: 8px 0; }

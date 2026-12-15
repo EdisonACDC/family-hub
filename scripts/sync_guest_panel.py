@@ -53,7 +53,8 @@ def full_page() -> str:
     page = page.replace(f'  <script src="static/qr.js?v={ver}"></script>\n', "")
     page = page.replace(
         f'<script src="static/app.js?v={ver}"></script>',
-        f'<script src="{BASE}bridge.js?v={ver}"></script>\n'
+        f'<script src="{BASE}offline.js?v={ver}"></script>\n'
+        f'  <script src="{BASE}bridge.js?v={ver}"></script>\n'
         f'  <script src="{BASE}panel-app.js?v={ver}"></script>',
     )
     for name in ("i18n.js", "mdi.js"):

@@ -1097,3 +1097,77 @@ async def test_clean_event_keeps_the_local_time(hass: HomeAssistant) -> None:
     event = clean_event(_new(date=today.isoformat()), ["sofia"], ["scuola"], today)
     assert event["start"].startswith(f"{today.isoformat()}T16:00:00")
     assert event["persons"] == ["sofia"] and event["description"] == "Porto i biscotti"
+
+
+# ----- the same appointment sent twice (the web app works offline) -----------------------
+
+CID = "0123456789abcdef0123456789abcdef"
+
+
+async def test_the_same_client_id_makes_one_appointment(
+    hass: HomeAssistant, client: TestClient, hass_ws_client: Any, family: MockConfigEntry
+) -> None:
+    _, token = await _device(hass, client, hass_ws_client, approval="direct")
+    first = await client.post(f"{API}events", json=_new(client_id=CID), headers=_auth(token))
+    assert first.status == 201
+    again = await client.post(f"{API}events", json=_new(client_id=CID), headers=_auth(token))
+    assert again.status == 200
+    assert (await again.json())["event"]["id"] == (await first.json())["event"]["id"]
+    listed = await (await _list(client, token)).json()
+    assert [e["title"] for e in listed["events"]].count("Merenda dalla nonna") == 1
+    # Another client_id is another appointment.
+    other = await client.post(f"{API}events", json=_new(client_id="f" * 32), headers=_auth(token))
+    assert other.status == 201
+
+
+async def test_the_same_client_id_makes_one_request_for_approval(
+    hass: HomeAssistant, client: TestClient, hass_ws_client: Any, family: MockConfigEntry
+) -> None:
+    _, token = await _device(hass, client, hass_ws_client)  # approval: approve
+    first = await client.post(f"{API}events", json=_new(client_id=CID), headers=_auth(token))
+    assert first.status == 201
+    again = await client.post(f"{API}events", json=_new(client_id=CID), headers=_auth(token))
+    assert again.status == 200
+    body = await again.json()
+    assert body["event"]["status"] == "pending"
+    assert body["event"]["id"] == (await first.json())["event"]["id"]
+    assert len(_manager(family).pending) == 1
+
+
+@pytest.mark.parametrize("bad", ["", "abc", "G" * 32, "A" * 32, 12, None, "0" * 33])
+async def test_a_bad_client_id_is_refused(
+    hass: HomeAssistant, client: TestClient, hass_ws_client: Any, bad: Any
+) -> None:
+    _, token = await _device(hass, client, hass_ws_client, approval="direct")
+    answer = await client.post(f"{API}events", json=_new(client_id=bad), headers=_auth(token))
+    assert answer.status == 422
+    assert not (await (await _list(client, token)).json())["events"]
+
+
+async def test_client_ids_survive_a_restart(
+    hass: HomeAssistant, client: TestClient, hass_ws_client: Any, family: MockConfigEntry
+) -> None:
+    _, token = await _device(hass, client, hass_ws_client, approval="direct")
+    first = await client.post(f"{API}events", json=_new(client_id=CID), headers=_auth(token))
+    assert first.status == 201
+    assert await hass.config_entries.async_reload(family.entry_id)
+    await hass.async_block_till_done()
+    again = await client.post(f"{API}events", json=_new(client_id=CID), headers=_auth(token))
+    assert again.status == 200
+    assert (await again.json())["event"]["id"] == (await first.json())["event"]["id"]
+
+
+async def test_a_phone_does_not_see_the_client_ids_of_another(
+    hass: HomeAssistant, client: TestClient, hass_ws_client: Any
+) -> None:
+    _, mine = await _device(hass, client, hass_ws_client, approval="direct")
+    _, theirs = await _device(hass, client, hass_ws_client, approval="direct")
+    first = await client.post(f"{API}events", json=_new(client_id=CID), headers=_auth(mine))
+    assert first.status == 201
+    # The same client_id from another phone is its own, new appointment, never the first.
+    second = await client.post(
+        f"{API}events", json=_new(client_id=CID, title="Dentista"), headers=_auth(theirs)
+    )
+    assert second.status == 201
+    assert (await second.json())["event"]["id"] != (await first.json())["event"]["id"]
+    assert "client_id" not in json.dumps(await (await _list(client, mine)).json())

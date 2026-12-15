@@ -449,7 +449,8 @@ async def test_a_new_invite_works_on_a_phone_whose_access_ended(
                 assert device["status"] == "pending"
                 await admin("device_confirm", device_id=device["id"], accept=True)
                 await page.wait_for_selector("#days >> text=Recita di Sofia")
-                assert await page.evaluate(IDB_KEYS) == ["cache", "me", "token"]
+                keys = await page.evaluate(IDB_KEYS)
+                assert {"me", "token"} <= set(keys) and "cache" not in keys
 
             # 1. The first phone, then turned off by an adult while the app is not looking.
             await follow_invite(await invite("Nonna"), "Nonna", same_tab=False)

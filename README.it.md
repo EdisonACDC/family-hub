@@ -106,6 +106,8 @@ Gli appuntamenti aggiunti «da approvare» compaiono in Family Hub con l'avviso 
 
 **Turni dei nonni.** Se l'invito è per una persona con **«Ha i suoi turni di lavoro»**, nella web app compare **I miei turni**: una plancia del mese come quella di Family Hub (scegli il turno, tocca i giorni, **Salva**) e una rotazione da ripetere. Nel calendario di famiglia i turni si leggono «Nonna · Mattina».
 
+**Funziona anche senza internet.** La web app (Semplice e Completa) si apre anche senza connessione: il telefono mostra l'ultima copia degli appuntamenti (30 giorni indietro, 90 avanti) con l'avviso «Non aggiornato – senza connessione» e l'ora dell'ultimo aggiornamento. **+ Aggiungi** funziona ancora: l'appuntamento resta sul telefono, segnato «In attesa di invio», e parte da solo, una volta sola, appena il telefono torna online (gli adulti ricevono la notifica quando Family Hub lo riceve davvero). Se nel frattempo la famiglia non lo permette più, resta sul telefono come «Non inviato», da correggere, riprovare o cancellare. Modificare o cancellare gli appuntamenti già in Family Hub richiede la connessione. La copia contiene solo ciò che Family Hub ha dato a quel telefono, viene sostituita a ogni aggiornamento e cancellata (insieme alla coda) quando l'accesso termina.
+
 **Privacy.** Un ospite vede solo le persone scelte nel suo invito; gli impegni degli altri non gli arrivano mai, né nell'app né nelle notifiche né nella copia sul telefono. Un appuntamento segnato **Privato** non va mai agli ospiti, anche se riguarda una persona che vedono.
 
 ## Domande frequenti

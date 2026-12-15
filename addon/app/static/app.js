@@ -723,6 +723,7 @@
   function allDayRow(item) {
     var phone = state.mode === "phone";
     var row = el("div", { class: "event allday" + (phone ? " allday-wrap" : "") });
+    if (item.ev.queued) row.classList.add("queued");
     row.style.setProperty("--ev", eventColor(item));
     if (item.ev.waste) row.appendChild(wasteIcon(item.ev.waste_icon || item.ev.waste));
     else if (item.ev.external) row.appendChild(iconSvg("calendar"));
@@ -741,7 +742,13 @@
 
   // A rubbish pickup is shown as its type ("Organico"), as in the TrashCard; others by title.
   function shownTitle(ev) {
-    return ev.waste_label || ev.summary;
+    var name = ev.waste_label || ev.summary;
+    // Added on a phone without internet, not sent yet (the guests' web app): a cloud and the state.
+    if (ev.queued) {
+      return "\u2601\uFE0F " + name + " (" + (ev.queued_failed
+        ? I.f("invitedNotSent") + (ev.queued_note ? ": " + ev.queued_note : "") : I.f("invitedQueued")) + ")";
+    }
+    return name;
   }
 
   function calendarDots(item) {
@@ -761,6 +768,7 @@
     var row = el("div", { class: "event" });
     row.style.setProperty("--ev", eventColor(item));
     if (item.ev.external) row.classList.add("external");
+    if (item.ev.queued) row.classList.add("queued");
     row.appendChild(el("span", { class: "ev-time" }, timeOf(item.ev.start)));
     var title = el("span", { class: "ev-title" });
     if (item.ev.waste) {
@@ -1987,7 +1995,10 @@
     if (state.me.role === "adult") return true;
     if (state.me.role === "child") return (item.ev.person_ids || []).indexOf(state.me.person_id) !== -1;
     // An invited guest: only its own appointments, and only with "may change its own".
-    if (state.me.role === "invited") return !!(state.me.caps && state.me.caps.edit && item.ev.mine);
+    if (state.me.role === "invited") {
+      // What is still on the phone (not sent yet) can be changed or removed there.
+      return !!(state.me.caps && (state.me.caps.edit || item.ev.queued) && item.ev.mine);
+    }
     return false;
   }
 

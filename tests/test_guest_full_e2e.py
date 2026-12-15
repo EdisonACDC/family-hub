@@ -26,6 +26,7 @@ from custom_components.family_hub.const import (
     OPT_CATEGORIES,
     OPT_PERSONS,
 )
+from custom_components.family_hub.guests import RateLimiter, guest_hub
 
 playwright_api = pytest.importorskip("playwright.async_api")
 
@@ -677,6 +678,8 @@ async def test_guest_web_apps_fit_every_width(
             },
         ),
     }
+    # Thirty page loads in a minute are more than a phone makes: no rate limit in this layout test.
+    guest_hub(hass).read_limit = RateLimiter(10_000)
     client = await hass_client_no_auth()
     base = str(client.make_url("/")).rstrip("/") + "/api/family_hub/guest/"
     widths = [360, 390, 430, 768, 1024]

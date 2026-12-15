@@ -118,6 +118,8 @@ Appointments that need approval show in Family Hub as **“1 appointment to appr
 
 **The grandparents' shifts.** When the invite is for a person with **“Has their own work shifts”**, the web app shows **My shifts**: a month board like Family Hub's (choose the shift, tap the days, **Save**) and a rotation to repeat. In the family calendar the shifts read “Grandma · Morning”.
 
+**Works without internet.** The web app (Simple and Full) opens even with no connection: the phone shows its last copy of the appointments (30 days back, 90 ahead) with the note “Not up to date – no connection” and the time of the last update. **+ Add** still works: the appointment is kept on the phone, marked “Waiting to send”, and is sent by itself, once only, as soon as the phone is online again (the adults are notified when Family Hub really receives it). If the family no longer allows it, it stays on the phone as “Not sent”, to correct, retry or delete. Changing or deleting appointments already in Family Hub needs a connection. The copy only holds what Family Hub gave that phone, is replaced at every update, and is wiped (with the queue) when access ends.
+
 **Privacy.** A guest sees only the persons chosen in their invite; other people's appointments never reach them, not in the app, not in notifications, not in the copy on the phone. An appointment marked **Private** never goes to guests, even when it involves a person they see.
 
 ## FAQ

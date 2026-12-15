@@ -11,3 +11,19 @@ html.fh-invited #shift-person-label,
 html.fh-invited #shift-person {
   display: none !important;
 }
+
+/* "Completa" without internet: appointments added on the phone and not sent yet. */
+.event.queued, .week-ev.queued, .ev.queued { border: 1px dashed currentColor; background: transparent; opacity: 0.9; }
+#fh-offline-strip {
+  /* In the flow of the page (a column that fills the screen): it moves the panel down, never
+     covers its top bar. */
+  flex: 0 0 auto; margin: 0; padding: 6px 12px; text-align: center;
+  font-size: 0.9rem; font-weight: 600; background: #FEF3C7; color: #92400E;
+}
+#fh-offline-strip[hidden] { display: none; }
+#fh-toast {
+  position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 90;
+  max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 999px; font-weight: 700;
+  background: #0F172A; color: #fff; box-shadow: 0 6px 24px rgba(0,0,0,.3);
+}
+#fh-toast[hidden] { display: none; }

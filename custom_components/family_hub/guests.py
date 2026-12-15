@@ -98,6 +98,8 @@ MAX_TITLE = 80
 MAX_LOCATION = 100
 MAX_NOTE = 500
 MAX_RANGE_DAYS = 62
+CLIENT_ID_DAYS = 30
+_CLIENT_ID = re.compile(r"^[0-9a-f]{32}$")
 # A guest may add appointments from yesterday to two years ahead.
 PAST_DAYS = 1
 FUTURE_DAYS = 731
@@ -2089,9 +2091,66 @@ class GuestManager:
         return dt_util.as_local(dt_util.now()).date()
 
     async def async_guest_add(self, device: dict[str, Any], raw: Any) -> dict[str, Any]:
+        item, _created = await self.async_guest_add_once(device, raw)
+        if item is None:
+            raise GuestError("not_found", 404)
+        return item
+
+    def _forget_old_client_ids(self, device: dict[str, Any]) -> None:
+        """Keeps the `client_id`s of the last 30 days only."""
+        known = device.get("client_ids")
+        if not known:
+            return
+        limit = _iso(_now() - timedelta(days=CLIENT_ID_DAYS))
+        for key in [k for k, v in known.items() if str(v.get("at", "")) < limit]:
+            del known[key]
+
+    async def async_guest_add_once(
+        self, device: dict[str, Any], raw: Any
+    ) -> tuple[dict[str, Any] | None, bool]:
+        """Adds an appointment; the same `client_id` of this phone is added only once.
+
+        The web app can send the same appointment twice (the answer got lost): the second time
+        gives back what the first made, `created` False, and nothing new is made. A phone never
+        sees the `client_id`s of another.
+        """
         self.check_feature(device, gf.CALENDAR)
         if device["permission"] not in (ADD, EDIT_OWN):
             raise GuestError("forbidden", 403)
+        client_id: str | None = None
+        if isinstance(raw, dict) and "client_id" in raw:
+            client_id = raw["client_id"]
+            if not isinstance(client_id, str) or not _CLIENT_ID.match(client_id):
+                raise GuestError("invalid", 422)
+            raw = {key: value for key, value in raw.items() if key != "client_id"}
+        if client_id is not None:
+            self._forget_old_client_ids(device)
+            seen = device.get("client_ids", {}).get(client_id)
+            if seen is not None:
+                return self._known_event(device, seen), False
+        item = await self._add_new(device, raw, client_id)
+        return item, True
+
+    def _known_event(self, device: dict[str, Any], seen: dict[str, Any]) -> dict[str, Any] | None:
+        """What an earlier try with the same `client_id` made, if it is still there."""
+        item_id = str(seen.get("id", ""))
+        pending = self.pending.get(item_id)
+        if pending is not None and pending["device_id"] == device["id"]:
+            return self.guest_event({"uid": item_id, **pending["event"]}, device, status="pending")
+        record = self.events.events.get(item_id)
+        if record is not None and self._mine(record, device) and self.visible(record, device):
+            return self.guest_event(record, device)
+        return None
+
+    def _remember_client_id(
+        self, device: dict[str, Any], client_id: str | None, item_id: str
+    ) -> None:
+        if client_id is not None:
+            device.setdefault("client_ids", {})[client_id] = {"id": item_id, "at": _iso(_now())}
+
+    async def _add_new(
+        self, device: dict[str, Any], raw: Any, client_id: str | None
+    ) -> dict[str, Any]:
         event = clean_event(raw, device["persons"], device["categories"], self._today())
         added_by = {"device": device["id"], "name": device["name"]}
         if device["approval"] == APPROVE:
@@ -2103,6 +2162,7 @@ class GuestManager:
                 "event": {**event, "added_by": added_by},
             }
             self._record("event_pending", device["name"], event["summary"])
+            self._remember_client_id(device, client_id, item_id)
             await self.async_save()
             self._spawn(self._tell_adults_pending(item_id))
             return self.guest_event(
@@ -2110,6 +2170,7 @@ class GuestManager:
             )
         uid = await self._write(event, added_by, device["id"])
         self._record("event_added", device["name"], event["summary"])
+        self._remember_client_id(device, client_id, uid)
         await self.async_save()
         return self.guest_event(self.events.events[uid], device)
 

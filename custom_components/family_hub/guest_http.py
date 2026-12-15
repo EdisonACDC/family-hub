@@ -62,6 +62,8 @@ FILES: dict[str, str] = {
     # add-on by scripts/sync_guest_panel.py, and the bridge to this API.
     "full.html": "text/html; charset=utf-8",
     "bridge.js": "text/javascript; charset=utf-8",
+    # 0.12.0b4: the copy kept on the phone and the queue of appointments added offline.
+    "offline.js": "text/javascript; charset=utf-8",
     "full.css": "text/css; charset=utf-8",
     "panel-app.js": "text/javascript; charset=utf-8",
     "panel-i18n.js": "text/javascript; charset=utf-8",
@@ -300,10 +302,11 @@ class GuestEventsView(_GuestView):
         try:
             manager, device = self._device(hub, request, write=True)
             manager.check_active(device)
-            item = await manager.async_guest_add(device, await _body(request))
+            item, created = await manager.async_guest_add_once(device, await _body(request))
         except GuestError as err:
             return _fail(err)
-        return _json({"event": item}, 201)
+        # The same `client_id` again (an answer got lost): what was made, nothing new.
+        return _json({"event": item}, 201 if created else 200)
 
 
 class GuestEventView(_GuestView):

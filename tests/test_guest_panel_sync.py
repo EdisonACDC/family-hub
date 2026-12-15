@@ -53,7 +53,7 @@ def test_page_loads_the_bridge_before_the_panel() -> None:
     page = _text((WWW / "full.html").read_bytes())
     scripts = re.findall(r'<script src="([^"]+)"', page)
     names = [s.split("/")[-1].split("?")[0] for s in scripts]
-    assert names == ["panel-i18n.js", "panel-mdi.js", "bridge.js", "panel-app.js"]
+    assert names == ["panel-i18n.js", "panel-mdi.js", "offline.js", "bridge.js", "panel-app.js"]
     assert "<script>" not in page and "style=" not in page
     version = json.loads((WWW.parent / "manifest.json").read_text("utf-8"))["version"]
     assert f'content="{version}"' in page

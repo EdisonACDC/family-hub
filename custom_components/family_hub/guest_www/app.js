@@ -110,6 +110,14 @@
       boardHint: "Scegli un turno e tocca i giorni. Un secondo tocco lo toglie. Riposo e Cancella lasciano il giorno libero.",
 month: "Mese", lists: "🛒 Liste", waste: "🗑️ Rifiuti", everyone: "Tutti",
       noCalendar: "Il calendario non è attivo per questo telefono.",
+      queued: "In attesa di invio",
+      queuedNote: "Salvato sul telefono: verrà inviato appena c'è internet.",
+      sentOne: "Appuntamento inviato",
+      sentMany: "{n} appuntamenti inviati",
+      notSent: "Non inviato",
+      offlineOnlyAdd: "Senza internet si può solo aggiungere.",
+      lastUpdate: "Ultimo aggiornamento: {when}",
+      removeQueuedAsk: "Togliere questo appuntamento dal telefono? Non è ancora stato inviato.",
       listEmpty: "La lista è vuota.", listNew: "Cosa aggiungere?", listAdd: "Aggiungi",
       listReadOnly: "Puoi guardare la lista, non cambiarla.", listNone: "Nessuna lista.",
       wasteNone: "Nessun ritiro nei prossimi 14 giorni.", wasteTitle: "Rifiuti dei prossimi giorni",
@@ -210,6 +218,14 @@ month: "Mese", lists: "🛒 Liste", waste: "🗑️ Rifiuti", everyone: "Tutti",
       boardHint: "Choose a shift and tap the days. A second tap takes it away. Day off and Clear leave the day free.",
 month: "Month", lists: "🛒 Lists", waste: "🗑️ Rubbish", everyone: "Everyone",
       noCalendar: "The calendar is not on for this phone.",
+      queued: "Waiting to send",
+      queuedNote: "Saved on the phone: it will be sent as soon as you are online.",
+      sentOne: "Appointment sent",
+      sentMany: "{n} appointments sent",
+      notSent: "Not sent",
+      offlineOnlyAdd: "Offline you can only add.",
+      lastUpdate: "Last update: {when}",
+      removeQueuedAsk: "Remove this appointment from the phone? It has not been sent yet.",
       listEmpty: "The list is empty.", listNew: "What to add?", listAdd: "Add",
       listReadOnly: "You can look at the list, not change it.", listNone: "No lists.",
       wasteNone: "No pickup in the next 14 days.", wasteTitle: "Rubbish in the next days",
@@ -310,6 +326,14 @@ month: "Month", lists: "🛒 Lists", waste: "🗑️ Rubbish", everyone: "Everyo
       boardHint: "Schicht wählen und die Tage antippen. Ein zweites Antippen nimmt sie weg. Frei und Löschen lassen den Tag frei.",
 month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
       noCalendar: "Der Kalender ist für dieses Telefon nicht eingeschaltet.",
+      queued: "Wartet auf Senden",
+      queuedNote: "Auf dem Handy gespeichert: wird gesendet, sobald Internet da ist.",
+      sentOne: "Termin gesendet",
+      sentMany: "{n} Termine gesendet",
+      notSent: "Nicht gesendet",
+      offlineOnlyAdd: "Ohne Internet kann man nur hinzufügen.",
+      lastUpdate: "Letzte Aktualisierung: {when}",
+      removeQueuedAsk: "Diesen Termin vom Handy entfernen? Er wurde noch nicht gesendet.",
       listEmpty: "Die Liste ist leer.", listNew: "Was hinzufügen?", listAdd: "Hinzufügen",
       listReadOnly: "Du kannst die Liste ansehen, nicht ändern.", listNone: "Keine Listen.",
       wasteNone: "Keine Abholung in den nächsten 14 Tagen.", wasteTitle: "Müll der nächsten Tage",
@@ -334,6 +358,9 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     monthStart: null,
     filter: null,
     events: [],
+    copy: null,        // the wide copy of the appointments kept on the phone (offline.js)
+    outbox: [],        // appointments added without internet, not sent yet
+    outboxTimer: null,
     offline: false,
     installPrompt: null,
     refreshTimer: null,
@@ -393,12 +420,17 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
 
   function loadStored() {
     return openDb().then(function () {
-      return Promise.all([dbGet("token"), dbGet("me"), dbGet("cache"), dbGet("ended")]);
+      return Promise.all([dbGet("token"), dbGet("me"), dbGet("ended"), window.FHOffline.copy(),
+        window.FHOffline.outbox()]);
     }).then(function (values) {
       state.token = values[0];
       state.me = values[1];
-      state.cache = values[2] || {};
-      state.ended = values[3];
+      state.ended = values[2];
+      state.copy = values[3];
+      state.outbox = values[4];
+      state.cache = {};
+      // The copy of 0.12.0b3 and older (one view only) is gone: the new copy covers 120 days.
+      save("cache", null);
       var oldToken = legacy("fh_guest_token");
       if (oldToken && !state.token && db) {
         state.token = oldToken;
@@ -406,7 +438,6 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
         try { state.me = JSON.parse(legacy("fh_guest_me") || "null"); } catch (e) { state.me = null; }
         try { state.cache = JSON.parse(legacy("fh_guest_cache") || "null") || {}; } catch (e) { state.cache = {}; }
         save("me", state.me);
-        save("cache", state.cache);
       }
       if (db) forgetLegacy();
     });
@@ -419,6 +450,14 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     state.me = null;
     state.cache = {};
     state.events = [];
+    state.copy = null;
+    state.outbox = [];
+    window.clearInterval(state.outboxTimer);
+    // Nothing of the family stays on the page either (the screens are only hidden).
+    ["days", "sheet-body", "person-filter", "weather-line"].forEach(function (id) {
+      if ($(id)) $(id).textContent = "";
+    });
+    $("sheet").hidden = true;
     if (db) {
       try { db.transaction(DB_STORE, "readwrite").objectStore(DB_STORE).clear(); } catch (e) { /* gone */ }
     }
@@ -556,14 +595,19 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     var headers = { "Accept": "application/json" };
     if (state.token) headers.Authorization = "Bearer " + state.token;
     if (body !== undefined) headers["Content-Type"] = "application/json";
+    // A call that hangs (a bad connection) ends as a network error after a while.
+    var controller = window.AbortController ? new window.AbortController() : null;
+    var timer = controller ? window.setTimeout(function () { controller.abort(); }, 25000) : null;
     return fetch(API + path, {
       method: method,
       headers: headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
       credentials: "omit",
-      referrerPolicy: "no-referrer"
+      referrerPolicy: "no-referrer",
+      signal: controller ? controller.signal : undefined
     }).then(function (response) {
+      if (timer) window.clearTimeout(timer);
       return response.json().catch(function () { return {}; }).then(function (data) {
         if (!response.ok) {
           var err = new Error(data.error || "http_" + response.status);
@@ -577,6 +621,21 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
   }
 
   function isNetwork(err) { return !err || !err.status; }
+
+  // A GET whose last answer stays on the phone: without internet the page shows that copy, and
+  // without a copy it fails as before. loose: another day's answer of the same page will do.
+  function read(path, loose) {
+    return api("GET", path).then(function (data) {
+      window.FHOffline.keep(path, data);
+      return data;
+    }, function (err) {
+      if (!isNetwork(err)) throw err;
+      return window.FHOffline.kept(path, loose).then(function (saved) {
+        if (saved) return saved.data;
+        throw err;
+      });
+    });
+  }
 
   // ----- screens ----------------------------------------------------------------
 
@@ -889,6 +948,11 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
       openMain();
     }).catch(function (err) {
       if (isNetwork(err)) {
+        if (state.me && state.me.mode === "full" && state.me.features && state.me.features.calendar) {
+          // "Completa" without internet: its page shows the copy kept on the phone.
+          window.location.replace(BASE + "full.html");
+          return;
+        }
         if (state.me) {
           state.lang = pickLanguage(state.me.language);
           applyStaticTexts();
@@ -953,6 +1017,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
       return;
     }
     loadEvents();
+    startOutbox();
   }
 
   function monthGridStart() {
@@ -967,36 +1032,41 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     return { from: today(), days: 14 };
   }
 
+  // What the saved copy has for the days of this view (nothing when the copy does not reach them).
+  function copyView(r) {
+    return state.copy ? window.FHOffline.eventsIn(state.copy, r.from, r.days) : [];
+  }
+
   function loadEvents() {
     window.clearTimeout(state.refreshTimer);
     var r = range();
-    var key = state.view + ":" + dayKey(r.from);
     if (!feature("calendar")) return;
     // Only the latest request may draw: an older answer (another view or week, still on its
     // way) must not replace what is on screen now.
     var seq = state.loadSeq = (state.loadSeq || 0) + 1;
     function current() { return seq === state.loadSeq; }
-    // Until it answers, the screen shows this view's last copy, never another view's.
-    var saved = state.cache[key];
-    state.events = saved ? saved.events : [];
+    // Until it answers, the screen shows the copy kept on the phone.
+    state.events = copyView(r);
     render();
     api("GET", "events?from=" + dayKey(r.from) + "&days=" + r.days).then(function (data) {
       var events = data.events || [];
-      if (!state.token) return;  // access ended meanwhile: nothing is kept
-      // Only this view is kept: what Family Hub no longer shows this phone (an appointment made
-      // private, a person taken away) leaves the phone with the next answer.
-      var cache = {};
-      cache[key] = { at: Date.now(), events: events };
-      state.cache = cache;
-      save("cache", cache);
-      if (!current()) return;
+      if (!state.token) return null;  // access ended meanwhile: nothing is kept
+      if (!current()) return null;
       state.events = events;
       state.offline = false;
       render();
+      // The copy for the days without internet: this view's days are replaced by this answer, and
+      // the rest of the range is renewed from time to time. What Family Hub no longer shows this
+      // phone (an appointment made private, a person taken away) leaves the phone.
+      return window.FHOffline.patchCopy(r.from, r.days, events).then(function () {
+        return window.FHOffline.syncCopy(function (path) { return api("GET", path); });
+      }).then(function (saved) {
+        if (state.token) state.copy = saved;
+      }, function () { /* the copy stays as it was */ });
     }).catch(function (err) {
       if (!current()) return;
       if (isNetwork(err)) {
-        state.events = state.cache[key] ? state.cache[key].events : [];
+        state.events = copyView(r);
         state.offline = true;
         render();
       } else if (err.status === 401 || err.status === 404) {
@@ -1011,6 +1081,79 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
         state.refreshTimer = window.setTimeout(loadEvents, REFRESH_MS);
       }
     });
+  }
+
+  // ----- appointments added without internet --------------------------------------------------
+
+  function outboxEntry(clientId) {
+    return state.outbox.filter(function (e) { return e.client_id === clientId; })[0] || null;
+  }
+
+  function refreshOutbox() {
+    return window.FHOffline.outbox().then(function (list) {
+      if (state.token) state.outbox = list;
+      return list;
+    });
+  }
+
+  // Sends what is waiting. force: also what waits for its next try (the connection just came back).
+  function flushOutbox(force) {
+    if (!state.token) return Promise.resolve();
+    return window.FHOffline.flush({ force: !!force }).then(function (result) {
+      if (result.busy) return null;
+      return refreshOutbox().then(function () {
+        if (result.sent) {
+          toast(result.sent === 1 ? t("sentOne") : t("sentMany", { n: String(result.sent) }));
+          state.offline = false;
+          loadEvents();
+        } else if (!$("screen-main").hidden) {
+          render();
+        }
+        // The server says no to this phone: the page asks Family Hub, which decides (a short
+        // interruption is not the end of the access).
+        if (result.auth) loadMe();
+      });
+    }).catch(function () { /* the next try will do */ });
+  }
+
+  function startOutbox() {
+    window.clearInterval(state.outboxTimer);
+    state.outboxTimer = window.setInterval(function () {
+      if (state.outbox.some(function (e) { return e.state === "queued"; })) flushOutbox(false);
+    }, 60000);
+    if (state.outbox.some(function (e) { return e.state === "queued"; })) {
+      flushOutbox(true);
+      window.FHOffline.requestSync();
+    }
+  }
+
+  window.addEventListener("online", function () {
+    if (!state.token) return;
+    flushOutbox(true);
+    if (!$("screen-main").hidden) loadEvents();
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && state.token && !$("screen-main").hidden) flushOutbox(true);
+  });
+  // Another page, or the worker with the page closed, sent them.
+  if (window.BroadcastChannel) {
+    new window.BroadcastChannel("fh-guest").onmessage = function (event) {
+      var data = event.data || {};
+      if (data.type !== "outbox" || !state.token) return;
+      refreshOutbox().then(function () {
+        if (data.from === "sw" && data.sent) {
+          toast(data.sent === 1 ? t("sentOne") : t("sentMany", { n: String(data.sent) }));
+        }
+        if (!$("screen-main").hidden) loadEvents();
+      });
+    };
+  }
+
+  // Why a queued appointment was not sent.
+  function reasonText(code) {
+    if (code === "forbidden") return t("errForbidden");
+    if (code === "date_range") return t("errDateRange");
+    return t("errSave");
   }
 
   function personOf(id) {
@@ -1048,7 +1191,14 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
   }
 
   function render() {
-    $("offline").textContent = t("offline");
+    var offlineText = t("offline");
+    var lastAt = state.copy && state.copy.at;
+    if (lastAt) {
+      offlineText += " · " + t("lastUpdate", { when: new Intl.DateTimeFormat(state.lang, {
+        day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+        hour12: !!(state.me && state.me.time_format === "12h") }).format(new Date(lastAt)) });
+    }
+    $("offline").textContent = offlineText;
     $("offline").hidden = !state.offline;
     $("tab-list").setAttribute("aria-selected", state.view === "list" ? "true" : "false");
     $("tab-week").setAttribute("aria-selected", state.view === "week" ? "true" : "false");
@@ -1063,7 +1213,11 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
         .format(state.monthStart);
     }
     var byDay = {};
-    state.events.filter(passesFilter).forEach(function (item) {
+    // The appointments still on the phone (not sent yet) show with the others.
+    var waiting = window.FHOffline.items(state.outbox).filter(function (item) {
+      return window.FHOffline.overlaps(item, r.from, r.days);
+    });
+    state.events.concat(waiting).filter(passesFilter).forEach(function (item) {
       daysOf(item).forEach(function (key) { (byDay[key] = byDay[key] || []).push(item); });
     });
     var box = $("days");
@@ -1189,7 +1343,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
   }
 
   function openList(list) {
-    api("GET", "lists/" + list.id).then(function (data) {
+    read("lists/" + list.id).then(function (data) {
       renderList(list, data.items || []);
     }).catch(featureError);
   }
@@ -1233,7 +1387,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
   // ----- rubbish days and weather -----------------------------------------------------
 
   function openWaste() {
-    api("GET", "waste?from=" + dayKey(today()) + "&days=14").then(function (data) {
+    read("waste?from=" + dayKey(today()) + "&days=14", true).then(function (data) {
       var body = el("div", { class: "waste" });
       var days = data.days || [];
       if (!days.length) body.appendChild(el("p", { class: "empty", text: t("wasteNone") }));
@@ -1256,8 +1410,8 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
 
   function loadWeather() {
     var line = $("weather-line");
-    if (!feature("weather") || state.offline) { line.hidden = true; return; }
-    api("GET", "weather").then(function (data) {
+    if (!feature("weather")) { line.hidden = true; return; }
+    read("weather", true).then(function (data) {
       line.textContent = data.line ? (WEATHER_ICONS[data.condition] || "🌡️") + " " + data.line : "";
       line.hidden = !data.line;
     }).catch(function () { line.hidden = true; });
@@ -1279,9 +1433,11 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
   }
 
   function eventCard(item) {
-    var card = el("button", { type: "button", class: "event", onclick: function () { openDetail(item); } }, [
+    var card = el("button", { type: "button", class: "event" + (item.queued ? " queued" : "") + (item.failed ? " failed" : ""),
+      onclick: function () { openDetail(item); } }, [
       el("div", { class: "event-time" }, [whenText(item),
-        item.status === "pending" ? el("span", { class: "badge", text: t("pending") }) : null]),
+        item.status === "pending" ? el("span", { class: "badge", text: t("pending") }) : null,
+        item.queued ? el("span", { class: "badge badge-queued", text: item.failed ? "⚠️ " + t("notSent") : "☁️ " + t("queued") }) : null]),
       el("div", { class: "event-title", text: item.title }),
       personChips(item),
       item.location ? el("div", { class: "event-meta", text: "📍 " + item.location }) : null,
@@ -1339,10 +1495,31 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
       item.location ? el("p", { text: "📍 " + item.location }) : null,
       item.note ? el("p", { text: "📝 " + item.note }) : null,
       item.chosen && item.dates && item.dates.length ? el("p", { class: "event-meta chosen-line", text: chosenLine(item) }) : null,
-      item.added_by ? el("p", { class: "event-meta", text: t("addedBy", { name: item.added_by }) }) : null
+      item.added_by ? el("p", { class: "event-meta", text: t("addedBy", { name: item.added_by }) }) : null,
+      item.queued ? el("p", { class: "note-box queued-note", text: item.failed ? t("notSent") + ": " + reasonText(item.reason) : t("queuedNote") }) : null,
+      !item.queued && state.offline && canEdit(item) ? el("p", { class: "event-meta offline-note", text: t("offlineOnlyAdd") }) : null
     ]);
     var actions = [];
-    if (canEdit(item) && !state.offline) {
+    if (item.queued) {
+      // Not sent yet: it can still be changed, tried again or taken away, on the phone only.
+      actions.push(el("button", { type: "button", class: "btn btn-primary", text: t("edit"),
+        onclick: function () { openForm(item); } }));
+      if (item.failed) {
+        actions.push(el("button", { type: "button", class: "btn", id: "queued-retry", text: t("retry"),
+          onclick: function () {
+            window.FHOffline.retry(item.queued).then(refreshOutbox).then(function () {
+              closeSheet(); render(); flushOutbox(true);
+            });
+          } }));
+      }
+      actions.push(el("button", { type: "button", class: "btn btn-danger", text: t("remove"),
+        onclick: function () {
+          if (!window.confirm(t("removeQueuedAsk"))) return;
+          window.FHOffline.remove(item.queued).then(refreshOutbox).then(function () {
+            closeSheet(); toast(t("removed")); render();
+          });
+        } }));
+    } else if (canEdit(item) && !state.offline) {
       actions.push(el("button", { type: "button", class: "btn btn-primary", text: t("edit"),
         onclick: function () { openForm(item); } }));
       actions.push(el("button", { type: "button", class: "btn btn-danger", text: t("remove"),
@@ -1498,6 +1675,15 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
   }
 
   function openForm(item) {
+    // An appointment still on the phone: its form is the new-appointment one, filled in; saving
+    // changes it on the phone (nothing is asked of Family Hub until it is sent).
+    var queuedEntry = item && item.queued ? outboxEntry(item.queued) : null;
+    var seed = null;
+    if (queuedEntry) {
+      seed = queuedEntry.payload;
+      item = seed.dates ? null : window.FHOffline.items([queuedEntry])[0];
+      if (item) { item = Object.assign({}, item); delete item.version; }
+    }
     var persons = state.me.persons || [];
     var categories = state.me.categories || [];
     var start = item ? startDate(item) : null;
@@ -1505,10 +1691,12 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     var defaultStart = pad(Math.min(now.getHours() + 1, 23)) + ":00";
     var chosenEdit = !!(item && item.chosen);
     var canChoose = !item && canAdd();
-    var title = el("input", { type: "text", id: "f-title", maxlength: "80", value: item ? item.title : "",
-      autocomplete: "off" });
-    var personGroup = chips("person", persons, item ? (item.persons || [])[0] : (persons.length === 1 ? persons[0].id : ""));
-    var categoryGroup = chips("category", categories, item ? item.category : (categories.length === 1 ? categories[0].id : ""));
+    var title = el("input", { type: "text", id: "f-title", maxlength: "80",
+      value: item ? item.title : (seed ? seed.title : ""), autocomplete: "off" });
+    var personGroup = chips("person", persons, item ? (item.persons || [])[0]
+      : (seed ? seed.person : (persons.length === 1 ? persons[0].id : "")));
+    var categoryGroup = chips("category", categories, item ? item.category
+      : (seed ? seed.category : (categories.length === 1 ? categories[0].id : "")));
     var dateInput = el("input", { type: "date", id: "f-date", value: dayKey(start || today()),
       min: dayKey(firstAllowed()), max: dayKey(lastAllowed()) });
     var allDay = el("input", { type: "checkbox", id: "f-allday" });
@@ -1523,9 +1711,10 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
       el("label", { class: "field" }, [el("span", { text: t("fStart") }), startInput]),
       el("label", { class: "field" }, [el("span", { text: t("fEnd") }), endInput])
     ]);
-    var location = el("input", { type: "text", id: "f-location", maxlength: "100", value: item ? item.location : "" });
+    var location = el("input", { type: "text", id: "f-location", maxlength: "100",
+      value: item ? item.location : (seed ? seed.location || "" : "") });
     var note = el("textarea", { id: "f-note", maxlength: "500" });
-    note.value = item && item.note ? item.note : "";
+    note.value = item && item.note ? item.note : (seed && seed.note ? seed.note : "");
     // An appointment with chosen dates: "Solo questo", "Questo e i successivi" or "Tutti".
     var scopeGroup = chosenEdit ? chips("scope", [
       { id: "", name: t("scopeOne") },
@@ -1535,7 +1724,10 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     var chosenSwitch = el("input", { type: "checkbox", id: "f-chosen" });
     var switchRow = el("label", { class: "check" }, [chosenSwitch, t("chosenSwitch")]);
     switchRow.hidden = !canChoose;
-    var rows = chosenRowsOf(item);
+    var rows = seed && seed.dates ? seed.dates.filter(function (d) { return !d.all_day; }).map(function (d) {
+      return { day: d.date, start: d.start, end: d.end };
+    }) : chosenRowsOf(item);
+    if (seed && seed.dates) chosenSwitch.checked = true;
     var picker = chosenPicker(rows, function () {
       return { start: startInput.value || "09:00", end: endInput.value || "10:00" };
     });
@@ -1587,18 +1779,27 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
         if (!data.all_day) { data.start = startInput.value; data.end = endInput.value; }
       }
       if (chosenEdit) data.scope = scope;
-      if (item && item.version) data.version = item.version;
+      if (item && item.version && !queuedEntry) data.version = item.version;
       if (!data.title) { sheetError(t("errTitle")); return; }
       if (!data.person || !data.category) { sheetError(t("errSave")); return; }
       if (!series && !data.date) { sheetError(t("errSave")); return; }
       if (!series && !dayAllowed(data.date)) { sheetError(t("errDateRange")); return; }
       if (!series && !data.all_day && !(data.start && data.end && data.end > data.start)) { sheetError(t("errTime")); return; }
       save.disabled = true;
-      var call = item ? api("PUT", "events/" + item.id, data) : api("POST", "events", data);
+      if (queuedEntry) {
+        window.FHOffline.update(queuedEntry.client_id, data).then(refreshOutbox).then(function () {
+          closeSheet();
+          toast(t("saved"));
+          render();
+          flushOutbox(false);
+        });
+        return;
+      }
+      if (!item) { addNew(data, save); return; }
+      var call = api("PUT", "events/" + item.id, data);
       call.then(function (answer) {
         closeSheet();
-        var pending = answer.event && answer.event.status === "pending";
-        toast(item ? t("saved") : (pending ? t("sentPending") : t("added")));
+        toast(t("saved"));
         loadEvents();
       }).catch(function (err) {
         save.disabled = false;
@@ -1612,6 +1813,34 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
       save,
       el("button", { type: "button", class: "btn", text: t("cancel"), onclick: closeSheet })
     ]);
+  }
+
+  // A new appointment: sent at once with its own client_id (the phone's, random), so that a
+  // second try after a lost answer makes no second appointment. Without internet, or when the
+  // connection fails, it goes into the queue on the phone and is sent by itself later.
+  function addNew(data, saveButton) {
+    var clientId = window.FHOffline.newId();
+    function queue() {
+      window.FHOffline.enqueue(data, clientId).then(refreshOutbox).then(function () {
+        closeSheet();
+        toast(t("queuedNote"));
+        render();
+        window.FHOffline.requestSync();
+      });
+    }
+    if (state.offline && window.navigator.onLine === false) { queue(); return; }
+    api("POST", "events", Object.assign({}, data, { client_id: clientId })).then(function (answer) {
+      closeSheet();
+      var pending = answer.event && answer.event.status === "pending";
+      toast(pending ? t("sentPending") : t("added"));
+      loadEvents();
+    }).catch(function (err) {
+      if (isNetwork(err)) { state.offline = true; queue(); return; }
+      saveButton.disabled = false;
+      if (err.status === 403 && /disabled|rejected|unknown/.test(err.code)) { closeSheet(); accessOff(); return; }
+      if (err.code === "date_range") { sheetError(t("errDateRange")); return; }
+      sheetError(err.status === 403 ? t("errForbidden") : err.status === 429 ? t("errSlow") : t("errSave"));
+    });
   }
 
   function removeItem(item) {
@@ -1667,7 +1896,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
   function loadBoard(retries) {
     var b = state.board;
     var days = new Date(b.month.getFullYear(), b.month.getMonth() + 1, 0).getDate();
-    api("GET", "shifts?from=" + dayKey(b.month) + "&days=" + days).then(function (data) {
+    read("shifts?from=" + dayKey(b.month) + "&days=" + days).then(function (data) {
       b.types = data.types;
       b.saved = {};
       data.days.forEach(function (d) { b.saved[d.date] = d.shift_id; });

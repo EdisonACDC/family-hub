@@ -1,18 +1,31 @@
-/* Family Hub guest web app: works offline (read only) and shows notifications.
- * Only the app's own files are kept; the API is never cached here (the page keeps its own
- * last copy of the appointments). */
+/* Family Hub guest web app: opens without internet (the files kept here, the appointments
+ * kept by the page), sends what was added offline when the connection is back, and shows
+ * notifications. Only the app's own files are kept; the API is never cached here. */
 "use strict";
 
-var CACHE = "family-hub-guest-v3";
+var CACHE = "family-hub-guest-v4";
 var BASE = "/api/family_hub/guest/";
+// The simple app and "Completa" (the panel and its bridge), with their icons.
 var SHELL = [
   BASE,
   BASE + "app.js",
   BASE + "app.css",
+  BASE + "offline.js",
   BASE + "manifest.json",
   BASE + "icon-192.png",
-  BASE + "apple-touch-icon.png"
+  BASE + "icon-512.png",
+  BASE + "icon-maskable-512.png",
+  BASE + "apple-touch-icon.png",
+  BASE + "full.html",
+  BASE + "full.css",
+  BASE + "bridge.js",
+  BASE + "panel-app.js",
+  BASE + "panel-i18n.js",
+  BASE + "panel-mdi.js",
+  BASE + "panel.css"
 ];
+
+importScripts(BASE + "offline.js");
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
@@ -94,4 +107,13 @@ self.addEventListener("notificationclick", function (event) {
       return self.clients.openWindow(open ? BASE + "#e=" + open.id + "." + open.day : BASE);
     })
   );
+});
+
+// Background Sync (not on iPhone): the queue is sent as soon as the connection is back, even
+// with the page closed. If the connection fails again the browser tries again later.
+self.addEventListener("sync", function (event) {
+  if (event.tag !== self.FHOffline.SYNC_TAG) return;
+  event.waitUntil(self.FHOffline.flush({ force: true }).then(function (result) {
+    if (result.retry) throw new Error("again later");
+  }));
 });

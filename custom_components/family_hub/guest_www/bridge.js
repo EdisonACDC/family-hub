@@ -1,4 +1,4 @@
-/* Family Hub guest web app, "Completa" (0.10.0b2): the panel of Home Assistant, unchanged
+/* Family Hub guest web app, "Completa" (0.10.0b2; works without internet since 0.12.0b4): the panel of Home Assistant, unchanged
  * (panel-app.js, panel.css: copies of the add-on's files), talking to this bridge instead of the
  * add-on's WebSocket. The bridge answers the panel's requests with the guests' API only
  * (/api/family_hub/guest/api/...), with the phone's own token. Home Assistant checks every
@@ -24,6 +24,8 @@
   var known = {};      // the guest's appointments seen last, by id (to change them)
   var cache = {};      // GET answers for a few seconds: the panel asks the same thing often
   var pollTimer = null;
+  var offline = false;  // the last try to reach Family Hub failed: the copy on the phone is shown
+  var outboxList = [];  // appointments added without internet, not sent yet (offline.js)
 
   html().classList.add("fh-invited");
 
@@ -67,6 +69,96 @@
     try { db.transaction(DB_STORE, "readwrite").objectStore(DB_STORE).put(value, key); } catch (e) { /* this visit only */ }
   }
 
+  // ----- without internet --------------------------------------------------------------------
+
+  var strip = null;
+  var lastAt = 0;
+
+  function ensureStrip() {
+    if (strip || !document.body) return strip;
+    strip = document.createElement("div");
+    strip.id = "fh-offline-strip";
+    strip.setAttribute("role", "status");
+    strip.hidden = true;
+    var top = document.getElementById("topbar");
+    document.body.insertBefore(strip, top || document.body.firstChild);
+    return strip;
+  }
+
+  function showStrip() {
+    var box = ensureStrip();
+    if (!box) return;
+    window.FHOffline.copy().then(function (saved) {
+      var at = saved && saved.at ? saved.at : lastAt;
+      var text = f("invitedOffline");
+      if (at) {
+        var when = new Intl.DateTimeFormat((me && me.language) || undefined, { day: "numeric", month: "short",
+          hour: "2-digit", minute: "2-digit", hour12: !!(me && me.time_format === "12h") }).format(new Date(at));
+        text += " · " + f("invitedLastUpdate").replace("{when}", when);
+      }
+      box.textContent = text;
+      box.hidden = !offline;
+    });
+  }
+
+  function setOffline(value) {
+    if (offline === value) { if (value) showStrip(); return; }
+    offline = value;
+    if (value) showStrip(); else if (strip) strip.hidden = true;
+    // Back online: the panel asks again (and the queue is sent).
+    if (!value && socket && socket.readyState === 1) socket.emit({ type: "state_changed" });
+  }
+
+  function toast(text) {
+    var box = document.getElementById("fh-toast");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "fh-toast";
+      box.setAttribute("role", "status");
+      document.body.appendChild(box);
+    }
+    box.textContent = text;
+    box.hidden = false;
+    window.clearTimeout(toast.timer);
+    toast.timer = window.setTimeout(function () { box.hidden = true; }, 3500);
+  }
+
+  function refreshOutbox() {
+    return window.FHOffline.outbox().then(function (list) { outboxList = list; return list; });
+  }
+
+  function sentToast(n) {
+    toast(n === 1 ? f("invitedSentOne") : f("invitedSentMany").replace("{n}", String(n)));
+  }
+
+  // Sends what is waiting. force: also what waits for its next try (the connection came back).
+  function flushOutbox(force) {
+    return window.FHOffline.flush({ force: !!force }).then(function (result) {
+      if (result.busy) return;
+      return refreshOutbox().then(function () {
+        if (result.auth) { leave(); return; }  // the simple web app asks Family Hub and decides
+        if (result.sent) {
+          sentToast(result.sent);
+          forget();
+          if (socket && socket.readyState === 1) socket.emit({ type: "state_changed" });
+        }
+      });
+    }).catch(function () { /* the next try will do */ });
+  }
+
+  window.addEventListener("online", function () { poll(true); });
+  if (window.BroadcastChannel) {
+    new window.BroadcastChannel("fh-guest").onmessage = function (event) {
+      var data = event.data || {};
+      if (data.type !== "outbox") return;
+      refreshOutbox().then(function () {
+        if (data.from === "sw" && data.sent) sentToast(data.sent);
+        forget();
+        if (socket && socket.readyState === 1) socket.emit({ type: "state_changed" });
+      });
+    };
+  }
+
   // Back to the simple web app: it says what is wrong (no access, waiting, offline...).
   function leave() {
     window.clearInterval(pollTimer);
@@ -75,22 +167,53 @@
 
   // ----- the guests' API ---------------------------------------------------------------------
 
+  function netError() {
+    var err = new Error("offline");
+    err.network = true;
+    err.code = "offline";
+    return err;
+  }
+
   function api(method, path, body) {
+    if (window.navigator.onLine === false) return Promise.reject(netError());
     var headers = { "Accept": "application/json", "Authorization": "Bearer " + token };
     if (body !== undefined) headers["Content-Type"] = "application/json";
+    // A call that hangs (a bad connection) ends as a network error after a while.
+    var controller = window.AbortController ? new window.AbortController() : null;
+    var timer = controller ? window.setTimeout(function () { controller.abort(); }, 25000) : null;
     return fetch(API + path, {
       method: method, headers: headers, cache: "no-store", credentials: "omit",
       referrerPolicy: "no-referrer",
-      body: body === undefined ? undefined : JSON.stringify(body)
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: controller ? controller.signal : undefined
     }).then(function (response) {
+      if (timer) window.clearTimeout(timer);
       return response.json().catch(function () { return {}; }).then(function (data) {
         if (response.status === 401) leave();
         if (!response.ok) {
           var err = new Error(data.error || "http_" + response.status);
           err.code = response.status === 403 ? "forbidden" : data.error || "unknown";
+          err.status = response.status;
           throw err;
         }
         return data;
+      });
+    }, function () {
+      if (timer) window.clearTimeout(timer);
+      throw netError();
+    });
+  }
+
+  // A GET whose last answer stays on the phone: without internet the panel gets that copy.
+  function readThrough(path, loose) {
+    return api("GET", path).then(function (data) {
+      window.FHOffline.keep(path, data);
+      return data;
+    }, function (err) {
+      if (!err.network) throw err;
+      return window.FHOffline.kept(path, loose).then(function (saved) {
+        if (saved) return saved.data;
+        throw err;
       });
     });
   }
@@ -241,6 +364,58 @@
     return list;
   }
 
+  // An appointment still on the phone, as the panel draws it (dashed, with a cloud).
+  function queuedPanelEvent(item) {
+    known[item.id] = item;
+    return {
+      summary: item.title,
+      start: item.start,
+      end: item.end,
+      location: item.location || "",
+      record_id: item.id,
+      version: "",
+      person_ids: (item.persons || []).slice(),
+      shift_id: "",
+      description: item.note || "",
+      category_id: item.category,
+      calendar: categoryName(item.category),
+      added_by: "",
+      mine: true,
+      private: false,
+      chosen: false,
+      queued: true,
+      queued_failed: !!item.failed,
+      queued_note: item.failed ? reasonText(item.reason) : ""
+    };
+  }
+
+  function reasonText(code) {
+    var key = "err_" + (code === "invalid" ? "unknown" : code);
+    var text = f(key);
+    return text === key ? f("err_unknown") : text;
+  }
+
+  // The live appointments of the days, or (no connection) the copy kept on the phone.
+  function liveEvents(from, days, query) {
+    return cachedGet("events?" + query).then(function (data) {
+      setOffline(false);
+      var list = data.events || [];
+      lastAt = Date.now();
+      // The copy of these days is replaced by this answer; the rest of the range is renewed now
+      // and then. What Family Hub no longer shows this phone leaves the phone.
+      window.FHOffline.patchCopy(from, days, list).then(function () {
+        return window.FHOffline.syncCopy(function (path) { return api("GET", path); });
+      }).catch(function () { /* the copy stays as it was */ });
+      return list;
+    }, function (err) {
+      if (!err.network) throw err;
+      setOffline(true);
+      return window.FHOffline.copy().then(function (saved) {
+        return window.FHOffline.eventsIn(saved, from, days);
+      });
+    });
+  }
+
   function events(start, end) {
     var from = day(start);
     var days = Math.round((day(end) - from) / 86400000);
@@ -249,15 +424,22 @@
     var result = {};
     var jobs = [];
     if (feature("calendar")) {
-      jobs.push(cachedGet("events?" + query).then(function (data) {
-        (data.events || []).forEach(function (item) {
+      jobs.push(liveEvents(from, days, query).then(function (list) {
+        list.forEach(function (item) {
           var key = "family_hub_guest_" + item.category;
           (result[key] = result[key] || []).push(item.external ? externalEvent(item) : panelEvent(item));
+        });
+        // What was added without internet and is not sent yet.
+        window.FHOffline.items(outboxList).filter(function (item) {
+          return window.FHOffline.overlaps(item, from, days);
+        }).forEach(function (item) {
+          var key = "family_hub_guest_" + item.category;
+          (result[key] = result[key] || []).push(queuedPanelEvent(item));
         });
       }));
     }
     if (feature("waste")) {
-      jobs.push(cachedGet("waste?" + query).then(function (data) {
+      jobs.push(readThrough("waste?" + query, true).then(function (data) {
         result[WASTE_CAL] = wasteEvents(data.days || []);
       }).catch(function () { result[WASTE_CAL] = []; }));
     }
@@ -303,22 +485,56 @@
     return body;
   }
 
+  // Added without internet (or when the connection fails): kept on the phone, sent later.
+  function queueEvent(body, clientId) {
+    return window.FHOffline.enqueue(body, clientId).then(refreshOutbox).then(function () {
+      forget();
+      window.FHOffline.requestSync();
+      return null;
+    });
+  }
+
   function service(name, data) {
     data = data || {};
+    var current = data.uid ? known[data.uid] : null;
+    var queued = current && current.queued ? current.queued : "";
     if (name === "add_event") {
       var body = guestEvent(data, null);
       if (!body) return refuse("one_person");
-      return api("POST", "events", body).then(function () { forget(); return null; });
+      // Sent at once with its own client_id (random, made here): if the answer gets lost and it
+      // is sent again, Family Hub makes no second appointment.
+      var clientId = window.FHOffline.newId();
+      if (offline && window.navigator.onLine === false) return queueEvent(body, clientId);
+      return api("POST", "events", Object.assign({}, body, { client_id: clientId })).then(function () {
+        forget();
+        return null;
+      }, function (err) {
+        if (!err.network) throw err;
+        setOffline(true);
+        return queueEvent(body, clientId);
+      });
     }
     if (name === "update_event") {
-      var current = known[data.uid];
       if (!current) return refuse("not_found");
       var change = guestEvent(data, current);
       if (!change) return refuse("one_person");
+      if (queued) {
+        // Still on the phone: it changes on the phone only.
+        delete change.scope;
+        delete change.version;
+        return window.FHOffline.update(queued, change).then(refreshOutbox).then(function () {
+          forget();
+          window.FHOffline.requestSync();
+          return null;
+        });
+      }
       return api("PUT", "events/" + encodeURIComponent(data.uid), change).then(function () { forget(); return null; });
     }
     if (name === "delete_event") {
-      var read = known[data.uid];
+      if (queued) {
+        return window.FHOffline.remove(queued).then(refreshOutbox).then(function () { forget(); return null; });
+      }
+      var read = current;
       var version = data.version || (read && read.version) || "";
       var query = [];
       if (version) query.push("version=" + encodeURIComponent(version));
@@ -342,7 +558,7 @@
   }
 
   function shifts() {
-    return api("GET", "shifts?from=" + ymd(new Date()) + "&days=1").then(function (data) {
+    return readThrough("shifts?from=" + ymd(new Date()) + "&days=1", true).then(function (data) {
       var own = me.own_person;
       var name = ((me.persons || []).filter(function (p) { return p.id === own; })[0] || {}).name || me.name;
       var calendar = { id: "own", name: me.shifts_calendar || f("cardShift") };
@@ -363,7 +579,7 @@
       case "events": return events(payload.start, payload.end);
       case "weather":
         if (!feature("weather")) return Promise.resolve(null);
-        return cachedGet("weather").then(function (w) {
+        return readThrough("weather", true).then(function (w) {
           return { condition: w.condition, temperature: w.temperature, unit: w.unit || "°C",
             forecast: w.forecast || [] };
         });
@@ -371,7 +587,7 @@
       case "chosen_dates": return Promise.resolve(chosenDates(payload.uid));
       case "todo_lists": return todoLists();
       case "todo_items":
-        return api("GET", "lists/" + encodeURIComponent(payload.entity_id)).then(todoItems);
+        return readThrough("lists/" + encodeURIComponent(payload.entity_id)).then(todoItems);
       case "todo_add":
         return api("POST", "lists/" + encodeURIComponent(payload.entity_id), { add: payload.summary }).then(todoItems);
       case "todo_update":
@@ -407,15 +623,23 @@
       if (!token) { leave(); return; }
       if (!belongsHere(stored[1])) { leave(); return; }
       me = stored[1];
-      return loadMe().then(function () {
+      function ready() {
         self.readyState = 1;
         self.emit(identity());
         self.emit(theme());
         if (self.onopen) self.onopen();
         addPushItem();
         pollTimer = window.setInterval(poll, POLL);
-      }, function (err) {
-        // No network: the simple web app shows the copy the phone keeps.
+        flushOutbox(true);
+      }
+      return refreshOutbox().then(loadMe).then(ready, function (err) {
+        if (err && err.network) {
+          // No internet: the panel opens on the copy kept on the phone (what the family last
+          // let it see), and adding still works.
+          setOffline(true);
+          ready();
+          return;
+        }
         if (err && err.message !== "elsewhere") leave();
       });
     });
@@ -431,22 +655,30 @@
     answer(payload).then(function (result) {
       self.emit({ type: "result", id: payload.id, ok: true, result: result });
     }, function (err) {
-      self.emit({ type: "result", id: payload.id, ok: false, error: (err && err.code) || "unknown" });
+      self.emit({ type: "result", id: payload.id, ok: false,
+        error: err && err.network ? "offline" : (err && err.code) || "unknown" });
     });
   };
   BridgeSocket.prototype.close = function () { /* the page lives as long as the bridge */ };
 
   // What changed in Home Assistant (or in this guest's permissions) is shown at the next look.
-  function poll() {
-    if (document.hidden || !socket) return;
+  function poll(force) {
+    if ((document.hidden && force !== true) || !socket) return;
     loadMe().then(function (changed) {
+      setOffline(false);
       forget();
       if (changed) { socket.emit(identity()); socket.emit(theme()); addPushItem(); }
       socket.emit({ type: "state_changed" });
-    }).catch(function () { /* offline for now: the next look tries again */ });
+      return flushOutbox(force === true);
+    }).catch(function (err) {
+      // No internet for now: the next look tries again.
+      if (err && err.network) setOffline(true);
+      // Turned off or taken away: the simple web app says so and empties what the phone kept.
+      else if (err && (err.status === 403 || err.status === 404)) leave();
+    });
   }
 
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) poll(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) poll(true); });
 
   // ----- notifications on this phone (asked only after a tap, from the menu) -----------------
 

@@ -106,6 +106,8 @@ Termine, die bestätigt werden müssen, zeigt Family Hub mit **„1 Termin warte
 
 **Schichten der Großeltern.** Ist die Einladung für eine Person mit **„Hat eigene Arbeitsschichten“**, zeigt die Web-App **Meine Schichten**: eine Monatstafel wie in Family Hub (Schicht wählen, Tage antippen, **Speichern**) und einen Wechsel zum Wiederholen. Im Familienkalender heißen die Schichten „Oma · Früh“.
 
+**Funktioniert auch ohne Internet.** Die Web-App (Einfach und Komplett) öffnet sich auch ohne Verbindung: das Handy zeigt die letzte Kopie der Termine (30 Tage zurück, 90 voraus) mit dem Hinweis „Nicht aktuell – keine Verbindung“ und der Zeit der letzten Aktualisierung. **+ Hinzufügen** geht weiter: der Termin bleibt auf dem Handy, als „Wartet auf Senden“ markiert, und wird von selbst und nur einmal gesendet, sobald das Handy wieder online ist (die Erwachsenen werden benachrichtigt, wenn Family Hub ihn wirklich erhält). Erlaubt die Familie es inzwischen nicht mehr, bleibt er als „Nicht gesendet“ auf dem Handy, zum Korrigieren, Wiederholen oder Löschen. Bereits in Family Hub vorhandene Termine ändern oder löschen braucht eine Verbindung. Die Kopie enthält nur, was Family Hub diesem Handy gegeben hat, wird bei jeder Aktualisierung ersetzt und (samt Warteschlange) gelöscht, wenn der Zugang endet.
+
 **Privatsphäre.** Ein Gast sieht nur die Personen aus seiner Einladung; Termine anderer erreichen ihn nie, weder in der App noch in Mitteilungen noch in der Kopie auf dem Telefon. Ein als **Privat** markierter Termin geht nie an Gäste, auch wenn er eine Person betrifft, die sie sehen.
 
 ## Häufige Fragen

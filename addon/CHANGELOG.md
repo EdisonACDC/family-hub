@@ -1,5 +1,68 @@
 # Changelog: Family Hub UI (add-on)
 
+## 0.12.0b4 (beta)
+
+### Italiano
+
+Beta. Nessuna modifica incompatibile.
+
+- **Web app offline**: la web app per il telefono (Semplice e Completa) si apre anche senza internet.
+  Mostra l'ultima copia salvata degli appuntamenti (da 30 giorni fa a 90 giorni avanti, più turni,
+  liste, rifiuti e meteo) con la striscia «Non aggiornato – senza connessione» e la data
+  dell'ultimo aggiornamento. La Completa non torna più alla Semplice.
+- **Aggiungere senza internet**: l'appuntamento resta sul telefono, segnato «In attesa di invio»
+  (nuvola e bordo tratteggiato), e si può ancora modificare o cancellare. Parte da solo, in ordine
+  e una volta sola, quando torna la rete (all'avvio, quando il telefono torna online o l'app torna
+  visibile, ogni minuto, e con la sincronizzazione in background dove c'è). Se Family Hub dice no
+  (dati non validi, permesso tolto) resta «Non inviato», con il motivo. Modificare o cancellare
+  appuntamenti già in Family Hub richiede la rete.
+- **Niente doppioni**: `POST /api/events` accetta un `client_id` casuale del telefono; lo stesso
+  `client_id` dà l'evento già creato (anche in attesa di approvazione). Si ricorda 30 giorni per
+  telefono e sopravvive al riavvio.
+- **Privacy**: la copia ha solo ciò che Family Hub ha dato a quel telefono, viene sostituita a ogni
+  risposta e, con l'accesso revocato, si cancellano copia, coda e schermata.
+
+### English
+
+Beta. No breaking changes.
+
+- **Offline web app**: the phone's web app (Simple and Full) opens without internet. It shows the
+  last saved copy of the appointments (from 30 days back to 90 days ahead, plus shifts, lists,
+  rubbish and weather) with the strip "Not up to date – no connection" and the time of the last
+  update. Full no longer falls back to Simple.
+- **Adding without internet**: the appointment stays on the phone, marked "Waiting to send" (cloud
+  and dashed border), and can still be changed or deleted. It is sent by itself, in order and only
+  once, when the network returns (at start, when the phone goes online or the app becomes visible,
+  every minute, and with background sync where available). If Family Hub says no (invalid data,
+  permission removed) it stays "Not sent", with the reason. Changing or deleting appointments
+  already in Family Hub needs the network.
+- **No duplicates**: `POST /api/events` takes a random `client_id` made on the phone; the same
+  `client_id` gives back the event already created (also one waiting for approval). It is
+  remembered for 30 days per phone and survives a restart.
+- **Privacy**: the copy only holds what Family Hub gave that phone, is replaced at every answer and,
+  when access is revoked, the copy, the queue and the screen are wiped.
+
+### Deutsch
+
+Beta. Keine inkompatiblen Änderungen.
+
+- **Web-App offline**: Die Web-App fürs Handy (Einfach und Komplett) öffnet sich auch ohne
+  Internet. Sie zeigt die zuletzt gespeicherte Kopie der Termine (30 Tage zurück bis 90 Tage
+  voraus, dazu Schichten, Listen, Müll und Wetter) mit dem Hinweis „Nicht aktuell – keine
+  Verbindung“ und der Zeit der letzten Aktualisierung. „Komplett“ fällt nicht mehr auf „Einfach“
+  zurück.
+- **Hinzufügen ohne Internet**: Der Termin bleibt auf dem Handy, markiert als „Wartet auf Senden“
+  (Wolke, gestrichelter Rand), und lässt sich weiter ändern oder löschen. Er wird von selbst,
+  der Reihe nach und nur einmal gesendet, sobald das Netz wieder da ist (beim Start, wenn das
+  Handy online geht oder die App sichtbar wird, jede Minute und mit Hintergrund-Sync, wo es ihn
+  gibt). Sagt Family Hub nein (ungültige Daten, Recht entzogen), bleibt er „Nicht gesendet“ mit
+  Grund. Bereits vorhandene Termine ändern oder löschen braucht Netz.
+- **Keine Doppelten**: `POST /api/events` nimmt eine zufällige `client_id` vom Handy; dieselbe
+  `client_id` liefert den schon erstellten Termin (auch bei Genehmigung). Sie wird 30 Tage pro
+  Handy gemerkt und übersteht einen Neustart.
+- **Datenschutz**: Die Kopie enthält nur, was Family Hub diesem Handy gab, wird bei jeder Antwort
+  ersetzt; bei entzogenem Zugang werden Kopie, Warteschlange und Bildschirm gelöscht.
+
 ## 0.12.0b3 (beta)
 
 ### Italiano
