@@ -1,5 +1,65 @@
 # Changelog: Family Hub UI (add-on)
 
+## 0.12.0
+
+### Italiano
+
+Stabile. Riassume le beta 0.12.0b1–b4; nessuna modifica incompatibile.
+
+- **Lingua «Come Home Assistant»**: in Impostazioni famiglia è la nuova scelta predefinita. Il pannello
+  e il tablet usano la lingua del profilo dell'utente di Home Assistant che li apre (altrimenti quella di
+  Home Assistant; una lingua senza testi diventa l'inglese). I promemoria sul telefono di una persona
+  collegata a un utente arrivano nella lingua del suo profilo. Gli invitati usano la lingua del loro
+  invito, altrimenti quella della famiglia. Le installazioni esistenti tengono la lingua già salvata.
+- **Nomi e date nella lingua della pagina**: le categorie, i ritiri e i turni predefiniti sono mostrati
+  nella lingua della pagina finché non vengono rinominati (il nome salvato non cambia); le date seguono
+  la lingua (01.12.2026 in tedesco, 01/12/2026 in italiano e inglese).
+- **Web app che funziona senza internet** (Semplice e Completa): si apre anche offline con l'ultima copia
+  degli appuntamenti (30 giorni indietro, 90 avanti, più turni, liste, rifiuti e meteo) e la striscia
+  «Non aggiornato – senza connessione». Si possono aggiungere appuntamenti: restano sul telefono come
+  «In attesa di invio» e partono da soli, in ordine e una volta sola, quando torna la rete, senza
+  doppioni (`client_id`). Se Family Hub li rifiuta restano come «Non inviato», con il motivo. La copia ha
+  solo ciò che Family Hub ha dato a quel telefono e si cancella, con la coda, quando l'accesso termina.
+
+### English
+
+Stable. Sums up the betas 0.12.0b1–b4; no breaking changes.
+
+- **"Same as Home Assistant" language**: in Family settings it is the new default. The panel and the
+  tablet use the language of the profile of the Home Assistant user who opens them (otherwise Home
+  Assistant's; a language without texts becomes English). Phone reminders for a person linked to a user
+  arrive in that user's profile language. Guests use their invite's language, otherwise the family's.
+  Existing installations keep the language already saved.
+- **Names and dates in the page's language**: default categories, pickups and shifts show in the page's
+  language until renamed (the stored name does not change); dates follow the language (01.12.2026 in
+  German, 01/12/2026 in Italian and English).
+- **Web app that works without internet** (Simple and Full): it opens offline with the last copy of the
+  appointments (30 days back, 90 ahead, plus shifts, lists, rubbish and weather) and the strip "Not up
+  to date – no connection". Appointments can be added: they stay on the phone as "Waiting to send" and
+  are sent by themselves, in order and only once, when the network returns, with no duplicates
+  (`client_id`). If Family Hub refuses them they stay "Not sent", with the reason. The copy only holds
+  what Family Hub gave that phone and is wiped, with the queue, when access ends.
+
+### Deutsch
+
+Stabil. Fasst die Betas 0.12.0b1–b4 zusammen; keine inkompatiblen Änderungen.
+
+- **Sprache „Wie Home Assistant“**: In den Familieneinstellungen ist sie die neue Standardwahl. Panel und
+  Tablet verwenden die Sprache im Profil des Home-Assistant-Benutzers, der sie öffnet (sonst die von
+  Home Assistant; eine Sprache ohne Texte wird Englisch). Erinnerungen auf dem Telefon einer mit einem
+  Benutzer verknüpften Person kommen in dessen Profilsprache. Gäste nutzen die Sprache ihrer Einladung,
+  sonst die der Familie. Bestehende Installationen behalten ihre gespeicherte Sprache.
+- **Namen und Daten in der Seitensprache**: Standardkategorien, Abholungen und Schichten erscheinen in der
+  Seitensprache, bis sie umbenannt werden (der gespeicherte Name bleibt); Daten folgen der Sprache
+  (01.12.2026 auf Deutsch, 01/12/2026 auf Italienisch und Englisch).
+- **Web-App, die auch ohne Internet funktioniert** (Einfach und Komplett): Sie öffnet sich offline mit der
+  letzten Kopie der Termine (30 Tage zurück, 90 voraus, dazu Schichten, Listen, Müll und Wetter) und dem
+  Hinweis „Nicht aktuell – keine Verbindung“. Termine lassen sich hinzufügen: Sie bleiben als „Wartet auf
+  Senden“ auf dem Handy und werden von selbst, der Reihe nach und nur einmal gesendet, sobald das Netz
+  wieder da ist, ohne Doppelte (`client_id`). Lehnt Family Hub sie ab, bleiben sie „Nicht gesendet“ mit
+  Grund. Die Kopie enthält nur, was Family Hub diesem Handy gab, und wird samt Warteschlange gelöscht,
+  wenn der Zugang endet.
+
 ## 0.12.0b4 (beta)
 
 ### Italiano
