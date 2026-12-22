@@ -109,6 +109,26 @@
       photoForbidden: "Da questo telefono non puoi mandare foto dei turni.", photoError: "Non è stato possibile mandare la foto.",
       photoDone: "Turni di {months} inseriti: {days} giorni", photoDoneDoubts: "Turni di {months} inseriti: {days} giorni ({doubts} da controllare)",
       photoPendingLine: "Ho letto i turni di {months}: {days} giorni. Li inserisco?", photoNeedsMonth: "Di che mese è la tabella dei turni?",
+      photoTake: "📸 Scatta foto",
+      photoGallery: "🖼️ Dalla galleria / file",
+      photoDropHint: "Al computer puoi anche trascinare qui la foto o incollarla con Ctrl+V.",
+      photoCamHelp: "La fotocamera non si apre?",
+      photoCamTitle: "Scatta la foto dei turni",
+      photoCamStarting: "Apro la fotocamera…",
+      photoCamShot: "📸 Scatta",
+      photoCamCancel: "Chiudi",
+      photoCamDenied: "La fotocamera è bloccata.",
+      photoCamBusy: "La fotocamera non risponde: forse la usa un altro programma. Chiudilo e riprova, oppure scegli un file.",
+      photoCamAndroid: "Android: Impostazioni › App › il tuo browser (o Family Hub) › Autorizzazioni › Fotocamera › Consenti. Poi torna qui e riprova.",
+      photoCamIos: "iPhone e iPad: Impostazioni › App › Safari (o Chrome) › Fotocamera › Consenti. Poi riapri Family Hub e riprova.",
+      photoCamPc: "PC e Mac: tocca l'icona accanto all'indirizzo del sito e consenti la fotocamera, poi ricarica la pagina. Se non basta, consentila al browser nelle impostazioni di privacy del computer.",
+      photoHeicLarge: "Questo browser non sa convertire la foto HEIC, e così com'è è troppo grande: mandala dal telefono o salvala come JPEG.",
+      photoReading: "In lettura…",
+      photoRetry: "AI occupata, riprovo tra {n} min",
+      photoFailed: "Non letta: mandala di nuovo",
+      photoFailedModel: "Non letta: il modello AI scelto non è disponibile, sceglierne un altro in Home Assistant",
+      photoFailedKey: "Non letta: la chiave dell'AI non è valida, controllala in Home Assistant",
+      photoFailedPermission: "Non letta: l'AI ha negato il permesso, controlla l'account in Home Assistant",
       photoUndo: "Annulla", photoInsert: "Inserisci", photoRest: "Riposo", photoIgnore: "Ignora", photoAnswer: "Rispondi",
       photoAskCode: "Il {date} c'è «{code}»: che turno è?", photoAskRead: "Il {date} non è chiaro (letto «{code}»): che turno è?",
       photoHistory: "Ultime foto", photoNone: "Nessuna foto ancora.", photoUndone: "Turni annullati.", photoToCheck: "{n} da controllare",
@@ -235,6 +255,26 @@ month: "Mese", lists: "🛒 Liste", waste: "🗑️ Rifiuti", everyone: "Tutti",
       photoForbidden: "You cannot send shift photos from this phone.", photoError: "The photo could not be sent.",
       photoDone: "Shifts for {months} added: {days} days", photoDoneDoubts: "Shifts for {months} added: {days} days ({doubts} to check)",
       photoPendingLine: "I read the shifts for {months}: {days} days. Add them?", photoNeedsMonth: "Which month is the shift table for?",
+      photoTake: "📸 Take a photo",
+      photoGallery: "🖼️ From gallery / file",
+      photoDropHint: "On a computer you can also drop the photo here or paste it with Ctrl+V.",
+      photoCamHelp: "The camera does not open?",
+      photoCamTitle: "Take the photo of the shifts",
+      photoCamStarting: "Opening the camera…",
+      photoCamShot: "📸 Take",
+      photoCamCancel: "Close",
+      photoCamDenied: "The camera is blocked.",
+      photoCamBusy: "The camera does not answer: another program may be using it. Close it and try again, or choose a file.",
+      photoCamAndroid: "Android: Settings › Apps › your browser (or Family Hub) › Permissions › Camera › Allow. Then come back and try again.",
+      photoCamIos: "iPhone and iPad: Settings › Apps › Safari (or Chrome) › Camera › Allow. Then open Family Hub again and retry.",
+      photoCamPc: "PC and Mac: click the icon next to the site's address and allow the camera, then reload the page. If that is not enough, allow it for the browser in the computer's privacy settings.",
+      photoHeicLarge: "This browser cannot convert the HEIC photo, and as it is it is too big: send it from the phone or save it as JPEG.",
+      photoReading: "Reading…",
+      photoRetry: "AI busy, trying again in {n} min",
+      photoFailed: "Not read: please send it again",
+      photoFailedModel: "Not read: the chosen AI model is not available, choose another one in Home Assistant",
+      photoFailedKey: "Not read: the AI key is not valid, check it in Home Assistant",
+      photoFailedPermission: "Not read: the AI refused access, check the account in Home Assistant",
       photoUndo: "Undo", photoInsert: "Add", photoRest: "Day off", photoIgnore: "Ignore", photoAnswer: "Answer",
       photoAskCode: "On {date} it says “{code}”: which shift is that?", photoAskRead: "{date} is not clear (read “{code}”): which shift is that?",
       photoHistory: "Latest photos", photoNone: "No photo yet.", photoUndone: "Shifts undone.", photoToCheck: "{n} to check",
@@ -361,6 +401,26 @@ month: "Month", lists: "🛒 Lists", waste: "🗑️ Rubbish", everyone: "Everyo
       photoForbidden: "Von diesem Handy kannst du keine Schicht-Fotos senden.", photoError: "Das Foto konnte nicht gesendet werden.",
       photoDone: "Schichten für {months} eingetragen: {days} Tage", photoDoneDoubts: "Schichten für {months} eingetragen: {days} Tage ({doubts} zu prüfen)",
       photoPendingLine: "Ich habe die Schichten für {months} gelesen: {days} Tage. Eintragen?", photoNeedsMonth: "Für welchen Monat ist der Schichtplan?",
+      photoTake: "📸 Foto aufnehmen",
+      photoGallery: "🖼️ Aus Galerie / Datei",
+      photoDropHint: "Am Computer kannst du das Foto auch hierher ziehen oder mit Strg+V einfügen.",
+      photoCamHelp: "Die Kamera öffnet sich nicht?",
+      photoCamTitle: "Schichtplan fotografieren",
+      photoCamStarting: "Kamera wird geöffnet…",
+      photoCamShot: "📸 Aufnehmen",
+      photoCamCancel: "Schließen",
+      photoCamDenied: "Die Kamera ist blockiert.",
+      photoCamBusy: "Die Kamera antwortet nicht: Vielleicht nutzt sie ein anderes Programm. Schließe es und versuche es erneut, oder wähle eine Datei.",
+      photoCamAndroid: "Android: Einstellungen › Apps › dein Browser (oder Family Hub) › Berechtigungen › Kamera › Zulassen. Dann hierher zurück und erneut versuchen.",
+      photoCamIos: "iPhone und iPad: Einstellungen › Apps › Safari (oder Chrome) › Kamera › Erlauben. Dann Family Hub neu öffnen und erneut versuchen.",
+      photoCamPc: "PC und Mac: Klicke auf das Symbol neben der Adresse der Seite und erlaube die Kamera, dann lade die Seite neu. Reicht das nicht, erlaube sie dem Browser in den Datenschutzeinstellungen des Computers.",
+      photoHeicLarge: "Dieser Browser kann das HEIC-Foto nicht umwandeln, und so ist es zu groß: Sende es vom Handy oder speichere es als JPEG.",
+      photoReading: "Wird gelesen…",
+      photoRetry: "KI ausgelastet, neuer Versuch in {n} Min.",
+      photoFailed: "Nicht gelesen: bitte noch einmal senden",
+      photoFailedModel: "Nicht gelesen: Das gewählte KI-Modell ist nicht verfügbar, wähle in Home Assistant ein anderes",
+      photoFailedKey: "Nicht gelesen: Der Schlüssel der KI ist ungültig, prüfe ihn in Home Assistant",
+      photoFailedPermission: "Nicht gelesen: Die KI hat den Zugriff verweigert, prüfe das Konto in Home Assistant",
       photoUndo: "Rückgängig", photoInsert: "Eintragen", photoRest: "Frei", photoIgnore: "Ignorieren", photoAnswer: "Antworten",
       photoAskCode: "Am {date} steht „{code}“: Welche Schicht ist das?", photoAskRead: "Der {date} ist unklar (gelesen: „{code}“): Welche Schicht ist das?",
       photoHistory: "Letzte Fotos", photoNone: "Noch kein Foto.", photoUndone: "Schichten rückgängig gemacht.", photoToCheck: "{n} zu prüfen",
@@ -1952,8 +2012,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
   function shiftColor(index) { return SHIFT_COLORS[index % SHIFT_COLORS.length]; }
   function shiftMark(name) { return String(name || "?").trim().slice(0, 2).toUpperCase(); }
 
-  function openShifts(photo) {
-    if (photo === true) state.photoOpenSection = true;
+  function openShifts() {
     state.board = state.board || {
       month: new Date(today().getFullYear(), today().getMonth(), 1),
       tool: "", plan: {}, saved: {}, types: []
@@ -2085,7 +2144,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     if (b.types.length) body.appendChild(rotationSection());
     // The shift types, closed until needed.
     body.appendChild(typesSection());
-    body.appendChild(photoSection());
+    body.appendChild(el("button", { type: "button", class: "btn", id: "board-photo", text: t("photoButton"), onclick: openPhoto }));
     openSheet(t("myShifts").replace(/^\S+\s/, ""), body, [
       el("button", { type: "button", class: "btn", text: t("close"), onclick: function () {
         state.board.plan = {};
@@ -2226,11 +2285,9 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
   // it with the AI the family chose and writes THIS phone's own shifts. Nothing of the photo stays
   // on the phone once it is sent; offline it waits in the outbox. Family Hub decides who may.
 
-  var PHOTO_SIDE = 2000;
-
   function photoReason(code) {
     var key = { no_name: "photoNoName", no_ai: "photoNoAi", too_large: "photoTooLarge",
-      not_image: "photoNotImage", forbidden: "photoForbidden" }[code];
+      not_image: "photoNotImage", heic_large: "photoHeicLarge", forbidden: "photoForbidden" }[code];
     return t(key || "photoError");
   }
 
@@ -2244,36 +2301,26 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     if (row.status === "pending") return t("photoPendingLine", { months: months, days: String(row.planned || 0) });
     if (row.status === "needs_month") return t("photoNeedsMonth");
     if (row.status === "undone") return t("photoUndone");
+    if (row.status === "reading") return t("photoReading");
+    if (row.status === "failed") {
+      var why = { model: "photoFailedModel", key: "photoFailedKey", permission: "photoFailedPermission" }[row.reason];
+      return t(why || "photoFailed");
+    }
+    if (row.status === "retry") {
+      var wait = Math.max(1, Math.ceil((new Date(row.retry_at).getTime() - Date.now()) / 60000));
+      return t("photoRetry", { n: String(wait) });
+    }
     return row.doubts
       ? t("photoDoneDoubts", { months: months, days: String(row.days), doubts: String(row.doubts) })
       : t("photoDone", { months: months, days: String(row.days) });
   }
 
-  // A big photo is made smaller before it is sent: the camera of a phone gives 5-12 MB. Whatever
-  // cannot be redrawn here is sent as it is (the server takes up to 10 MB).
-  function prepareFile(file) {
-    if (!window.createImageBitmap || !/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 1500000) {
-      return Promise.resolve(file);
-    }
-    return window.createImageBitmap(file).then(function (bitmap) {
-      var scale = Math.min(1, PHOTO_SIDE / Math.max(bitmap.width, bitmap.height));
-      var canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      if (bitmap.close) bitmap.close();
-      return new Promise(function (resolve) {
-        canvas.toBlob(function (blob) { resolve(blob || file); }, "image/jpeg", 0.85);
-      });
-    }).catch(function () { return file; });
-  }
-
   function sendPhotoFile(file) {
     if (!file) return;
     toast(t("photoSending"));
-    prepareFile(file).then(function (blob) {
-      return window.FHOffline.sendPhoto(blob, blob.type || file.type);
-    }).then(function (result) {
+    window.FHPhoto.prepare(file, window.FHOffline.MAX_PHOTO_BYTES).then(function (blob) {
+      return window.FHOffline.sendPhoto(blob, blob.type);
+    }, function (err) { return { error: err.code }; }).then(function (result) {
       if (result.sent) {
         toast(t("photoReceived"));
         watchPhoto();
@@ -2282,38 +2329,50 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
         refreshPhotoCard();
       } else {
         toast(photoReason(result.error));
-        if (result.error === "no_name") openShifts(true);
+        if (result.error === "no_name") openPhoto();
       }
     });
   }
 
-  // After a photo: the answer (the shifts added, or a question) is asked for until it is there.
+  // After a photo: what happens to it is asked for until it is settled (a busy AI is asked again
+  // for up to 21 minutes).
+  function photoMarks(data) {
+    var marks = {};
+    (data.history || []).forEach(function (r) { marks[r.id] = r.status + "|" + r.days; });
+    (data.questions || []).forEach(function (q) { marks["q" + q.id] = "1"; });
+    return marks;
+  }
+
   function watchPhoto() {
-    api("GET", "shifts/photo/state").then(function (data) {
-      state.photoKnown = {};
-      (data.history || []).forEach(function (r) { state.photoKnown[r.id] = r.status + "|" + r.days; });
-      (data.questions || []).forEach(function (q) { state.photoKnown["q" + q.id] = 1; });
-      state.photoTries = 0;
-      window.clearTimeout(state.photoTimer);
-      state.photoTimer = window.setTimeout(pollPhoto, 3000);
-    }).catch(function () { /* the card shows the result the next time */ });
+    window.clearTimeout(state.photoTimer);
+    state.photoTries = 0;
+    state.photoKnown = null;
+    pollPhoto();
   }
 
   function pollPhoto() {
-    if (!state.token || ++state.photoTries > 30) return;
+    if (!state.token || ++state.photoTries > 120) return;
+    function again(ms) {
+      window.clearTimeout(state.photoTimer);
+      state.photoTimer = window.setTimeout(pollPhoto, ms);
+    }
     api("GET", "shifts/photo/state").then(function (data) {
-      var fresh = (data.history || []).some(function (r) { return state.photoKnown[r.id] !== r.status + "|" + r.days; })
-        || (data.questions || []).some(function (q) { return !state.photoKnown["q" + q.id]; });
+      var marks = photoMarks(data);
+      var known = state.photoKnown;
+      var fresh = !!known && Object.keys(marks).some(function (id) { return known[id] !== marks[id]; });
+      var waiting = (data.history || []).some(function (r) { return r.status === "reading" || r.status === "retry"; });
+      state.photoKnown = marks;
       showPhotoCard(data);
-      if (fresh) {
-        var latest = (data.history || [])[0];
-        if (latest) toast(photoLine(latest));
-        if (!$("sheet").hidden && $("photo-body")) renderPhotoBody(data);
+      if (fresh || !known) {
+        if (fresh && (data.history || [])[0]) toast(photoLine(data.history[0]));
+        // Not under the fingers of who is writing: the card says it, the sheet the next time.
+        var writing = $("photo-body") && $("photo-body").contains(document.activeElement)
+          && /^(INPUT|SELECT)$/.test(document.activeElement.tagName);
+        if (!$("sheet").hidden && $("photo-body") && !writing) renderPhotoBody(data);
         loadEvents();
-        return;
       }
-      state.photoTimer = window.setTimeout(pollPhoto, 4000);
-    }).catch(function () { state.photoTimer = window.setTimeout(pollPhoto, 8000); });
+      if (waiting || state.photoTries < 5) again(waiting && state.photoTries > 15 ? 15000 : 4000);
+    }).catch(function () { again(8000); });
   }
 
   // On the main page: what the last photo did, with "Annulla" for a week, and the questions.
@@ -2329,7 +2388,11 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     var card = $("photo-card");
     card.textContent = "";
     var rows = data ? (data.history || []) : [];
-    var latest = rows.filter(function (r) { return r.can_undo || r.can_confirm || r.status === "needs_month"; })[0];
+    var recent = Date.now() - 6 * 3600 * 1000;
+    var latest = rows.filter(function (r) {
+      return r.can_undo || r.can_confirm || /^(needs_month|reading|retry)$/.test(r.status) ||
+        (r.status === "failed" && new Date(r.at).getTime() > recent);
+    })[0];
     var open = data ? (data.questions || []).length : 0;
     if (state.photoWaiting) {
       card.appendChild(el("p", { class: "photo-line", id: "photo-waiting", text: t("photoWaiting", { n: String(state.photoWaiting) }) }));
@@ -2345,7 +2408,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     }
     if (open) {
       card.appendChild(el("button", { type: "button", class: "btn", id: "photo-open", text: t("photoToCheck", { n: String(open) }) + " › " + t("photoOpen"),
-        onclick: function () { openShifts(true); } }));
+        onclick: openPhoto }));
     }
     card.hidden = !card.firstChild;
   }
@@ -2359,14 +2422,18 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     }).catch(function () { toast(t("photoError")); });
   }
 
-  // In the shifts sheet: how the person appears in the table, the questions, the last photos.
-  function photoSection() {
-    var box = el("details", { class: "board-section board-photo", id: "board-photo" });
-    box.appendChild(el("summary", { text: t("photoTitle") }));
-    box.appendChild(el("div", { id: "photo-body" }));
-    box.addEventListener("toggle", function () { if (box.open) loadPhoto(); });
-    if (state.photoOpenSection) { box.open = true; state.photoOpenSection = false; window.setTimeout(loadPhoto, 0); }
-    return box;
+  // "Foto turni": take or choose a photo, how the person appears in the table, the questions, the
+  // last photos.
+  function openPhoto() {
+    openSheet(t("photoTitle"), el("div", { id: "photo-body" }), [
+      el("button", { type: "button", class: "btn", text: t("close"), onclick: closeSheet })
+    ]);
+    $("photo-body").appendChild(photoButtons());
+    loadPhoto();
+  }
+
+  function photoButtons() {
+    return window.FHPhoto.buttons({ t: t, camera: $("photo-camera"), gallery: $("photo-file"), onFile: sendPhotoFile });
   }
 
   function loadPhoto() {
@@ -2379,6 +2446,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     body.textContent = "";
     var settings = data.settings || {};
     body.appendChild(el("p", { class: "photo-hint", text: t("photoHint") }));
+    body.appendChild(photoButtons());
     var name = el("input", { type: "text", id: "photo-name", maxlength: "60", value: settings.name || "", autocomplete: "off" });
     var aliases = el("input", { type: "text", id: "photo-aliases", value: (settings.aliases || []).join(", "), autocomplete: "off" });
     var auto = el("input", { type: "checkbox", id: "photo-auto" });
@@ -2393,8 +2461,6 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
       api("PUT", "shifts/photo/settings", { name: name.value.trim(), aliases: list, auto: auto.checked })
         .then(function () { toast(t("photoSaved")); }).catch(function () { sheetError(t("photoError")); });
     } }));
-    var pick = el("button", { type: "button", class: "btn", id: "photo-pick", text: t("photoButton"), onclick: function () { $("photo-file").click(); } });
-    body.appendChild(pick);
     // The questions: "il 14/01 c'è «SP»: che turno è?"
     (data.questions || []).forEach(function (q) { body.appendChild(questionRow(q, data.types || [])); });
     // The last photos.
@@ -2442,7 +2508,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
       else if (result.queued) toast(t("photoQueued"));
       else if (result.error) {
         toast(photoReason(result.error));
-        if (result.error === "no_name") state.photoOpenSection = true;
+        if (result.error === "no_name") openPhoto();
       }
     });
   }
@@ -2603,13 +2669,16 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
   $("add-button").addEventListener("click", function () { openForm(null); });
   $("install-button").addEventListener("click", install);
   $("install-again").addEventListener("click", function () { installScreen(openMain); });
-  $("shifts-button").addEventListener("click", function () { openShifts(); });
-  $("photo-button").addEventListener("click", function () { $("photo-file").click(); });
-  $("photo-file").addEventListener("change", function () {
-    var file = $("photo-file").files && $("photo-file").files[0];
-    $("photo-file").value = "";
-    sendPhotoFile(file);
+  $("shifts-button").addEventListener("click", openShifts);
+  $("photo-button").addEventListener("click", openPhoto);
+  ["photo-file", "photo-camera"].forEach(function (id) {
+    $(id).addEventListener("change", function () {
+      var file = $(id).files && $(id).files[0];
+      sendPhotoFile(file);
+      $(id).value = "";
+    });
   });
+  window.FHPhoto.dropAndPaste(function () { return $("sheet").hidden ? null : $("photo-body"); }, sendPhotoFile);
   $("sheet").addEventListener("click", function (event) { if (event.target === $("sheet")) closeSheet(); });
   document.addEventListener("keydown", function (event) { if (event.key === "Escape" && !$("sheet").hidden) closeSheet(); });
   document.addEventListener("visibilitychange", function () {

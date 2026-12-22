@@ -3859,7 +3859,8 @@
   // then sent), the secret address (adults only, never on a guest's phone), the questions and the
   // last imports with "Annulla". The photo is read by the AI the family chose and never kept.
 
-  var PHOTO_SIDE = 2000;
+  // The connection of the panel takes 4 MB at most, and base64 makes a photo a third bigger.
+  var PHOTO_BYTES = 2700000;
   var AI_HELP = "https://www.home-assistant.io/integrations/ai_task/";
 
   function photoMonth(key) {
@@ -3874,14 +3875,37 @@
     if (row.status === "pending") return fill(f("photoPendingLine"), { months: months, days: row.planned || 0 });
     if (row.status === "needs_month") return f("photoNeedsMonth");
     if (row.status === "undone") return f("photoUndone");
+    if (row.status === "reading") return f("photoReading");
+    if (row.status === "failed") {
+      var why = { model: "photoFailedModel", key: "photoFailedKey", permission: "photoFailedPermission" }[row.reason];
+      return f(why || "photoFailed");
+    }
+    if (row.status === "retry") {
+      var wait = Math.max(1, Math.ceil((new Date(row.retry_at).getTime() - Date.now()) / 60000));
+      return fill(f("photoRetry"), { n: wait });
+    }
     return row.doubts ? fill(f("photoDoneDoubts"), { months: months, days: row.days, doubts: row.doubts })
       : fill(f("photoDone"), { months: months, days: row.days });
   }
 
   function photoFail(err) {
-    var map = { no_name: "photoNoName", no_ai: "photoNoAi", too_large: "photoTooLarge", not_image: "photoNotImage" };
+    var map = { no_name: "photoNoName", no_ai: "photoNoAi", too_large: "photoTooLarge", not_image: "photoNotImage", heic_large: "photoHeicLarge" };
     $("shifts-error").textContent = I.f(map[err && err.code] || "photoError");
     $("shifts-error").hidden = false;
+  }
+
+  // Asked again by itself: not while a field has the keyboard, or the secret address is on screen
+  // (it is shown once).
+  function refreshPhoto() {
+    var box = $("shifts-photo");
+    if (box.hidden || $("shifts-overlay").hidden) return;
+    var at = document.activeElement;
+    if ($("photo-secret") || (box.contains(at) && /^(INPUT|SELECT)$/.test(at.tagName))) {
+      window.clearTimeout(state.photoWatch);
+      state.photoWatch = window.setTimeout(refreshPhoto, 5000);
+      return;
+    }
+    loadPhoto();
   }
 
   function loadPhoto() {
@@ -3889,6 +3913,11 @@
     request({ op: "shift_photo_state", person: state.shiftPerson }).then(function (data) {
       state.photoData = data;
       renderPhoto();
+      // While the AI is busy the row says so; the list is asked again until it is settled.
+      window.clearTimeout(state.photoWatch);
+      if ((data.history || []).some(function (r) { return r.status === "reading" || r.status === "retry"; })) {
+        state.photoWatch = window.setTimeout(refreshPhoto, 15000);
+      }
     }).catch(showShiftError);
   }
 
@@ -3924,6 +3953,7 @@
     var mine = (data.persons || {})[state.shiftPerson] || {};
     var adult = state.role === "adult" && !invitedPanel();
     box.appendChild(el("p", { class: "photo-hint" }, f("photoHint")));
+    box.appendChild(window.FHPhoto.buttons({ t: f, camera: $("photo-camera"), gallery: $("photo-file"), onFile: sendPhoto }));
 
     // The AI that reads the photos (adults; a guest never sees it).
     if (adult) {
@@ -3943,7 +3973,10 @@
       }
     }
 
-    var draft = { name: mine.name || "", aliases: (mine.aliases || []).join(", "), auto: mine.auto !== false };
+    // What is being written survives the list drawn again while the AI is reading.
+    var draft = state.photoDraft && state.photoDraft.person === state.shiftPerson ? state.photoDraft
+      : { person: state.shiftPerson, name: mine.name || "", aliases: (mine.aliases || []).join(", "), auto: mine.auto !== false };
+    state.photoDraft = draft;
     box.appendChild(el("label", { for: "photo-name" }, f("photoName")));
     box.appendChild(textInput(draft.name, function (v) { draft.name = v; }, { id: "photo-name", maxlength: 60 }));
     box.appendChild(el("label", { for: "photo-aliases" }, f("photoAliases")));
@@ -3959,11 +3992,8 @@
     actions.appendChild(button(f("photoSave"), "btn btn-primary", function () {
       var aliases = draft.aliases.split(",").map(function (x) { return x.trim(); }).filter(Boolean);
       request({ op: "shift_photo_save", person: state.shiftPerson, name: draft.name.trim(), aliases: aliases, auto: draft.auto })
-        .then(function () { $("shifts-error").hidden = true; showStatusNote(f("photoSaved")); loadPhoto(); }).catch(photoFail);
+        .then(function () { $("shifts-error").hidden = true; state.photoDraft = null; showStatusNote(f("photoSaved")); loadPhoto(); }).catch(photoFail);
     }));
-    var pick = button(f("photoPick"), "btn", function () { $("photo-file").click(); });
-    pick.id = "photo-pick";
-    actions.appendChild(pick);
     box.appendChild(actions);
 
     photoBlockQuestions(box, data);
@@ -4014,43 +4044,34 @@
     });
   }
 
-  // A big photo is made smaller here: the camera of a phone gives 5-12 MB and the panel's
-  // connection takes 4 MB at most. Sent as base64; the AI answer arrives as a notice.
-  function pickedPhoto() {
-    var input = $("photo-file");
-    var file = input.files && input.files[0];
-    input.value = "";
+  // The photo is drawn again smaller (photo.js) and sent as base64; the AI's answer arrives as a
+  // notice and in the list.
+  function sendPhoto(file) {
     if (!file) return;
-    if (!/^image\//.test(file.type || "")) { photoFail({ code: "not_image" }); return; }
     var person = state.shiftPerson;
+    $("shifts-error").hidden = true;
     showStatusNote(I.f("photoSending"));
-    var shrink = window.createImageBitmap ? window.createImageBitmap(file).then(function (bitmap) {
-      var scale = Math.min(1, PHOTO_SIDE / Math.max(bitmap.width, bitmap.height));
-      var canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      if (bitmap.close) bitmap.close();
-      return canvas.toDataURL("image/jpeg", 0.85);
-    }).catch(function () { return null; }) : Promise.resolve(null);
-    shrink.then(function (url) {
-      if (url) return url;
-      return new Promise(function (resolve) {
+    window.FHPhoto.prepare(file, PHOTO_BYTES).then(function (blob) {
+      return new Promise(function (resolve, reject) {
         var reader = new FileReader();
         reader.onload = function () { resolve(String(reader.result)); };
-        reader.readAsDataURL(file);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
       });
     }).then(function (url) {
-      var b64 = url.slice(url.indexOf(",") + 1);
-      if (b64.length > 3700000) { photoFail({ code: "too_large" }); return null; }
-      return request({ op: "shift_photo_import", person: person, image: b64 }).then(function () {
-        $("shifts-error").hidden = true;
-        showStatusNote(I.f("photoReceived"));
-        [4000, 10000, 20000].forEach(function (ms) {
-          window.setTimeout(function () { if (!$("shifts-photo").hidden) loadPhoto(); }, ms);
-        });
-      });
+      return request({ op: "shift_photo_import", person: person, image: url.slice(url.indexOf(",") + 1) });
+    }).then(function (reply) {
+      var note = reply && reply.status === "queued" ? "photoQueued" : "photoReceived";
+      showStatusNote(I.f(note));
+      [500, 4000, 10000, 20000].forEach(function (ms) { window.setTimeout(refreshPhoto, ms); });
     }).catch(photoFail);
+  }
+
+  function pickedPhoto(event) {
+    var input = event.target;
+    var file = input.files && input.files[0];
+    sendPhoto(file);
+    input.value = "";
   }
 
   // Family Hub's own dialog (not a browser prompt, which the app may not show).
@@ -6026,6 +6047,10 @@
     $("tab-calendar").addEventListener("click", function () { showShiftTab("calendar"); });
     $("tab-photo").addEventListener("click", function () { showShiftTab("photo"); });
     $("photo-file").addEventListener("change", pickedPhoto);
+    $("photo-camera").addEventListener("change", pickedPhoto);
+    window.FHPhoto.dropAndPaste(function () {
+      return $("shifts-overlay").hidden || $("shifts-photo").hidden ? null : $("shifts-photo");
+    }, sendPhoto);
     $("shift-person").addEventListener("change", function (e) {
       state.shiftPerson = e.target.value;
       state.shiftSelected = {};

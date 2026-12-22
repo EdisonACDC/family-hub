@@ -240,6 +240,22 @@ html.mode-full { font-size: 16px; }
 .photo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; overflow-wrap: anywhere; }
 .photo-row span { flex: 1 1 12rem; min-width: 0; }
 .photo-question { border: 1px solid var(--line); border-radius: 14px; padding: 10px; margin: 8px 0; }
-.photo-question select, #board-photo input[type="text"] { width: 100%; box-sizing: border-box; margin: 6px 0; }
+.photo-question select, #photo-body input[type="text"] { width: 100%; box-sizing: border-box; margin: 6px 0; }
 .shift-type .shift-code { width: 100%; box-sizing: border-box; margin-top: 8px; }
 .check-line { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+
+/* A photo from the camera, a file, the webcam, dropped or pasted (photo.js) */
+.photo-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.photo-buttons .btn { flex: 1 1 12rem; width: auto; min-height: 52px; }
+.photo-denied { border: 1px solid #F59E0B; border-radius: 10px; padding: 8px 10px; overflow-wrap: anywhere; }
+.photo-help { margin: 8px 0; overflow-wrap: anywhere; }
+.photo-help summary { cursor: pointer; padding: 6px 0; }
+.photo-drop { outline: 3px dashed #2563EB; outline-offset: 4px; border-radius: 12px; }
+.webcam { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(0, 0, 0, .75); }
+.webcam-box { width: 100%; max-width: 900px; max-height: 100%; display: flex; flex-direction: column; gap: 10px; }
+.webcam-video { width: 100%; min-height: 0; flex: 0 1 auto; max-height: 75vh; object-fit: contain; background: #000; border-radius: 12px; }
+.webcam-video[hidden] { display: none; }
+.webcam-note { margin: 0; color: #fff; overflow-wrap: anywhere; }
+.webcam-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.webcam-actions .btn { flex: 1 1 10rem; min-height: 52px; }
+.photo-buttons .btn[hidden], .photo-denied[hidden], .webcam-note[hidden] { display: none; }

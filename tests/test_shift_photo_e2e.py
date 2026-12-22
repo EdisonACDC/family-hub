@@ -4,13 +4,18 @@ Against a real Home Assistant and a Chromium phone, with a stand-in for the AI T
 the "Foto turni" button, "Condividi" (the share target: a multipart POST received by the
 service worker), a photo taken without internet that waits in the outbox on the phone and is
 sent when the connection is back, the notice with "Annulla", and the layout from 320 to 1920 px.
+0.13.0b2: "Scatta foto" and "Galleria" on phones and on a PC (webcam, drop, paste, a refused
+camera), and the photo drawn again before it leaves: smaller, turned as EXIF says, without GPS.
 Names are invented.
 """
 
 from __future__ import annotations
 
 import asyncio
+import base64
+import io
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -30,13 +35,32 @@ from custom_components.family_hub.const import (
 )
 
 playwright_api = pytest.importorskip("playwright.async_api")
+Image = pytest.importorskip("PIL.Image")
 
 PHONE = {"width": 390, "height": 844}
 ANDROID = (
     "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) "
     "Chrome/131.0.0.0 Mobile Safari/537.36"
 )
-JPEG = b"\xff\xd8\xff\xe0" + b"photo-of-the-table-Colleganomesegreto" * 20
+CAMERA = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"]
+HEIC = b"\x00\x00\x00\x18ftypheic" + b"no browser here can read this" * 20
+
+
+def _photo(width: int = 640, height: int = 480, blue: int = 255, turned: bool = False) -> bytes:
+    """A picture, red on the left and blue on the right. turned: held upright, as a phone says it
+    (EXIF: turn it a quarter clockwise), with the place where it was taken."""
+    image = Image.new("RGB", (width, height), (255, 0, 0))
+    image.paste((0, 0, blue), (width // 2, 0, width, height))
+    exif = Image.Exif()
+    if turned:
+        exif[0x0112] = 6
+        exif.get_ifd(0x8825).update({1: "N", 2: (41.0, 53.0, 24.0), 3: "E", 4: (12.0, 29.0, 32.0)})
+    out = io.BytesIO()
+    image.save(out, "JPEG", quality=95, exif=exif)
+    return out.getvalue()
+
+
+JPEG = _photo()
 TIMEOUT = 20_000
 WIDTHS = [320, 360, 390, 768, 1024, 1280, 1920]
 
@@ -109,6 +133,151 @@ async def _panel(page: Any, hass: HomeAssistant, seen: list[int], idle: Any) -> 
     assert await _wait(lambda: len(_shift_events(hass)) == 0)
 
 
+async def _buttons_everywhere(page: Any) -> None:
+    """The two buttons, whole and side by side or one above the other, at every width."""
+    size = page.viewport_size
+    for width in WIDTHS:
+        await page.set_viewport_size({"width": width, "height": 900})
+        for button in ("#photo-take", "#photo-pick"):
+            box = await page.locator(button).bounding_box()
+            assert box and box["height"] >= 44, (width, button, box)
+            assert box["x"] >= 0 and box["x"] + box["width"] <= width, (width, button, box)
+        over = await page.evaluate(
+            "() => document.documentElement.scrollWidth - document.documentElement.clientWidth"
+        )
+        assert over <= 0, (width, over)
+    await page.set_viewport_size(size)
+
+
+async def _deny_camera(page: Any, context: Any) -> None:
+    """The person said no. The pretend camera of Chromium says yes to everybody, so the refusal
+    of getUserMedia is given here, as browsers give it."""
+    origin = await page.evaluate("() => location.origin")
+    await context.clear_permissions()
+    await context.grant_permissions([], origin=origin)
+    await page.evaluate(
+        """() => { navigator.mediaDevices.getUserMedia =
+             () => Promise.reject(new DOMException('no', 'NotAllowedError')); }"""
+    )
+
+
+async def _on_a_phone(page: Any, context: Any, pictures: list[bytes], idle: Any) -> None:
+    """ "Scatta foto" opens the back camera and "Galleria" the pictures; what is sent is upright,
+    smaller and without the place."""
+    assert await page.get_attribute("#photo-camera", "capture") == "environment"
+    assert await page.get_attribute("#photo-camera", "accept") == "image/*"
+    assert await page.get_attribute("#photo-file", "capture") is None
+    await _buttons_everywhere(page)
+    before = len(pictures)
+    async with page.expect_file_chooser() as gallery:
+        await page.click("#photo-pick")
+    assert await (await gallery.value).element.get_attribute("id") == "photo-file"
+    async with page.expect_file_chooser() as camera:
+        await page.click("#photo-take")
+    chooser = await camera.value
+    assert await chooser.element.get_attribute("id") == "photo-camera"
+    big = _photo(3200, 2400, turned=True)
+    assert Image.open(io.BytesIO(big)).getexif()
+    await chooser.set_files({"name": "IMG.jpg", "mimeType": "image/jpeg", "buffer": big})
+    assert await _wait(lambda: len(pictures) == before + 1)
+    await idle()
+    sent = Image.open(io.BytesIO(pictures[-1]))
+    assert sent.format == "JPEG" and sent.size == (1875, 2500)
+    assert not sent.getexif() and b"Exif" not in pictures[-1]
+    top, bottom = sent.getpixel((900, 100)), sent.getpixel((900, 2400))
+    assert top[0] > 200 > 60 > top[2] and bottom[2] > 200 > 60 > bottom[0]
+    # The camera refused: it says so, and how to allow it on this device.
+    await _deny_camera(page, context)
+    async with page.expect_file_chooser():
+        await page.click("#photo-take")
+    await page.wait_for_selector("#photo-denied:has-text('Android: Impostazioni')")
+
+
+async def _on_a_pc(page: Any, context: Any, pictures: list[bytes], idle: Any) -> None:
+    """The webcam in a window, a file, a photo dropped or pasted, and a refused camera."""
+
+    async def sent() -> bytes:
+        before = len(pictures)
+        assert await _wait(lambda: len(pictures) > before)
+        await idle()
+        return pictures[-1]
+
+    await page.wait_for_selector("#photo-take:visible")
+    await _buttons_everywhere(page)
+    # The webcam (Chromium's pretend one).
+    await page.click("#photo-take")
+    await page.wait_for_selector("#webcam-shot:not([disabled])")
+    size = page.viewport_size
+    for width in WIDTHS:
+        await page.set_viewport_size({"width": width, "height": 700})
+        for part in ("#webcam-video", "#webcam-shot", "#webcam-cancel"):
+            box = await page.locator(part).bounding_box()
+            assert box and box["x"] >= 0 and box["x"] + box["width"] <= width, (width, part, box)
+            assert box["y"] >= 0 and box["y"] + box["height"] <= 700, (width, part, box)
+    await page.set_viewport_size(size)
+    track = (
+        "() => { window.track = document.querySelector('#webcam-video').srcObject.getTracks()[0]; }"
+    )
+    await page.evaluate(track)
+    waiting = asyncio.ensure_future(sent())
+    await asyncio.sleep(0)
+    await page.click("#webcam-shot")
+    assert Image.open(io.BytesIO(await waiting)).format == "JPEG"
+    assert await page.locator("#webcam").count() == 0
+    assert await page.evaluate("() => window.track.readyState") == "ended"
+    # Escape closes the webcam only, not what is behind it.
+    await page.click("#photo-take")
+    await page.wait_for_selector("#webcam-shot:not([disabled])")
+    await page.keyboard.press("Escape")
+    assert await page.locator("#webcam").count() == 0
+    assert await page.locator("#photo-pick").is_visible()
+
+    # Dropped on the window, then pasted.
+    for kind, blue in (("drop", 200), ("paste", 180)):
+        waiting = asyncio.ensure_future(sent())
+        await asyncio.sleep(0)
+        handled = await page.evaluate(
+            """([kind, data]) => {
+              const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+              const transfer = new DataTransfer();
+              transfer.items.add(new File([bytes], 'turni.jpg', {type: 'image/jpeg'}));
+              const options = {bubbles: true, cancelable: true};
+              const event = kind === 'drop'
+                ? new DragEvent('drop', {...options, dataTransfer: transfer})
+                : new ClipboardEvent('paste', {...options, clipboardData: transfer});
+              document.body.dispatchEvent(event);
+              return event.defaultPrevented;
+            }""",
+            [kind, base64.b64encode(_photo(blue=blue)).decode()],
+        )
+        assert handled, kind
+        assert abs(Image.open(io.BytesIO(await waiting)).getpixel((600, 200))[2] - blue) < 12
+
+    # A HEIC photo this browser cannot read goes as it is.
+    waiting = asyncio.ensure_future(sent())
+    await asyncio.sleep(0)
+    await page.set_input_files("#photo-file", {"name": "IMG.HEIC", "mimeType": "", "buffer": HEIC})
+    assert await waiting == HEIC
+    # Something that is not a picture is refused here.
+    count = len(pictures)
+    await page.set_input_files(
+        "#photo-file", {"name": "x.jpg", "mimeType": "image/jpeg", "buffer": b"not a picture"}
+    )
+    await page.wait_for_selector("text=Questo file non è una foto.")
+    assert len(pictures) == count
+
+    # The camera refused: the window says so, and how to allow it on this device.
+    await _deny_camera(page, context)
+    await page.click("#photo-take")
+    await page.wait_for_selector("#webcam-note:has-text('PC e Mac')")
+    assert "La fotocamera è bloccata." in await page.inner_text("#webcam-note")
+    await page.click("#webcam-cancel")
+    # No camera at all: the button is not there, choosing a file still is.
+    await page.evaluate("() => { navigator.mediaDevices.enumerateDevices = async () => []; }")
+    assert await page.evaluate("() => FHPhoto.canTake()") is False
+
+
+@pytest.mark.parametrize("pc", [False, True], ids=["phone", "pc"])
 @pytest.mark.parametrize("mode", ["simple", "full"])
 async def test_shifts_from_a_photo(
     hass: HomeAssistant,
@@ -116,6 +285,7 @@ async def test_shifts_from_a_photo(
     hass_ws_client: Any,
     socket_enabled: Any,
     mode: str,
+    pc: bool,
 ) -> None:
     assert await async_setup_component(hass, "http", {})
     await hass.config.async_set_time_zone("Europe/Rome")
@@ -136,9 +306,12 @@ async def test_shifts_from_a_photo(
     first = dt_util.now().date() + timedelta(days=5)
     days = [first + timedelta(days=i) for i in range(2)]
     seen: list[int] = []
+    pictures: list[bytes] = []
 
     async def generate(call: ServiceCall) -> dict[str, Any]:
         seen.append(len(call.data["attachments"]))
+        folder, name = call.data["attachments"][0]["media_content_id"].split("/")[-2:]
+        pictures.append(Path(hass.config.media_dirs[folder], name).read_bytes())  # noqa: ASYNC240
         return {
             "conversation_id": "c",
             "data": {
@@ -183,15 +356,15 @@ async def test_shifts_from_a_photo(
 
     async with playwright_api.async_playwright() as p:
         try:
-            browser = await p.chromium.launch(headless=True)
+            browser = await p.chromium.launch(headless=True, args=CAMERA if pc else [])
         except Exception as err:  # noqa: BLE001
             pytest.skip(f"Chromium for Playwright is not installed: {err}")
         try:
             context = await browser.new_context(
-                viewport=PHONE,
-                user_agent=ANDROID,
-                is_mobile=True,
-                has_touch=True,
+                viewport={"width": 1280, "height": 800} if pc else PHONE,
+                user_agent=None if pc else ANDROID,
+                is_mobile=not pc,
+                has_touch=not pc,
                 locale="it-IT",
                 timezone_id="Europe/Rome",
             )
@@ -234,8 +407,19 @@ async def test_shifts_from_a_photo(
                 await _entry(hass).runtime_data.shift_photo.async_idle()
                 await hass.async_block_till_done()
 
-            if mode == "full":
+            await context.grant_permissions(["camera"], origin=base.split("/api/")[0])
+            if mode == "full" and not pc:
                 await _panel(page, hass, seen, idle)
+            if pc or mode == "full":
+                await page.reload()
+                if mode == "full":
+                    await page.click("#menu-btn")
+                    await page.click("#menu-shifts")
+                    await page.click("#tab-photo")
+                else:
+                    await page.click("#photo-button")
+                await page.wait_for_selector("#photo-name")
+                await (_on_a_pc if pc else _on_a_phone)(page, context, pictures, idle)
                 assert problems == []
                 return
 
@@ -334,8 +518,7 @@ async def test_shifts_from_a_photo(
                 assert over <= 0, (width, over)
             await page.set_viewport_size(PHONE)
             await page.click("#shifts-button")
-            await page.wait_for_selector("#board-photo")
-            await page.click("#board-photo summary")
+            await page.click("#board-photo")
             await page.wait_for_selector("#photo-name")
             for width in WIDTHS:
                 await page.set_viewport_size({"width": width, "height": 900})
@@ -344,6 +527,10 @@ async def test_shifts_from_a_photo(
                     " return [r.left, r.right, window.innerWidth]; }"
                 )
                 assert box[0] >= -1 and box[1] <= box[2] + 1, (width, box)
+            await page.set_viewport_size(PHONE)
+
+            # ----- 7. "Scatta foto" and "Galleria" on the phone -----
+            await _on_a_phone(page, context, pictures, idle)
             assert problems == []
         finally:
             await browser.close()

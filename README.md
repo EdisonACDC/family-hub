@@ -124,16 +124,27 @@ Appointments that need approval show in Family Hub as **“1 appointment to appr
 
 ## Shifts from a photo
 
-*Beta (0.13.0b1).* A person writes **once** how she appears in the shift table; from then on every photo of the table that reaches Family Hub is read by **your own AI** and her shifts go into the calendar by themselves, with no confirmation screen. It works for any table: monthly or weekly, persons in rows or in columns, in any language.
+*Beta (0.13.0b1, 0.13.0b2).* A person writes **once** how she appears in the shift table; from then on every photo of the table that reaches Family Hub is read by **your own AI** and her shifts go into the calendar by themselves, with no confirmation screen. It works for any table: monthly or weekly, persons in rows or in columns, in any language.
 
 1. **Add an AI to Home Assistant** (once): the *Google Gemini*, *OpenAI* or *Ollama* integration (Settings → Devices & services). Family Hub uses its **AI Task** entity; only entities that can read pictures are offered.
 2. In **☰ → Shifts → Shift photo** (or, on the phone of a guest with shifts, **My shifts → Shift photo**) choose the AI, write **the name as it appears in the table** (and other spellings), and give each shift type its **code in the table** (F, S, N, “Früh”, “6-14”…). **Add them automatically** is on by default.
 3. **Send a photo**, whichever way is easiest:
    - **Android “Share”**: with the web app installed, share the picture from WhatsApp, the gallery or the camera to **Family Hub**. Without internet it waits on the phone and is sent when it is back.
-   - the **📷 Shift photo** button (web app, Simple and Full, and the panel): camera or gallery, also on iPhone.
+   - the **📷 Shift photo** button (web app, Simple and Full, and the panel), with two choices (see the table below).
    - the **secret address** of the person (`/api/family_hub/shifts_photo/<secret>`, shown once, renewable or removable): any app that can POST a picture can use it. Limit 10 MB, images only.
    - the action **`family_hub.import_shifts_from_image`** (person, file or media source, optional month and year), which answers with the days inserted and the doubts.
+
+   | Device | 📸 Take a photo | 🖼️ From gallery / file | Share from WhatsApp |
+   |---|---|---|---|
+   | **Android** phone or tablet | opens the back camera | opens your photos | **Share → Family Hub**, with the web app installed |
+   | **iPhone / iPad** | opens the back camera | opens your photos (HEIC too) | not possible: iOS does not let web apps receive “Share”. **Use the two buttons**: save the picture from WhatsApp, then **From gallery / file** |
+   | **PC / Mac** | opens the webcam (only over `https` and with a camera; otherwise the button is not shown) | choose a file, drop it on the window, or paste it with Ctrl+V (⌘V) | – |
+
+   Before it leaves the device the photo is made smaller (2500 px at most), turned the right way and cleaned of its metadata, GPS position included. If the camera is blocked, Family Hub says how to allow it on your device.
+
 4. Family Hub puts **only the certain shifts, only on the days in the photo**, replacing what was there for those days, and notifies the person and the adults: “Shifts for January added: 22 days (2 to check)” with **Undo** (valid for 7 days, it restores exactly the previous shifts). A day that is unclear, or a code it does not know, is **not inserted**: a notification asks (“On 14/01 it says SP: which shift is that?”) and the answer teaches the code. The same photo twice does nothing. A photo that is not a shift table, or without that person, is silently ignored. The panel keeps the history of the imports.
+
+   **If the AI is busy** (for example “high demand”), Family Hub tries again by itself after 1, 5 and 15 minutes; meanwhile the photo stays only in memory. If it still cannot read it, or the chosen AI cannot be used (model not available, key not valid, access denied), the person and the adults are told. If Home Assistant restarts meanwhile, the photo is gone and you are asked to send it again.
 
 **Privacy.** The photo shows colleagues' names: it goes **only to the AI you chose**, is never saved on disk or in storage (not even on an error), and only the person's own row is kept. Names and photo contents never appear in the logs. A guest's phone can send photos only for its own person and only with the shifts function on.
 

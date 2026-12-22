@@ -577,7 +577,8 @@
     var raw = window.atob(String(text || ""));
     var bytes = new Uint8Array(raw.length);
     for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-    var type = bytes[0] === 0x89 ? "image/png" : bytes[0] === 0x52 ? "image/webp" : "image/jpeg";
+    var type = bytes[0] === 0x89 ? "image/png" : bytes[0] === 0x52 ? "image/webp"
+      : bytes[4] === 0x66 && bytes[5] === 0x74 ? "image/heic" : "image/jpeg";
     return new Blob([bytes], { type: type });
   }
 

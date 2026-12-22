@@ -70,6 +70,7 @@ FILES: dict[str, str] = {
     "panel-app.js": "text/javascript; charset=utf-8",
     "panel-i18n.js": "text/javascript; charset=utf-8",
     "panel-mdi.js": "text/javascript; charset=utf-8",
+    "panel-photo.js": "text/javascript; charset=utf-8",
     "panel.css": "text/css; charset=utf-8",
 }
 CSP = (
@@ -84,7 +85,8 @@ SECURITY_HEADERS = {
     "X-Frame-Options": "DENY",
     "Cross-Origin-Opener-Policy": "same-origin",
     "Cross-Origin-Resource-Policy": "same-origin",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    # The camera only for the page itself: "Scatta foto" with the webcam of a PC.
+    "Permissions-Policy": "camera=(self), microphone=(), geolocation=()",
 }
 
 

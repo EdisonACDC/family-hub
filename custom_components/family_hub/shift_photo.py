@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceNotFound
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -75,6 +75,10 @@ MEDIA_DIR = "family_hub_photos"
 AI_FEATURES = 1 | 2
 # How long the AI may take to read a table.
 READ_TIMEOUT = 180
+# When the AI does not answer (busy, a timeout, a passing error) the reading is tried again after
+# these many seconds (1, 5 and 15 minutes), then the person is told. Until then the photo lives
+# only in memory; the private temporary file exists only during each try.
+RETRY_DELAYS = (60, 300, 900)
 
 ACTION_PREFIX = "FHS_"
 CHOICE_REST = "rest"
@@ -139,7 +143,13 @@ TEXTS: dict[str, dict[str, str]] = {
         "ask_read": "Il {date} non è chiaro (letto «{code}»): che turno è?",
         "ask_month": "Di che mese è la tabella dei turni?",
         "nothing": "Ho letto la tabella dei turni ma non c'è niente da inserire.",
-        "error": "Non sono riuscito a leggere la foto dei turni.",
+        "error": "Non sono riuscito a leggere la foto dei turni: mandala di nuovo.",
+        "error_model": "Non posso leggere la foto dei turni: il modello AI scelto non è "
+        "disponibile. Sceglierne un altro in Home Assistant.",
+        "error_key": "Non posso leggere la foto dei turni: la chiave dell'AI non è valida. "
+        "Controllala in Home Assistant.",
+        "error_permission": "Non posso leggere la foto dei turni: l'AI ha negato il permesso. "
+        "Controlla l'account dell'AI in Home Assistant.",
         "undo": "Annulla",
         "insert": "Inserisci",
         "rest": "Riposo",
@@ -155,7 +165,13 @@ TEXTS: dict[str, dict[str, str]] = {
         "ask_read": "Der {date} ist unklar (gelesen: „{code}“): Welche Schicht ist das?",
         "ask_month": "Für welchen Monat ist der Schichtplan?",
         "nothing": "Ich habe den Schichtplan gelesen, aber es gibt nichts einzutragen.",
-        "error": "Das Foto mit den Schichten konnte nicht gelesen werden.",
+        "error": "Ich konnte das Foto mit den Schichten nicht lesen: Sende es bitte noch einmal.",
+        "error_model": "Ich kann das Schicht-Foto nicht lesen: Das gewählte KI-Modell ist nicht "
+        "verfügbar. Wähle in Home Assistant ein anderes.",
+        "error_key": "Ich kann das Schicht-Foto nicht lesen: Der Schlüssel der KI ist ungültig. "
+        "Prüfe ihn in Home Assistant.",
+        "error_permission": "Ich kann das Schicht-Foto nicht lesen: Die KI hat den Zugriff "
+        "verweigert. Prüfe das KI-Konto in Home Assistant.",
         "undo": "Rückgängig",
         "insert": "Eintragen",
         "rest": "Frei",
@@ -171,7 +187,13 @@ TEXTS: dict[str, dict[str, str]] = {
         "ask_read": "{date} is not clear (read “{code}”): which shift is that?",
         "ask_month": "Which month is the shift table for?",
         "nothing": "I read the shift table but there is nothing to add.",
-        "error": "I could not read the photo of the shifts.",
+        "error": "I could not read the photo of the shifts: please send it again.",
+        "error_model": "I cannot read the shift photo: the chosen AI model is not available. "
+        "Choose another one in Home Assistant.",
+        "error_key": "I cannot read the shift photo: the AI key is not valid. "
+        "Check it in Home Assistant.",
+        "error_permission": "I cannot read the shift photo: the AI refused access. "
+        "Check the AI account in Home Assistant.",
         "undo": "Undo",
         "insert": "Add",
         "rest": "Day off",
@@ -188,6 +210,41 @@ class ShiftPhotoError(Exception):
         super().__init__(code)
         self.code = code
         self.status = status
+        # "model", "key" or "permission" when asking the AI again would not help.
+        self.kind = ""
+
+
+# What the AI services say when asking again would not help; anything else (503, 429, a timeout,
+# a passing error, an unknown one) is tried again. Only the kind is kept, never the message.
+_PASSING = re.compile(
+    r"\b(?:429|500|502|503|504)\b|high demand|overload|unavailable|time[d ]?-?out|try again"
+    r"|rate.?limit|resource.?exhausted",
+    re.IGNORECASE,
+)
+_FINAL = (
+    ("key", re.compile(r"\b401\b|api.?key|unauthori[sz]ed|authenticat", re.IGNORECASE)),
+    ("permission", re.compile(r"\b403\b|permission|forbidden", re.IGNORECASE)),
+    (
+        "model",
+        re.compile(r"\b404\b|not.?found|no longer available|does not exist", re.IGNORECASE),
+    ),
+)
+
+
+def final_error(err: BaseException) -> str:
+    """The kind of a final AI error ("model", "key", "permission"), or "" for a passing one."""
+    text = ""
+    seen: BaseException | None = err
+    for _ in range(5):
+        if seen is None:
+            break
+        if isinstance(seen, TimeoutError):
+            return ""
+        text += f" {seen}"
+        seen = seen.__cause__ or seen.__context__
+    if isinstance(err, ServiceNotFound) or _PASSING.search(text):
+        return ""
+    return next((kind for kind, pattern in _FINAL if pattern.search(text)), "")
 
 
 def _now() -> datetime:
@@ -344,6 +401,9 @@ class ShiftPhotoManager:
         self._tasks: set[asyncio.Task[Any]] = set()
         # Set by tests; the temporary folder is a fresh one for each reading.
         self.today: date | None = None
+        self.interrupted: list[str] = []
+        # Photos being read or waiting to be read again (person:hash), to ignore a second copy.
+        self._inflight: set[str] = set()
 
     @staticmethod
     def _empty() -> dict[str, Any]:
@@ -361,7 +421,24 @@ class ShiftPhotoManager:
         stored = await self._store.async_load()
         if isinstance(stored, dict):
             self.data = {**self._empty(), **stored}
+        # A reading that was waiting when Home Assistant stopped is gone with its photo (it was
+        # only in memory): the person is told to send it again.
+        self.interrupted = []
+        for row in self.data["history"]:
+            if row.get("status") in ("reading", "retry"):
+                row["status"] = "failed"
+                row.pop("retry_at", None)
+                self.interrupted.append(str(row.get("person")))
         self._prune()
+
+    async def async_report_interrupted(self) -> None:
+        """After a restart: never fail in silence."""
+        people, self.interrupted = self.interrupted, []
+        if not people:
+            return
+        await self.async_save()
+        for person_id in dict.fromkeys(people):
+            await self._tell(person_id, self._texts()["error"], [], "read")
 
     async def async_save(self) -> None:
         self._prune()
@@ -375,6 +452,8 @@ class ShiftPhotoManager:
         """Wait for the readings in the background (tests)."""
         while self._tasks:
             await asyncio.gather(*list(self._tasks), return_exceptions=True)
+            self._tasks = {task for task in self._tasks if not task.done()}
+            await asyncio.sleep(0)
 
     # ----- small helpers -------------------------------------------------------------------
 
@@ -526,6 +605,8 @@ class ShiftPhotoManager:
                 "planned": len(row.get("plan") or {}),
                 "doubts": int(row.get("doubts") or 0),
                 "status": row.get("status", "done"),
+                "retry_at": row.get("retry_at", ""),
+                "reason": row.get("reason", ""),
                 "can_undo": bool(row.get("undo")) and row.get("status") == "done",
                 "can_confirm": row.get("status") == "pending",
             }
@@ -585,7 +666,7 @@ class ShiftPhotoManager:
     ) -> None:
         try:
             await self.async_import(
-                person_id, image, source=source, who=who, month=month, year=year
+                person_id, image, source=source, who=who, month=month, year=year, retry=True
             )
         except ShiftPhotoError as err:
             LOGGER.warning("Shift photo not read: %s", err.code)
@@ -614,32 +695,88 @@ class ShiftPhotoManager:
         who: str = "",
         month: int | None = None,
         year: int | None = None,
+        retry: bool = False,
     ) -> dict[str, Any]:
         """Read a photo and put the person's shifts in the calendar (or, with the switch off,
         keep them for a tap). Returns what happened; a table that is not one, or does not have
-        the person, is ignored with no trace of its content."""
+        the person, is ignored with no trace of its content. With ``retry`` (the background
+        readings) an AI that does not answer is asked again after 1, 5 and 15 minutes."""
         mime = self._check(person_id, image)
         forced = (year, month) if month and year else None
-        notify_errors = source != "url"
+        digest = f"{person_id}:{hashlib.sha256(image).hexdigest()}"
         async with self._lock:
-            digest = f"{person_id}:{hashlib.sha256(image).hexdigest()}"
-            if digest in self.data["hashes"] and forced is None:
+            if (digest in self.data["hashes"] and forced is None) or digest in self._inflight:
                 return {"status": "duplicate"}
-            try:
-                answer = await self._read(person_id, image, mime, forced)
-            except ShiftPhotoError:
-                if notify_errors:
-                    await self._tell(person_id, self._texts()["error"], [], "read")
-                raise
-            self.data["hashes"][digest] = _iso(_now())
-            reading = read_rows(answer)
-            if reading is None:
-                LOGGER.info("Shift photo ignored: not a table with this person")
-                await self.async_save()
-                return {"status": "ignored"}
-            result = await self._process(person_id, reading, source, who, forced)
+            self._inflight.add(digest)
+            row: dict[str, Any] = {
+                "id": uuid.uuid4().hex[:12],
+                "at": _iso(_now()),
+                "person": person_id,
+                "source": source if source in SOURCES else "app",
+                "who": who[:60],
+                "months": [],
+                "days": 0,
+                "doubts": 0,
+                "status": "reading",
+                "undo": None,
+                "plan": None,
+            }
+            self.data["history"].append(row)
             await self.async_save()
-            return result
+        try:
+            answer = await self._read_with_retries(person_id, image, mime, forced, row, retry)
+            async with self._lock:
+                self.data["hashes"][digest] = _iso(_now())
+                reading = read_rows(answer)
+                if reading is None:
+                    LOGGER.info("Shift photo ignored: not a table with this person")
+                    self._drop(row)
+                    await self.async_save()
+                    return {"status": "ignored"}
+                result = await self._process(person_id, reading, source, who, forced, row)
+                await self.async_save()
+                return result
+        finally:
+            self._inflight.discard(digest)
+
+    def _drop(self, row: dict[str, Any]) -> None:
+        self.data["history"] = [r for r in self.data["history"] if r is not row]
+
+    async def _read_with_retries(
+        self,
+        person_id: str,
+        image: bytes,
+        mime: str,
+        forced: tuple[int, int] | None,
+        row: dict[str, Any],
+        retry: bool,
+    ) -> Any:
+        delays = RETRY_DELAYS if retry else ()
+        attempt = 0
+        while True:
+            try:
+                return await self._read(person_id, image, mime, forced)
+            except ShiftPhotoError as err:
+                if err.kind or attempt >= len(delays):
+                    row["status"] = "failed"
+                    row["reason"] = err.kind
+                    row.pop("retry_at", None)
+                    await self.async_save()
+                    # Never in silence: the person and the adults are told, whatever the way in.
+                    text = self._texts()
+                    message = text[f"error_{err.kind}" if err.kind else "error"]
+                    await self._tell(person_id, message, [], "read")
+                    raise
+                delay = delays[attempt]
+                attempt += 1
+                row["status"] = "retry"
+                row["retry_at"] = _iso(_now() + timedelta(seconds=delay))
+                await self.async_save()
+                LOGGER.info("Shift photo: the AI did not answer, trying again later")
+                await asyncio.sleep(delay)
+                row["status"] = "reading"
+                row.pop("retry_at", None)
+                await self.async_save()
 
     async def _read(
         self, person_id: str, image: bytes, mime: str, forced: tuple[int, int] | None
@@ -684,7 +821,9 @@ class ShiftPhotoManager:
             )
         except (HomeAssistantError, TimeoutError, ValueError, KeyError) as err:
             LOGGER.warning("Shift photo not read: the AI Task failed (%s)", type(err).__name__)
-            raise ShiftPhotoError("read_failed", 502) from None
+            failure = ShiftPhotoError("read_failed", 502)
+            failure.kind = final_error(err)
+            raise failure from None
         finally:
             self.hass.config.media_dirs.pop(MEDIA_DIR, None)
             await self.hass.async_add_executor_job(shutil.rmtree, folder, True)
@@ -766,25 +905,13 @@ class ShiftPhotoManager:
         source: str,
         who: str,
         forced: tuple[int, int] | None,
+        row: dict[str, Any],
     ) -> dict[str, Any]:
         plan = self._plan(person_id, reading, forced)
-        history_id = uuid.uuid4().hex[:12]
-        row: dict[str, Any] = {
-            "id": history_id,
-            "at": _iso(_now()),
-            "person": person_id,
-            "source": source if source in SOURCES else "app",
-            "who": who[:60],
-            "months": [],
-            "days": 0,
-            "doubts": 0,
-            "status": "done",
-            "undo": None,
-            "plan": None,
-        }
+        history_id = str(row["id"])
+        row["status"] = "done"
         if plan["ambiguous"]:
             row["status"] = "needs_month"
-            self.data["history"].append(row)
             qid = uuid.uuid4().hex[:10]
             self.data["questions"][qid] = {
                 "person": person_id,
@@ -803,8 +930,8 @@ class ShiftPhotoManager:
         question_ids = self._open_questions(person_id, history_id, plan["doubts"])
         if not plan["days"] and not plan["doubts"]:
             LOGGER.info("Shift photo read: nothing to add")
+            self._drop(row)
             return {"status": "empty", "days_inserted": 0, "doubts": 0}
-        self.data["history"].append(row)
         if not self.person_settings(person_id)["auto"]:
             row["status"] = "pending"
             row["plan"] = plan["days"]
@@ -1010,12 +1137,23 @@ class ShiftPhotoManager:
         for row in self.data["history"]:
             if row["id"] == question["history"]:
                 row["status"] = "answered"
+        source = question.get("source", "app")
+        fresh: dict[str, Any] = {
+            "id": uuid.uuid4().hex[:12],
+            "at": _iso(_now()),
+            "person": question["person"],
+            "source": source if source in SOURCES else "app",
+            "who": str(question.get("who", ""))[:60],
+            "months": [],
+            "days": 0,
+            "doubts": 0,
+            "status": "reading",
+            "undo": None,
+            "plan": None,
+        }
+        self.data["history"].append(fresh)
         result = await self._process(
-            question["person"],
-            reading,
-            question.get("source", "app"),
-            question.get("who", ""),
-            forced,
+            question["person"], reading, source, question.get("who", ""), forced, fresh
         )
         await self.async_save()
         return result

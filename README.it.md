@@ -112,16 +112,27 @@ Gli appuntamenti aggiunti «da approvare» compaiono in Family Hub con l'avviso 
 
 ## Turni da foto
 
-*Beta (0.13.0b1).* Una persona scrive **una sola volta** come compare nella tabella dei turni; da quel momento ogni foto della tabella che arriva a Family Hub viene letta dalla **tua AI** e i suoi turni entrano nel calendario da soli, senza schermata di conferma. Funziona con qualsiasi tabella: mensile o settimanale, persone in righe o in colonne, in qualsiasi lingua.
+*Beta (0.13.0b1, 0.13.0b2).* Una persona scrive **una sola volta** come compare nella tabella dei turni; da quel momento ogni foto della tabella che arriva a Family Hub viene letta dalla **tua AI** e i suoi turni entrano nel calendario da soli, senza schermata di conferma. Funziona con qualsiasi tabella: mensile o settimanale, persone in righe o in colonne, in qualsiasi lingua.
 
 1. **Aggiungi un'AI a Home Assistant** (una volta): l'integrazione *Google Gemini*, *OpenAI* o *Ollama* (Impostazioni → Dispositivi e servizi). Family Hub usa la sua entità **AI Task**; sono proposte solo quelle che sanno leggere le immagini.
 2. In **☰ → Turni → Foto turni** (o, sul telefono di un ospite con i turni, **I miei turni → Foto turni**) scegli l'AI, scrivi **il nome come compare nella tabella** (e le altre grafie) e dai a ogni tipo di turno il suo **codice nella tabella** (F, S, N, «Früh», «6-14»…). **Inserisci in automatico** è attivo di default.
 3. **Manda una foto**, nel modo più comodo:
    - **«Condividi» di Android**: con la web app installata, condividi l'immagine da WhatsApp, dalla galleria o dalla fotocamera con **Family Hub**. Senza internet resta sul telefono e parte appena torna la rete.
-   - il pulsante **📷 Foto turni** (web app Semplice e Completa, e pannello): fotocamera o galleria, anche su iPhone.
+   - il pulsante **📷 Foto turni** (web app Semplice e Completa, e pannello), con due scelte (vedi la tabella qui sotto).
    - l'**indirizzo segreto** della persona (`/api/family_hub/shifts_photo/<segreto>`, mostrato una volta, rigenerabile o rimovibile): lo può usare qualsiasi app capace di fare un POST di un'immagine. Limite 10 MB, solo immagini.
    - l'azione **`family_hub.import_shifts_from_image`** (persona, file o media source, mese e anno facoltativi), che risponde con i giorni inseriti e i dubbi.
+
+   | Dispositivo | 📸 Scatta foto | 🖼️ Dalla galleria / file | Condividi da WhatsApp |
+   |---|---|---|---|
+   | Telefono o tablet **Android** | apre la fotocamera posteriore | apre le tue foto | **Condividi → Family Hub**, con la web app installata |
+   | **iPhone / iPad** | apre la fotocamera posteriore | apre le tue foto (anche HEIC) | non possibile: iOS non permette «Condividi» verso le web app. **Usa i due pulsanti**: salva l'immagine da WhatsApp, poi **Dalla galleria / file** |
+   | **PC / Mac** | apre la webcam (solo in `https` e se c'è una fotocamera; altrimenti il pulsante non compare) | scegli un file, trascinalo sulla finestra o incollalo con Ctrl+V (⌘V) | – |
+
+   Prima di partire dal dispositivo la foto viene ridotta (al massimo 2500 px), raddrizzata e ripulita dei metadati, posizione GPS compresa. Se la fotocamera è bloccata, Family Hub dice come consentirla sul tuo dispositivo.
+
 4. Family Hub inserisce **solo i turni certi, solo nei giorni della foto**, sostituendo quelli che c'erano in quei giorni, e avvisa la persona e gli adulti: «Turni di gennaio inseriti: 22 giorni (2 da controllare)» con **Annulla** (valido 7 giorni, ripristina esattamente i turni di prima). Un giorno incerto, o un codice sconosciuto, **non viene inserito**: una notifica chiede («Il 14/01 c'è "SP": che turno è?») e la risposta insegna il codice. La stessa foto due volte non fa nulla. Una foto che non è una tabella di turni, o senza quella persona, viene ignorata in silenzio. Il pannello conserva lo storico delle importazioni.
+
+   **Se l'AI è occupata** (per esempio «alta richiesta»), Family Hub riprova da solo dopo 1, 5 e 15 minuti; nel frattempo la foto resta solo in memoria. Se non riesce comunque a leggerla, o se l'AI scelta non si può usare (modello non disponibile, chiave non valida, permesso negato), avvisa la persona e gli adulti. Se intanto Home Assistant si riavvia, la foto non c'è più e ti viene chiesto di rimandarla.
 
 **Privacy.** La foto contiene i nomi dei colleghi: va **solo all'AI che hai scelto**, non viene mai salvata su disco né in archivio (nemmeno in caso di errore) e si conserva solo la riga della persona. Nei log non compaiono né nomi né contenuto della foto. Il telefono di un ospite può mandare foto solo per la propria persona e solo con la funzione turni attiva.
 

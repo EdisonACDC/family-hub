@@ -6,6 +6,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
 from .api import async_register_commands
@@ -72,6 +73,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: FamilyHubConfigEntry) ->
         shift_photo=shift_photo,
     )
     await shift_photo.async_load()
+    # A photo that was waiting for the AI when Home Assistant stopped is told to be sent again.
+    if shift_photo.interrupted:
+
+        async def _tell_interrupted(_hass: HomeAssistant) -> None:
+            await shift_photo.async_report_interrupted()
+
+        async_at_started(hass, _tell_interrupted)
     ensure_url_view(hass, shift_photo)
     entry.async_on_unload(shift_photo.async_stop)
     # Invites for the grandparents: nothing runs for them until an invite exists.

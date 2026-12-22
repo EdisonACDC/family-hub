@@ -7,6 +7,7 @@ written down. Names are invented ("Colleganomesegreto" is a colleague that must 
 
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import date, timedelta
 from pathlib import Path
@@ -34,8 +35,10 @@ from test_guests import (  # noqa: F401 - the fixtures are used by name
 from custom_components.family_hub.const import DOMAIN, OPT_SHIFTS
 from custom_components.family_hub.shift_photo import (
     MAX_IMAGE_BYTES,
+    TEXTS,
     ShiftPhotoError,
     ShiftPhotoManager,
+    final_error,
     read_instructions,
     read_structure,
 )
@@ -101,10 +104,12 @@ class FakeAI:
 
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
+        self.error = "failed reading Colleganomesegreto"
         self.answer: Any = {}
         self.calls: list[dict[str, Any]] = []
         self.seen: list[tuple[Path, bytes]] = []
         self.fail = False
+        self.fail_times = 0  # the AI is busy (503) this many times, then answers
 
     async def __call__(self, call: ServiceCall) -> dict[str, Any]:
         self.calls.append(dict(call.data))
@@ -112,8 +117,11 @@ class FakeAI:
         key, name = attachment["media_content_id"].split("/")[-2:]
         path = Path(self.hass.config.media_dirs[key]) / name
         self.seen.append((path, path.read_bytes()))
+        if self.fail_times:
+            self.fail_times -= 1
+            raise HomeAssistantError("503 high demand Colleganomesegreto")
         if self.fail:
-            raise HomeAssistantError("failed reading Colleganomesegreto")
+            raise HomeAssistantError(self.error)
         return {"conversation_id": "c1", "data": self.answer}
 
 
@@ -639,7 +647,10 @@ async def test_a_failed_reading_leaves_no_file_and_no_names_in_the_log(
     assert not path.exists() and not path.parent.exists()
     assert "family_hub_photos" not in hass.config.media_dirs
     assert "Colleganomesegreto" not in _logged(caplog)
-    assert phone[0].data["message"] == "Non sono riuscito a leggere la foto dei turni."
+    assert (
+        phone[0].data["message"]
+        == "Non sono riuscito a leggere la foto dei turni: mandala di nuovo."
+    )
     assert manager.data["hashes"] == {}  # a failed reading is tried again with the same photo
 
 
@@ -1067,3 +1078,174 @@ async def test_the_share_target_without_a_service_worker_goes_to_the_app(
     assert target["method"] == "POST" and target["enctype"] == "multipart/form-data"
     assert target["action"] == "/api/family_hub/guest/share"
     assert target["params"]["files"][0]["accept"] == ["image/*"]
+
+
+# ----- the AI is busy: tried again, never in silence (0.13.0b2) --------------------------------
+
+
+async def _until(check: Any, seconds: float = 10.0) -> None:
+    for _ in range(int(seconds * 100)):
+        if check():
+            return
+        await asyncio.sleep(0.01)
+    raise AssertionError("it did not happen")
+
+
+def _last(manager: ShiftPhotoManager) -> dict[str, Any]:
+    return manager.data["history"][-1]
+
+
+async def test_a_busy_ai_is_asked_again_and_the_shifts_go_in_once(
+    hass: HomeAssistant,
+    family: MockConfigEntry,  # noqa: F811
+    ai: FakeAI,
+    phone: list[ServiceCall],
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(0)
+    monkeypatch.setattr("custom_components.family_hub.shift_photo.RETRY_DELAYS", (0.3, 0.3, 0.3))
+    manager = await _setup(hass, family)
+    ai.fail_times = 2
+    ai.answer = table([(1, "F"), (2, "S")], month=1, year=2027)
+    manager.submit("mamma", JPEG, source="guest", who="Zio")
+    # At once the row is there, "reading"; after the first failure it says when it tries again.
+    assert [r["status"] for r in manager.data["history"]] in (["reading"], ["retry"])
+    await _until(lambda: _last(manager)["status"] == "retry")
+    shown = manager.state()["history"][0]
+    assert shown["status"] == "retry" and shown["retry_at"]
+    # The photo is only in memory while it waits: no file, no folder.
+    assert "family_hub_photos" not in hass.config.media_dirs
+    assert not ai.seen[0][0].exists() and not ai.seen[0][0].parent.exists()
+    await manager.async_idle()
+    assert len(ai.calls) == 3
+    assert len(manager.data["history"]) == 1 and _last(manager)["status"] == "done"
+    assert "retry_at" not in _last(manager)
+    assert sorted(_shifts(family)) == ["2027-01-01", "2027-01-02"]
+    # The photo is gone after the last reading.
+    assert all(not path.exists() and not path.parent.exists() for path, _ in ai.seen)
+    assert "Colleganomesegreto" not in _logged(caplog)
+    assert "Colleganomesegreto" not in json.dumps(manager.data)
+    # The same photo again changes nothing.
+    manager.submit("mamma", JPEG, source="guest")
+    await manager.async_idle()
+    assert len(ai.calls) == 3 and len(manager.data["history"]) == 1
+
+
+async def test_an_ai_that_never_answers_ends_with_a_notice(
+    hass: HomeAssistant,
+    family: MockConfigEntry,  # noqa: F811
+    ai: FakeAI,
+    phone: list[ServiceCall],
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(0)
+    monkeypatch.setattr("custom_components.family_hub.shift_photo.RETRY_DELAYS", (0.01, 0.01, 0.01))
+    manager = await _setup(hass, family)
+    ai.fail = True
+    # Even by the secret address (which never told errors before): never in silence.
+    manager.submit("mamma", JPEG, source="url")
+    await manager.async_idle()
+    assert len(ai.calls) == 4  # the first try and the three that follow
+    assert _last(manager)["status"] == "failed" and "retry_at" not in _last(manager)
+    assert len(phone) == 1 and phone[0].data["message"].endswith("mandala di nuovo.")
+    assert _shifts(family) == {}
+    assert manager.data["hashes"] == {}
+    assert all(not path.exists() and not path.parent.exists() for path, _ in ai.seen)
+    assert "family_hub_photos" not in hass.config.media_dirs
+    assert "Colleganomesegreto" not in _logged(caplog)
+    # In German and English too.
+    for language, word in (("de", "noch einmal"), ("en", "send it again")):
+        assert word in TEXTS[language]["error"]
+
+
+async def test_a_restart_while_waiting_leaves_no_file_and_tells_the_person(
+    hass: HomeAssistant,
+    family: MockConfigEntry,  # noqa: F811
+    ai: FakeAI,
+    phone: list[ServiceCall],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("custom_components.family_hub.shift_photo.RETRY_DELAYS", (60, 300, 900))
+    manager = await _setup(hass, family)
+    ai.fail = True
+    manager.submit("mamma", JPEG, source="app")
+    await _until(lambda: _last(manager)["status"] == "retry")
+    # Home Assistant stops: the task goes, the photo (only in memory) with it.
+    manager.async_stop()
+    await manager.async_idle()
+    await manager.async_save()
+    assert all(not path.exists() and not path.parent.exists() for path, _ in ai.seen)
+    assert "family_hub_photos" not in hass.config.media_dirs
+    # Starting again: the row is "failed", the person is told to send the photo again.
+    again = ShiftPhotoManager(hass, family)
+    again.entry.runtime_data.shift_photo = manager  # the notices go through the real entry
+    await again.async_load()
+    assert again.data["history"][-1]["status"] == "failed"
+    assert again.interrupted == ["mamma"]
+    await again.async_report_interrupted()
+    assert len(phone) == 1 and phone[0].data["message"].endswith("mandala di nuovo.")
+    assert again.interrupted == []
+    assert "retry" not in json.dumps(again.data["history"])
+
+
+@pytest.mark.parametrize(
+    ("error", "kind", "words"),
+    [
+        ("404 models/x is no longer available Colleganomesegreto", "model", "non è disponibile"),
+        ("400 API key not valid. Please pass a valid API key.", "key", "chiave"),
+        ("403 PERMISSION_DENIED", "permission", "permesso"),
+    ],
+)
+async def test_a_final_error_is_told_at_once_with_its_reason(
+    hass: HomeAssistant,
+    family: MockConfigEntry,  # noqa: F811
+    ai: FakeAI,
+    phone: list[ServiceCall],
+    caplog: pytest.LogCaptureFixture,
+    error: str,
+    kind: str,
+    words: str,
+) -> None:
+    caplog.set_level(0)
+    manager = await _setup(hass, family)
+    ai.fail = True
+    ai.error = error
+    manager.submit("mamma", JPEG, source="url")
+    await manager.async_idle()  # the real waits are 1, 5 and 15 minutes: none is done here
+    assert len(ai.calls) == 1
+    shown = manager.state()["history"][0]
+    assert (shown["status"], shown["reason"]) == ("failed", kind)
+    assert len(phone) == 1 and words in phone[0].data["message"]
+    assert "Colleganomesegreto" not in _logged(caplog)
+    assert all(not path.exists() and not path.parent.exists() for path, _ in ai.seen)
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        "503 UNAVAILABLE. This model is currently experiencing high demand",
+        "429 RESOURCE_EXHAUSTED",
+        "Timed out",
+        "something nobody has seen",
+    ],
+)
+def test_passing_errors_are_tried_again(error: str) -> None:
+    assert final_error(HomeAssistantError(error)) == ""
+
+
+async def test_a_heic_photo_is_taken_and_given_to_the_ai_as_it_is(
+    hass: HomeAssistant,
+    family: MockConfigEntry,  # noqa: F811
+    ai: FakeAI,
+    phone: list[ServiceCall],
+) -> None:
+    manager = await _setup(hass, family)
+    ai.answer = table([(1, "F")], month=1, year=2027)
+    for index, brand in enumerate((b"heic", b"mif1")):
+        photo = b"\x00\x00\x00\x18ftyp" + brand + bytes([index]) * 40
+        result = await manager.async_import("mamma", photo, source="guest")
+        assert result["status"] == "done"
+        assert ai.calls[-1]["attachments"][0]["media_content_type"] == "image/heic"
+        assert ai.seen[-1][0].suffix == ".heic" and ai.seen[-1][1] == photo

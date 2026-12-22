@@ -1,5 +1,52 @@
 # Changelog: Family Hub UI (add-on)
 
+## 0.13.0b2 (beta)
+
+### Italiano
+
+Beta. **Foto turni: affidabile e su tutti i dispositivi**; nessuna modifica incompatibile.
+
+- Se l'AI Task fallisce (503 «alta richiesta», timeout, errore passeggero) Family Hub **riprova da solo dopo 1, 5 e 15 minuti**. Nel frattempo la foto resta **solo in memoria** (il file temporaneo privato esiste solo durante ogni tentativo) e sparisce appena letta o dopo l'ultimo tentativo.
+- In «Ultime foto» la riga compare **subito**: «In lettura…», poi «AI occupata, riprovo tra X min», poi il risultato. Vale anche per la card della web app e per il pannello.
+- Se anche l'ultimo tentativo fallisce, notifica alla persona e agli adulti: «Non sono riuscito a leggere la foto dei turni: mandala di nuovo» (anche per l'indirizzo segreto, che prima non avvisava). Se Home Assistant si riavvia durante l'attesa la foto è persa (era solo in memoria): al riavvio arriva la stessa notifica. Mai in silenzio.
+- Le foto già in attesa non si duplicano: la stessa foto mandata due volte mentre si riprova non viene riletta.
+- Errori definitivi (modello AI non disponibile, chiave non valida, permesso negato): nessun tentativo inutile, notifica **subito** con il motivo in parole semplici, visibile anche in «Ultime foto».
+- Due pulsanti in «Foto turni» (web app Semplice e Completa, pannello): **📸 Scatta foto** e **🖼️ Dalla galleria / file**. Su telefoni e tablet (Android, iPhone, iPad) «Scatta foto» apre la fotocamera posteriore; su PC e Mac apre la **webcam** con anteprima (solo in `https` e se c'è una fotocamera). Al computer la foto si può anche **trascinare** o **incollare** con Ctrl+V.
+- Prima dell'invio la foto viene ridotta sul dispositivo (massimo 2500 px, JPEG), raddrizzata e ripulita dei metadati, **posizione GPS compresa**. Le foto **HEIC** sono convertite se il browser le sa leggere, altrimenti accettate così come sono.
+- Se la fotocamera è bloccata, un messaggio dice come consentirla su Android, iPhone e PC. Le pagine degli invitati possono ora chiedere la fotocamera (`Permissions-Policy: camera=(self)`); microfono e posizione restano vietati.
+- Su iPhone «Condividi» verso le web app non è permesso da iOS: si usano i due pulsanti.
+- Limiti: non provato con un'AI reale né su iPhone, telefoni Android e webcam reali (solo simulati nei test).
+
+### English
+
+Beta. **Shift photos: reliable and on every device**; no breaking changes.
+
+- If the AI Task fails (503 "high demand", timeout, a passing error) Family Hub **tries again by itself after 1, 5 and 15 minutes**. Meanwhile the photo stays **only in memory** (the private temporary file exists only during each try) and is gone as soon as it is read or after the last try.
+- In "Latest photos" the row appears **at once**: "Reading…", then "AI busy, trying again in X min", then the result. The same in the web app card and in the panel.
+- If the last try fails too, the person and the adults are notified: "I could not read the photo of the shifts: please send it again" (also for the secret address, which did not tell before). If Home Assistant restarts while waiting the photo is lost (it was only in memory): at startup the same notice arrives. Never in silence.
+- Photos already waiting are not duplicated: the same photo sent twice while retrying is not read again.
+- Final errors (AI model not available, key not valid, access denied): no useless tries, a notification **at once** with the reason in plain words, also shown in "Latest photos".
+- Two buttons in "Shift photo" (Simple and Full web app, panel): **📸 Take a photo** and **🖼️ From gallery / file**. On phones and tablets (Android, iPhone, iPad) "Take a photo" opens the back camera; on PC and Mac it opens the **webcam** with a preview (only over `https` and with a camera). On a computer the photo can also be **dropped** or **pasted** with Ctrl+V.
+- Before sending, the photo is made smaller on the device (2500 px at most, JPEG), turned the right way and cleaned of its metadata, **GPS position included**. **HEIC** photos are converted when the browser can read them, otherwise accepted as they are.
+- If the camera is blocked, a message says how to allow it on Android, iPhone and PC. The guests' pages may now ask for the camera (`Permissions-Policy: camera=(self)`); microphone and position stay forbidden.
+- On iPhone, iOS does not allow "Share" to web apps: use the two buttons.
+- Limits: not tried with a real AI, nor on real iPhones, Android phones and webcams (only simulated in the tests).
+
+### Deutsch
+
+Beta. **Schicht-Fotos: zuverlässig und auf allen Geräten**; keine inkompatiblen Änderungen.
+
+- Schlägt die AI Task fehl (503 „hohe Nachfrage“, Timeout, vorübergehender Fehler), versucht Family Hub es **von selbst nach 1, 5 und 15 Minuten** erneut. Währenddessen bleibt das Foto **nur im Speicher** (die private temporäre Datei existiert nur während jedes Versuchs) und ist weg, sobald es gelesen wurde oder nach dem letzten Versuch.
+- In „Letzte Fotos“ erscheint die Zeile **sofort**: „Wird gelesen…“, dann „KI ausgelastet, neuer Versuch in X Min.“, dann das Ergebnis. Genauso in der Karte der Web-App und im Panel.
+- Schlägt auch der letzte Versuch fehl, werden die Person und die Erwachsenen benachrichtigt: „Ich konnte das Foto mit den Schichten nicht lesen: Sende es bitte noch einmal“ (auch bei der geheimen Adresse, die vorher nichts meldete). Startet Home Assistant während des Wartens neu, ist das Foto verloren (es war nur im Speicher): beim Start kommt dieselbe Meldung. Nie stillschweigend.
+- Wartende Fotos werden nicht doppelt gelesen: dasselbe Foto, während es erneut versucht wird, wird nicht noch einmal gelesen.
+- Endgültige Fehler (KI-Modell nicht verfügbar, Schlüssel ungültig, Zugriff verweigert): keine unnötigen Versuche, **sofort** eine Benachrichtigung mit dem Grund in einfachen Worten, auch in „Letzte Fotos“ sichtbar.
+- Zwei Schaltflächen in „Schicht-Foto“ (Web-App Einfach und Komplett, Panel): **📸 Foto aufnehmen** und **🖼️ Aus Galerie / Datei**. Auf Handys und Tablets (Android, iPhone, iPad) öffnet „Foto aufnehmen“ die Rückkamera; auf PC und Mac die **Webcam** mit Vorschau (nur über `https` und mit Kamera). Am Computer lässt sich das Foto auch **hineinziehen** oder mit Strg+V **einfügen**.
+- Vor dem Senden wird das Foto auf dem Gerät verkleinert (höchstens 2500 px, JPEG), richtig gedreht und von Metadaten befreit, **auch der GPS-Position**. **HEIC**-Fotos werden umgewandelt, wenn der Browser sie lesen kann, sonst unverändert angenommen.
+- Ist die Kamera blockiert, erklärt eine Meldung, wie man sie auf Android, iPhone und PC erlaubt. Die Seiten der Gäste dürfen jetzt nach der Kamera fragen (`Permissions-Policy: camera=(self)`); Mikrofon und Standort bleiben verboten.
+- Auf dem iPhone erlaubt iOS kein „Teilen“ an Web-Apps: Dort nutzt man die beiden Schaltflächen.
+- Grenzen: nicht mit einer echten KI und nicht auf echten iPhones, Android-Handys und Webcams getestet (nur in den Tests simuliert).
+
 ## 0.13.0b1 (beta)
 
 ### Italiano
