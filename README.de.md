@@ -110,6 +110,31 @@ Termine, die bestätigt werden müssen, zeigt Family Hub mit **„1 Termin warte
 
 **Privatsphäre.** Ein Gast sieht nur die Personen aus seiner Einladung; Termine anderer erreichen ihn nie, weder in der App noch in Mitteilungen noch in der Kopie auf dem Telefon. Ein als **Privat** markierter Termin geht nie an Gäste, auch wenn er eine Person betrifft, die sie sehen.
 
+## Schichten vom Foto
+
+*Beta (0.13.0b1).* Eine Person schreibt **einmal**, wie sie im Schichtplan steht; danach wird jedes Foto des Plans, das Family Hub erreicht, von **deiner eigenen KI** gelesen und ihre Schichten kommen von allein in den Kalender, ohne Bestätigungsbildschirm. Es funktioniert mit jedem Plan: monatlich oder wöchentlich, Personen in Zeilen oder Spalten, in jeder Sprache.
+
+1. **Füge Home Assistant eine KI hinzu** (einmalig): die Integration *Google Gemini*, *OpenAI* oder *Ollama* (Einstellungen → Geräte & Dienste). Family Hub nutzt deren **AI-Task**-Entität; angeboten werden nur Entitäten, die Bilder lesen können.
+2. Unter **☰ → Schichten → Schicht-Foto** (oder auf dem Handy eines Gastes mit Schichten: **Meine Schichten → Schicht-Foto**) wähle die KI, schreibe **den Namen, wie er im Plan steht** (und andere Schreibweisen) und gib jeder Schichtart ihr **Kürzel im Plan** (F, S, N, „Früh“, „6-14“…). **Automatisch eintragen** ist standardmäßig an.
+3. **Foto senden**, wie es am bequemsten ist:
+   - **Android „Teilen“**: mit installierter Web-App das Bild aus WhatsApp, Galerie oder Kamera mit **Family Hub** teilen. Ohne Internet bleibt es auf dem Handy und wird gesendet, sobald das Netz wieder da ist.
+   - die Schaltfläche **📷 Schicht-Foto** (Web-App Einfach und Komplett, und Panel): Kamera oder Galerie, auch auf dem iPhone.
+   - die **geheime Adresse** der Person (`/api/family_hub/shifts_photo/<geheim>`, einmal angezeigt, erneuerbar oder entfernbar): jede App, die ein Bild per POST senden kann, kann sie nutzen. Grenze 10 MB, nur Bilder.
+   - die Aktion **`family_hub.import_shifts_from_image`** (Person, Datei oder Media-Source, optional Monat und Jahr), die mit den eingetragenen Tagen und den Zweifeln antwortet.
+4. Family Hub trägt **nur sichere Schichten, nur an den Tagen des Fotos** ein und ersetzt, was an diesen Tagen stand, und benachrichtigt die Person und die Erwachsenen: „Schichten für Januar eingetragen: 22 Tage (2 zu prüfen)“ mit **Rückgängig** (7 Tage gültig, stellt genau die vorherigen Schichten wieder her). Ein unklarer Tag oder ein unbekanntes Kürzel wird **nicht eingetragen**: eine Benachrichtigung fragt („Am 14.01 steht „SP“: Welche Schicht ist das?“) und die Antwort lehrt das Kürzel. Dasselbe Foto zweimal bewirkt nichts. Ein Foto, das kein Schichtplan ist oder die Person nicht enthält, wird still ignoriert. Das Panel führt den Verlauf der Importe.
+
+**Datenschutz.** Das Foto zeigt Namen von Kollegen: Es geht **nur an die KI, die du gewählt hast**, wird nie auf der Platte oder im Speicher abgelegt (auch nicht bei einem Fehler) und nur die Zeile der Person bleibt erhalten. In den Logs stehen weder Namen noch Foto-Inhalte. Das Handy eines Gastes kann Fotos nur für die eigene Person senden und nur mit eingeschalteter Schichtfunktion.
+
+### WhatsApp-Fotos automatisch senden (Android, mit Automate)
+
+WhatsApp hat keine offizielle Schnittstelle, deshalb verbindet sich Family Hub nie damit. Unter Android kann die kostenlose App **Automate** (LlamaLab) jedes neue Bild an die geheime Adresse senden:
+
+1. Erstelle in Family Hub die **geheime Adresse** der Person (Schichten → Schicht-Foto → Adresse erstellen) und kopiere sie.
+2. Installiere **Automate** aus Google Play und erstelle einen Ablauf mit: **File monitor** (oder *Content observe*) auf dem WhatsApp-Bilderordner (`Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images`), Ereignis *erstellt*, dann **HTTP request** mit Methode `POST`, deiner Adresse und der neuen Datei als Inhalt (Typ `image/jpeg`). Die Namen der Blöcke können sich zwischen Automate-Versionen ändern; die Idee ist „neue Datei im Ordner → an die Adresse senden“. Erlaube Automate den Zugriff auf den Ordner, wenn es danach fragt.
+3. Starte den Ablauf und lass ihn im Hintergrund laufen.
+
+⚠️ **Jedes** in WhatsApp empfangene Bild in diesem Ordner (Familienfotos, Memes, Dokumente …) wird dann an deine KI gesendet, nicht nur der Schichtplan. Family Hub ignoriert, was kein Plan ist, aber die KI sieht es trotzdem. Wenn du das nicht willst, teile nur den Schichtplan mit **Teilen → Family Hub**.
+
 ## Häufige Fragen
 
 **Brauche ich Alexa?** Nein. Lautsprecher sind optional; ohne sie funktionieren die anderen Kanäle.

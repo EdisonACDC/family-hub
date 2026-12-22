@@ -1,5 +1,37 @@
 # Changelog: Family Hub UI (add-on)
 
+## 0.13.0b1 (beta)
+
+### Italiano
+
+Beta. **Turni inseriti in automatico da una foto**; nessuna modifica incompatibile.
+
+- Ogni persona scrive una volta il **nome nella tabella turni** (e le altre grafie); ogni tipo di turno ha un **codice nella tabella**. Ogni foto della tabella che arriva a Family Hub viene letta con l'**AI Task** scelta (Google Gemini, OpenAI, Ollama…) e i turni di quella persona entrano nel calendario, senza conferma (**Inserisci in automatico**, attivo di default). Funziona con qualsiasi tabella: mensile o settimanale, persone in righe o colonne, qualsiasi lingua.
+- Quattro modi per mandare la foto: **«Condividi» di Android** (la web app è un *share target*; senza internet la foto resta sul telefono e parte da sola), il pulsante **📷 Foto turni** (web app Semplice e Completa, pannello), un **indirizzo segreto** per persona (rigenerabile, 10 MB, solo immagini) con la guida per **Automate** nel README, e l'azione **`family_hub.import_shifts_from_image`**.
+- Si inseriscono solo i turni **certi**, solo nei giorni della foto. I giorni incerti o i codici sconosciuti vengono **chiesti con una notifica** e la risposta insegna il codice. Stessa foto due volte: nulla. Foto che non è una tabella o senza quella persona: ignorata. Dopo ogni importazione una notifica con **Annulla** (7 giorni, ripristina esattamente i turni di prima) e lo storico nel pannello.
+- **Privacy**: la foto va solo all'AI scelta, non viene mai salvata (nemmeno in caso di errore), nei log non ci sono né nomi né contenuti. Il telefono di un ospite manda foto solo per la propria persona e solo con i turni attivi (403 altrimenti).
+- Limiti: non verificato con un'AI Task reale (solo simulata nei test); le notifiche con pulsanti propongono al massimo due tipi di turno più «Riposo» (le altre risposte nel pannello o nella web app).
+
+### English
+
+Beta. **Shifts put in the calendar automatically from a photo**; no breaking changes.
+
+- Each person writes once her **name in the shift table** (and other spellings); each shift type has a **code in the table**. Every photo of the table that reaches Family Hub is read with the chosen **AI Task** (Google Gemini, OpenAI, Ollama…) and that person's shifts go into the calendar with no confirmation (**Add automatically**, on by default). Any table works: monthly or weekly, persons in rows or columns, any language.
+- Four ways to send the photo: **Android "Share"** (the web app is a *share target*; without internet the photo waits on the phone and is sent by itself), the **📷 Shift photo** button (Simple and Full web app, panel), a **secret address** per person (renewable, 10 MB, images only) with the **Automate** guide in the README, and the **`family_hub.import_shifts_from_image`** action.
+- Only **certain** shifts go in, only on the days in the photo. Unclear days or unknown codes are **asked with a notification** and the answer teaches the code. Same photo twice: nothing. A photo that is not a table, or without that person: ignored. After each import a notification with **Undo** (7 days, restores exactly the previous shifts) and a history in the panel.
+- **Privacy**: the photo goes only to the chosen AI, is never saved (not even on an error), and the logs hold no names or contents. A guest's phone sends photos only for its own person and only with shifts on (403 otherwise).
+- Limits: not tried against a real AI Task (simulated in the tests); notification buttons offer at most two shift types plus "Day off" (other answers in the panel or the web app).
+
+### Deutsch
+
+Beta. **Schichten werden automatisch aus einem Foto eingetragen**; keine inkompatiblen Änderungen.
+
+- Jede Person schreibt einmal ihren **Namen im Schichtplan** (und andere Schreibweisen); jede Schichtart hat ein **Kürzel im Plan**. Jedes Foto des Plans, das Family Hub erreicht, wird mit der gewählten **AI Task** gelesen (Google Gemini, OpenAI, Ollama …) und die Schichten dieser Person kommen ohne Rückfrage in den Kalender (**Automatisch eintragen**, standardmäßig an). Jeder Plan funktioniert: monatlich oder wöchentlich, Personen in Zeilen oder Spalten, jede Sprache.
+- Vier Wege für das Foto: **Android „Teilen“** (die Web-App ist ein *Share Target*; ohne Internet wartet das Foto auf dem Handy und wird von selbst gesendet), die Schaltfläche **📷 Schicht-Foto** (Web-App Einfach und Komplett, Panel), eine **geheime Adresse** pro Person (erneuerbar, 10 MB, nur Bilder) mit der **Automate**-Anleitung in der README und die Aktion **`family_hub.import_shifts_from_image`**.
+- Eingetragen werden nur **sichere** Schichten, nur an den Tagen des Fotos. Unklare Tage oder unbekannte Kürzel werden **per Benachrichtigung erfragt** und die Antwort lehrt das Kürzel. Dasselbe Foto zweimal: nichts. Ein Foto, das kein Plan ist oder die Person nicht enthält: ignoriert. Nach jedem Import eine Benachrichtigung mit **Rückgängig** (7 Tage, stellt genau die vorherigen Schichten wieder her) und ein Verlauf im Panel.
+- **Datenschutz**: Das Foto geht nur an die gewählte KI, wird nie gespeichert (auch nicht bei einem Fehler), die Logs enthalten weder Namen noch Inhalte. Das Handy eines Gastes sendet Fotos nur für die eigene Person und nur mit eingeschalteten Schichten (sonst 403).
+- Grenzen: nicht mit einer echten AI Task getestet (in den Tests simuliert); Schaltflächen in Benachrichtigungen bieten höchstens zwei Schichtarten plus „Frei“ (weitere Antworten im Panel oder in der Web-App).
+
 ## 0.12.0
 
 ### Italiano

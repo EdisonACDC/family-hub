@@ -84,7 +84,15 @@ def test_bridge_never_relays_admin_requests() -> None:
         "shifts_save",
         "shifts_apply",
         "chosen_dates",
+        # Shifts from a photo, for the phone's own person; never the AI or the secret address.
+        "shift_photo_state",
+        "shift_photo_save",
+        "shift_photo_import",
+        "shift_photo_undo",
+        "shift_photo_confirm",
+        "shift_photo_answer",
     }
+    assert "shift_photo_token" not in bridge
     # Only the guests' API, never Home Assistant's own.
     assert re.findall(r'"/api/[^"]*"', bridge) == ['"/api/family_hub/guest/"']
     assert "WebSocket(" not in bridge and "access_token" not in bridge.lower()

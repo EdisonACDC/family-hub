@@ -96,6 +96,24 @@
       pushNone: "Questo browser non può ricevere notifiche.",
       pushError: "Non è stato possibile attivare le notifiche.",
       installAgain: "Come installare l'app",
+      shiftCode: "Codice nella tabella",
+      photoButton: "📷 Foto turni", photoTitle: "Foto turni",
+      photoHint: "Fai una foto alla tabella dei turni, o condividila da WhatsApp con Family Hub: leggo i tuoi turni e li metto nel calendario.",
+      photoName: "Come compari nella tabella", photoAliases: "Altri modi in cui compari (separati da virgola)",
+      photoAuto: "Inserisci in automatico", photoSave: "Salva", photoSaved: "Impostazioni salvate.",
+      photoSending: "Invio la foto…", photoReceived: "Foto ricevuta, leggo i turni…",
+      photoQueued: "Foto salvata: la invio appena c'è internet.", photoWaiting: "Foto in attesa di invio: {n}",
+      photoNoName: "Prima scrivi come compari nella tabella (I miei turni › Foto turni).",
+      photoNoAi: "Chi gestisce Family Hub deve ancora scegliere l'AI che legge le foto.",
+      photoTooLarge: "La foto è troppo grande (al massimo 10 MB).", photoNotImage: "Questo file non è una foto.",
+      photoForbidden: "Da questo telefono non puoi mandare foto dei turni.", photoError: "Non è stato possibile mandare la foto.",
+      photoDone: "Turni di {months} inseriti: {days} giorni", photoDoneDoubts: "Turni di {months} inseriti: {days} giorni ({doubts} da controllare)",
+      photoPendingLine: "Ho letto i turni di {months}: {days} giorni. Li inserisco?", photoNeedsMonth: "Di che mese è la tabella dei turni?",
+      photoUndo: "Annulla", photoInsert: "Inserisci", photoRest: "Riposo", photoIgnore: "Ignora", photoAnswer: "Rispondi",
+      photoAskCode: "Il {date} c'è «{code}»: che turno è?", photoAskRead: "Il {date} non è chiaro (letto «{code}»): che turno è?",
+      photoHistory: "Ultime foto", photoNone: "Nessuna foto ancora.", photoUndone: "Turni annullati.", photoToCheck: "{n} da controllare",
+      photoStateUndone: "annullata", photoStateNeedsMonth: "serve il mese", photoStateExpired: "scaduta", photoStateAnswered: "risposto",
+      photoOpen: "Rispondi", photoSource: "da {who}",
       myShifts: "🗓️ I miei turni", shiftTypes: "Tipi di turno", shiftName: "Nome",
       shiftStart: "Inizio", shiftEnd: "Fine", addType: "+ Aggiungi tipo", saveTypes: "Salva i tipi",
       removeType: "Togli", nextDays: "Prossimi giorni", rest: "Riposo",
@@ -204,6 +222,24 @@ month: "Mese", lists: "🛒 Liste", waste: "🗑️ Rifiuti", everyone: "Tutti",
       pushNone: "This browser cannot receive notifications.",
       pushError: "Notifications could not be turned on.",
       installAgain: "How to install the app",
+      shiftCode: "Code in the table",
+      photoButton: "📷 Shift photo", photoTitle: "Shift photo",
+      photoHint: "Take a photo of the shift table, or share it from WhatsApp with Family Hub: I read your shifts and put them in the calendar.",
+      photoName: "How you appear in the table", photoAliases: "Other ways you appear (separated by commas)",
+      photoAuto: "Add them automatically", photoSave: "Save", photoSaved: "Settings saved.",
+      photoSending: "Sending the photo…", photoReceived: "Photo received, reading the shifts…",
+      photoQueued: "Photo saved: I send it as soon as there is internet.", photoWaiting: "Photos waiting to be sent: {n}",
+      photoNoName: "First write how you appear in the table (My shifts › Shift photo).",
+      photoNoAi: "Whoever manages Family Hub still has to choose the AI that reads the photos.",
+      photoTooLarge: "The photo is too big (10 MB at most).", photoNotImage: "This file is not a photo.",
+      photoForbidden: "You cannot send shift photos from this phone.", photoError: "The photo could not be sent.",
+      photoDone: "Shifts for {months} added: {days} days", photoDoneDoubts: "Shifts for {months} added: {days} days ({doubts} to check)",
+      photoPendingLine: "I read the shifts for {months}: {days} days. Add them?", photoNeedsMonth: "Which month is the shift table for?",
+      photoUndo: "Undo", photoInsert: "Add", photoRest: "Day off", photoIgnore: "Ignore", photoAnswer: "Answer",
+      photoAskCode: "On {date} it says “{code}”: which shift is that?", photoAskRead: "{date} is not clear (read “{code}”): which shift is that?",
+      photoHistory: "Latest photos", photoNone: "No photo yet.", photoUndone: "Shifts undone.", photoToCheck: "{n} to check",
+      photoStateUndone: "undone", photoStateNeedsMonth: "needs the month", photoStateExpired: "expired", photoStateAnswered: "answered",
+      photoOpen: "Answer", photoSource: "from {who}",
       myShifts: "🗓️ My shifts", shiftTypes: "Shift types", shiftName: "Name",
       shiftStart: "Start", shiftEnd: "End", addType: "+ Add a type", saveTypes: "Save the types",
       removeType: "Remove", nextDays: "Next days", rest: "Day off",
@@ -312,6 +348,24 @@ month: "Month", lists: "🛒 Lists", waste: "🗑️ Rubbish", everyone: "Everyo
       pushNone: "Dieser Browser kann keine Mitteilungen empfangen.",
       pushError: "Mitteilungen konnten nicht eingeschaltet werden.",
       installAgain: "So wird die App installiert",
+      shiftCode: "Kürzel im Plan",
+      photoButton: "📷 Schicht-Foto", photoTitle: "Schicht-Foto",
+      photoHint: "Fotografiere den Schichtplan oder teile ihn aus WhatsApp mit Family Hub: Ich lese deine Schichten und trage sie in den Kalender ein.",
+      photoName: "Wie du im Plan steht", photoAliases: "Andere Schreibweisen (mit Komma getrennt)",
+      photoAuto: "Automatisch eintragen", photoSave: "Speichern", photoSaved: "Einstellungen gespeichert.",
+      photoSending: "Foto wird gesendet…", photoReceived: "Foto erhalten, ich lese die Schichten…",
+      photoQueued: "Foto gespeichert: Ich sende es, sobald Internet da ist.", photoWaiting: "Fotos warten auf das Senden: {n}",
+      photoNoName: "Schreibe zuerst, wie du im Plan steht (Meine Schichten › Schicht-Foto).",
+      photoNoAi: "Wer Family Hub verwaltet, muss noch die KI wählen, die die Fotos liest.",
+      photoTooLarge: "Das Foto ist zu groß (höchstens 10 MB).", photoNotImage: "Diese Datei ist kein Foto.",
+      photoForbidden: "Von diesem Handy kannst du keine Schicht-Fotos senden.", photoError: "Das Foto konnte nicht gesendet werden.",
+      photoDone: "Schichten für {months} eingetragen: {days} Tage", photoDoneDoubts: "Schichten für {months} eingetragen: {days} Tage ({doubts} zu prüfen)",
+      photoPendingLine: "Ich habe die Schichten für {months} gelesen: {days} Tage. Eintragen?", photoNeedsMonth: "Für welchen Monat ist der Schichtplan?",
+      photoUndo: "Rückgängig", photoInsert: "Eintragen", photoRest: "Frei", photoIgnore: "Ignorieren", photoAnswer: "Antworten",
+      photoAskCode: "Am {date} steht „{code}“: Welche Schicht ist das?", photoAskRead: "Der {date} ist unklar (gelesen: „{code}“): Welche Schicht ist das?",
+      photoHistory: "Letzte Fotos", photoNone: "Noch kein Foto.", photoUndone: "Schichten rückgängig gemacht.", photoToCheck: "{n} zu prüfen",
+      photoStateUndone: "rückgängig", photoStateNeedsMonth: "Monat fehlt", photoStateExpired: "abgelaufen", photoStateAnswered: "beantwortet",
+      photoOpen: "Antworten", photoSource: "von {who}",
       myShifts: "🗓️ Meine Schichten", shiftTypes: "Schichtarten", shiftName: "Name",
       shiftStart: "Beginn", shiftEnd: "Ende", addType: "+ Art hinzufügen", saveTypes: "Arten speichern",
       removeType: "Entfernen", nextDays: "Nächste Tage", rest: "Frei",
@@ -458,6 +512,10 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
       if ($(id)) $(id).textContent = "";
     });
     $("sheet").hidden = true;
+    window.clearTimeout(state.photoTimer);
+    state.photoWaiting = 0;
+    $("photo-card").textContent = "";
+    $("photo-card").hidden = true;
     if (db) {
       try { db.transaction(DB_STORE, "readwrite").objectStore(DB_STORE).clear(); } catch (e) { /* gone */ }
     }
@@ -939,7 +997,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
       // "Completa" with the calendar: the panel of Home Assistant (full.html). Only when
       // Family Hub answered: without network this page shows the copy the phone keeps.
       if (me.mode === "full" && me.features && me.features.calendar) {
-        window.location.replace(BASE + "full.html");
+        window.location.replace(BASE + "full.html" + (/[?&]shared=1/.test(window.location.search) ? "?shared=1" : ""));
         return;
       }
       state.lang = pickLanguage(me.language);
@@ -950,7 +1008,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
       if (isNetwork(err)) {
         if (state.me && state.me.mode === "full" && state.me.features && state.me.features.calendar) {
           // "Completa" without internet: its page shows the copy kept on the phone.
-          window.location.replace(BASE + "full.html");
+          window.location.replace(BASE + "full.html" + (/[?&]shared=1/.test(window.location.search) ? "?shared=1" : ""));
           return;
         }
         if (state.me) {
@@ -1001,6 +1059,10 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     renderPush();
     $("install-again").hidden = standalone();
     $("shifts-button").hidden = !state.me.has_shifts;
+    $("photo-button").hidden = !state.me.has_shifts;
+    $("photo-button").textContent = t("photoButton");
+    refreshPhotoCard();
+    sharedPhotoResult();
     $("tool-lists").hidden = !feature("lists") || !(state.me.lists || []).length;
     $("tool-waste").hidden = !feature("waste");
     $("tab-month").hidden = !fullMode();
@@ -1144,6 +1206,11 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
         if (data.from === "sw" && data.sent) {
           toast(data.sent === 1 ? t("sentOne") : t("sentMany", { n: String(data.sent) }));
         }
+        if (data.photos) {
+          toast(t("photoReceived"));
+          watchPhoto();
+        }
+        refreshPhotoCard();
         if (!$("screen-main").hidden) loadEvents();
       });
     };
@@ -1885,7 +1952,8 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
   function shiftColor(index) { return SHIFT_COLORS[index % SHIFT_COLORS.length]; }
   function shiftMark(name) { return String(name || "?").trim().slice(0, 2).toUpperCase(); }
 
-  function openShifts() {
+  function openShifts(photo) {
+    if (photo === true) state.photoOpenSection = true;
     state.board = state.board || {
       month: new Date(today().getFullYear(), today().getMonth(), 1),
       tool: "", plan: {}, saved: {}, types: []
@@ -2017,6 +2085,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     if (b.types.length) body.appendChild(rotationSection());
     // The shift types, closed until needed.
     body.appendChild(typesSection());
+    body.appendChild(photoSection());
     openSheet(t("myShifts").replace(/^\S+\s/, ""), body, [
       el("button", { type: "button", class: "btn", text: t("close"), onclick: function () {
         state.board.plan = {};
@@ -2118,8 +2187,11 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
         start.addEventListener("input", function () { type.start = start.value; });
         var end = el("input", { type: "time", value: type.end, "aria-label": t("shiftEnd") });
         end.addEventListener("input", function () { type.end = end.value; });
+        var code = el("input", { type: "text", maxlength: "20", value: type.code || "", "aria-label": t("shiftCode"),
+          placeholder: t("shiftCode"), class: "shift-code" });
+        code.addEventListener("input", function () { type.code = code.value; });
         list.appendChild(el("div", { class: "shift-type", "data-type": index }, [
-          name, el("div", { class: "row" }, [start, end]),
+          name, el("div", { class: "row" }, [start, end]), code,
           el("button", { type: "button", class: "btn", text: t("removeType"), onclick: function () {
             types.splice(index, 1); drawTypes();
           } })
@@ -2134,7 +2206,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     box.appendChild(el("button", { type: "button", class: "btn btn-primary", id: "save-types", text: t("saveTypes"),
       onclick: function () {
         var payload = types.filter(function (x) { return x.name.trim(); }).map(function (x) {
-          var item = { name: x.name.trim(), start: x.start, end: x.end };
+          var item = { name: x.name.trim(), start: x.start, end: x.end, code: String(x.code || "").trim() };
           if (x.id) item.id = x.id;
           return item;
         });
@@ -2146,6 +2218,233 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
         }).catch(function () { sheetError(t("errSave")); });
       } }));
     return box;
+  }
+
+
+  // ----- shifts from a photo ("Foto turni") ------------------------------------------------
+  // A photo of the work table (taken here, or shared from WhatsApp) goes to Family Hub, which reads
+  // it with the AI the family chose and writes THIS phone's own shifts. Nothing of the photo stays
+  // on the phone once it is sent; offline it waits in the outbox. Family Hub decides who may.
+
+  var PHOTO_SIDE = 2000;
+
+  function photoReason(code) {
+    var key = { no_name: "photoNoName", no_ai: "photoNoAi", too_large: "photoTooLarge",
+      not_image: "photoNotImage", forbidden: "photoForbidden" }[code];
+    return t(key || "photoError");
+  }
+
+  function monthName(key) {
+    var parts = String(key).split("-");
+    return new Intl.DateTimeFormat(state.lang, { month: "long" }).format(new Date(+parts[0], +parts[1] - 1, 1));
+  }
+
+  function photoLine(row) {
+    var months = (row.months || []).map(monthName).join(" / ") || "?";
+    if (row.status === "pending") return t("photoPendingLine", { months: months, days: String(row.planned || 0) });
+    if (row.status === "needs_month") return t("photoNeedsMonth");
+    if (row.status === "undone") return t("photoUndone");
+    return row.doubts
+      ? t("photoDoneDoubts", { months: months, days: String(row.days), doubts: String(row.doubts) })
+      : t("photoDone", { months: months, days: String(row.days) });
+  }
+
+  // A big photo is made smaller before it is sent: the camera of a phone gives 5-12 MB. Whatever
+  // cannot be redrawn here is sent as it is (the server takes up to 10 MB).
+  function prepareFile(file) {
+    if (!window.createImageBitmap || !/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 1500000) {
+      return Promise.resolve(file);
+    }
+    return window.createImageBitmap(file).then(function (bitmap) {
+      var scale = Math.min(1, PHOTO_SIDE / Math.max(bitmap.width, bitmap.height));
+      var canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      if (bitmap.close) bitmap.close();
+      return new Promise(function (resolve) {
+        canvas.toBlob(function (blob) { resolve(blob || file); }, "image/jpeg", 0.85);
+      });
+    }).catch(function () { return file; });
+  }
+
+  function sendPhotoFile(file) {
+    if (!file) return;
+    toast(t("photoSending"));
+    prepareFile(file).then(function (blob) {
+      return window.FHOffline.sendPhoto(blob, blob.type || file.type);
+    }).then(function (result) {
+      if (result.sent) {
+        toast(t("photoReceived"));
+        watchPhoto();
+      } else if (result.queued) {
+        toast(t("photoQueued"));
+        refreshPhotoCard();
+      } else {
+        toast(photoReason(result.error));
+        if (result.error === "no_name") openShifts(true);
+      }
+    });
+  }
+
+  // After a photo: the answer (the shifts added, or a question) is asked for until it is there.
+  function watchPhoto() {
+    api("GET", "shifts/photo/state").then(function (data) {
+      state.photoKnown = {};
+      (data.history || []).forEach(function (r) { state.photoKnown[r.id] = r.status + "|" + r.days; });
+      (data.questions || []).forEach(function (q) { state.photoKnown["q" + q.id] = 1; });
+      state.photoTries = 0;
+      window.clearTimeout(state.photoTimer);
+      state.photoTimer = window.setTimeout(pollPhoto, 3000);
+    }).catch(function () { /* the card shows the result the next time */ });
+  }
+
+  function pollPhoto() {
+    if (!state.token || ++state.photoTries > 30) return;
+    api("GET", "shifts/photo/state").then(function (data) {
+      var fresh = (data.history || []).some(function (r) { return state.photoKnown[r.id] !== r.status + "|" + r.days; })
+        || (data.questions || []).some(function (q) { return !state.photoKnown["q" + q.id]; });
+      showPhotoCard(data);
+      if (fresh) {
+        var latest = (data.history || [])[0];
+        if (latest) toast(photoLine(latest));
+        if (!$("sheet").hidden && $("photo-body")) renderPhotoBody(data);
+        loadEvents();
+        return;
+      }
+      state.photoTimer = window.setTimeout(pollPhoto, 4000);
+    }).catch(function () { state.photoTimer = window.setTimeout(pollPhoto, 8000); });
+  }
+
+  // On the main page: what the last photo did, with "Annulla" for a week, and the questions.
+  function refreshPhotoCard() {
+    if (!state.me || !state.me.has_shifts) { $("photo-card").hidden = true; return; }
+    window.FHOffline.photos().then(function (waiting) {
+      state.photoWaiting = waiting.length;
+      return api("GET", "shifts/photo/state").then(showPhotoCard, function () { showPhotoCard(null); });
+    });
+  }
+
+  function showPhotoCard(data) {
+    var card = $("photo-card");
+    card.textContent = "";
+    var rows = data ? (data.history || []) : [];
+    var latest = rows.filter(function (r) { return r.can_undo || r.can_confirm || r.status === "needs_month"; })[0];
+    var open = data ? (data.questions || []).length : 0;
+    if (state.photoWaiting) {
+      card.appendChild(el("p", { class: "photo-line", id: "photo-waiting", text: t("photoWaiting", { n: String(state.photoWaiting) }) }));
+    }
+    if (latest) {
+      card.appendChild(el("p", { class: "photo-line", id: "photo-line", text: photoLine(latest) }));
+      var actions = el("div", { class: "photo-actions" });
+      if (latest.can_undo) actions.appendChild(el("button", { type: "button", class: "btn", id: "photo-undo", text: t("photoUndo"),
+        onclick: function () { photoAct("undo", { id: latest.id }); } }));
+      if (latest.can_confirm) actions.appendChild(el("button", { type: "button", class: "btn btn-primary", id: "photo-confirm",
+        text: t("photoInsert"), onclick: function () { photoAct("confirm", { id: latest.id }); } }));
+      if (actions.firstChild) card.appendChild(actions);
+    }
+    if (open) {
+      card.appendChild(el("button", { type: "button", class: "btn", id: "photo-open", text: t("photoToCheck", { n: String(open) }) + " › " + t("photoOpen"),
+        onclick: function () { openShifts(true); } }));
+    }
+    card.hidden = !card.firstChild;
+  }
+
+  function photoAct(action, body) {
+    api("POST", "shifts/photo/" + action, body).then(function () {
+      if (action === "undo") toast(t("photoUndone"));
+      loadEvents();
+      refreshPhotoCard();
+      if (!$("sheet").hidden && $("photo-body")) loadPhoto();
+    }).catch(function () { toast(t("photoError")); });
+  }
+
+  // In the shifts sheet: how the person appears in the table, the questions, the last photos.
+  function photoSection() {
+    var box = el("details", { class: "board-section board-photo", id: "board-photo" });
+    box.appendChild(el("summary", { text: t("photoTitle") }));
+    box.appendChild(el("div", { id: "photo-body" }));
+    box.addEventListener("toggle", function () { if (box.open) loadPhoto(); });
+    if (state.photoOpenSection) { box.open = true; state.photoOpenSection = false; window.setTimeout(loadPhoto, 0); }
+    return box;
+  }
+
+  function loadPhoto() {
+    api("GET", "shifts/photo/state").then(renderPhotoBody).catch(function () { sheetError(t("photoError")); });
+  }
+
+  function renderPhotoBody(data) {
+    var body = $("photo-body");
+    if (!body) return;
+    body.textContent = "";
+    var settings = data.settings || {};
+    body.appendChild(el("p", { class: "photo-hint", text: t("photoHint") }));
+    var name = el("input", { type: "text", id: "photo-name", maxlength: "60", value: settings.name || "", autocomplete: "off" });
+    var aliases = el("input", { type: "text", id: "photo-aliases", value: (settings.aliases || []).join(", "), autocomplete: "off" });
+    var auto = el("input", { type: "checkbox", id: "photo-auto" });
+    auto.checked = settings.auto !== false;
+    body.appendChild(el("label", { class: "field", for: "photo-name" }, [t("photoName")]));
+    body.appendChild(name);
+    body.appendChild(el("label", { class: "field", for: "photo-aliases" }, [t("photoAliases")]));
+    body.appendChild(aliases);
+    body.appendChild(el("label", { class: "check-line" }, [auto, " " + t("photoAuto")]));
+    body.appendChild(el("button", { type: "button", class: "btn btn-primary", id: "photo-save", text: t("photoSave"), onclick: function () {
+      var list = aliases.value.split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+      api("PUT", "shifts/photo/settings", { name: name.value.trim(), aliases: list, auto: auto.checked })
+        .then(function () { toast(t("photoSaved")); }).catch(function () { sheetError(t("photoError")); });
+    } }));
+    var pick = el("button", { type: "button", class: "btn", id: "photo-pick", text: t("photoButton"), onclick: function () { $("photo-file").click(); } });
+    body.appendChild(pick);
+    // The questions: "il 14/01 c'è «SP»: che turno è?"
+    (data.questions || []).forEach(function (q) { body.appendChild(questionRow(q, data.types || [])); });
+    // The last photos.
+    var history = data.history || [];
+    body.appendChild(el("h3", { text: t("photoHistory") }));
+    if (!history.length) body.appendChild(el("p", { class: "photo-hint", text: t("photoNone") }));
+    history.slice(0, 8).forEach(function (row) {
+      var when = new Intl.DateTimeFormat(state.lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(row.at));
+      var line = el("div", { class: "photo-row", "data-photo": row.id }, [
+        el("span", { text: when + " · " + photoLine(row) + (row.who ? " · " + t("photoSource", { who: row.who }) : "") })
+      ]);
+      if (row.can_undo) line.appendChild(el("button", { type: "button", class: "btn", text: t("photoUndo"), onclick: function () { photoAct("undo", { id: row.id }); } }));
+      if (row.can_confirm) line.appendChild(el("button", { type: "button", class: "btn", text: t("photoInsert"), onclick: function () { photoAct("confirm", { id: row.id }); } }));
+      body.appendChild(line);
+    });
+  }
+
+  function questionRow(q, types) {
+    var shownDate = q.dates && q.dates[0] ? fromKey(q.dates[0]).toLocaleDateString(state.lang, { day: "numeric", month: "numeric" }) : "";
+    var text = q.kind === "month" ? t("photoNeedsMonth")
+      : t(q.kind === "code" ? "photoAskCode" : "photoAskRead", { date: shownDate, code: q.code });
+    var select = el("select", { "aria-label": text });
+    if (q.kind === "month") {
+      (q.candidates || []).forEach(function (c) { select.appendChild(el("option", { value: c, text: monthName(c) + " " + c.slice(0, 4) })); });
+    } else {
+      types.forEach(function (x) { select.appendChild(el("option", { value: x.id, text: x.name })); });
+      select.appendChild(el("option", { value: "rest", text: t("photoRest") }));
+      select.appendChild(el("option", { value: "ignore", text: t("photoIgnore") }));
+    }
+    return el("div", { class: "photo-question", "data-question": q.id }, [
+      el("p", { text: text }), select,
+      el("button", { type: "button", class: "btn btn-primary", text: t("photoAnswer"), onclick: function () {
+        photoAct("answer", { id: q.id, choice: select.value });
+      } })
+    ]);
+  }
+
+  // The photo of "Condividi" (the worker sent it, or kept it): the page says what happened.
+  function sharedPhotoResult() {
+    if (!/[?&]shared=1/.test(window.location.search)) return;
+    try { window.history.replaceState(null, "", BASE); } catch (e) { /* the address stays */ }
+    window.FHOffline.takeShareResult().then(function (saved) {
+      var result = (saved && saved.result) || {};
+      if (result.sent) { toast(t("photoReceived")); watchPhoto(); }
+      else if (result.queued) toast(t("photoQueued"));
+      else if (result.error) {
+        toast(photoReason(result.error));
+        if (result.error === "no_name") state.photoOpenSection = true;
+      }
+    });
   }
 
   // ----- notifications --------------------------------------------------------
@@ -2304,7 +2603,13 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
   $("add-button").addEventListener("click", function () { openForm(null); });
   $("install-button").addEventListener("click", install);
   $("install-again").addEventListener("click", function () { installScreen(openMain); });
-  $("shifts-button").addEventListener("click", openShifts);
+  $("shifts-button").addEventListener("click", function () { openShifts(); });
+  $("photo-button").addEventListener("click", function () { $("photo-file").click(); });
+  $("photo-file").addEventListener("change", function () {
+    var file = $("photo-file").files && $("photo-file").files[0];
+    $("photo-file").value = "";
+    sendPhotoFile(file);
+  });
   $("sheet").addEventListener("click", function (event) { if (event.target === $("sheet")) closeSheet(); });
   document.addEventListener("keydown", function (event) { if (event.key === "Escape" && !$("sheet").hidden) closeSheet(); });
   document.addEventListener("visibilitychange", function () {

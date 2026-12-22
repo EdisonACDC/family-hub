@@ -564,15 +564,58 @@
       var calendar = { id: "own", name: me.shifts_calendar || f("cardShift") };
       var models = {};
       models[own] = (data.types || []).map(function (s) {
-        return { id: s.id, name: s.name, start: s.start, end: s.end, category: calendar.id };
+        return { id: s.id, name: s.name, start: s.start, end: s.end, code: s.code || "", category: calendar.id };
       });
       return { shifts: models, categories: [calendar], persons: [{ id: own, name: name }],
         time_format: me.time_format };
     });
   }
 
+  // ----- shifts from a photo: only this phone's own person, never the AI or the secret address ---
+
+  function dataToBlob(text) {
+    var raw = window.atob(String(text || ""));
+    var bytes = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    var type = bytes[0] === 0x89 ? "image/png" : bytes[0] === 0x52 ? "image/webp" : "image/jpeg";
+    return new Blob([bytes], { type: type });
+  }
+
+  function photoState() {
+    return api("GET", "shifts/photo/state").then(function (d) {
+      var persons = {};
+      persons[me.own_person] = Object.assign({}, d.settings || {}, { ready: d.ready || "" });
+      return { entity: "", entities: [], persons: persons, history: d.history || [],
+        questions: d.questions || [], types: d.types || [], own: me.own_person };
+    });
+  }
+
+  function photoOp(payload) {
+    switch (payload.op) {
+      case "shift_photo_state": return photoState();
+      case "shift_photo_save":
+        if ("entity" in payload) return refuse();
+        return api("PUT", "shifts/photo/settings", { name: payload.name || "", aliases: payload.aliases || [],
+          auto: payload.auto !== false }).then(function () { return {}; });
+      case "shift_photo_import":
+        return window.FHOffline.sendPhoto(dataToBlob(payload.image)).then(function (r) {
+          if (r.error) { var err = new Error(r.error); err.code = r.error; throw err; }
+          return { status: r.queued ? "queued" : "received" };
+        });
+      case "shift_photo_undo":
+        return api("POST", "shifts/photo/undo", { id: payload.item }).then(function () { forget(); return {}; });
+      case "shift_photo_confirm":
+        return api("POST", "shifts/photo/confirm", { id: payload.item }).then(function () { forget(); return {}; });
+      case "shift_photo_answer":
+        return api("POST", "shifts/photo/answer", { id: payload.item, choice: payload.choice })
+          .then(function () { forget(); return {}; });
+      default: return refuse();   // the secret address is for adults only
+    }
+  }
+
   function answer(payload) {
     var op = payload.op;
+    if (/^shift_photo_/.test(op)) return caps().shifts ? photoOp(payload) : refuse();
     switch (op) {
       case "status": return Promise.resolve({});
       case "calendars": return Promise.resolve(calendars());
@@ -596,7 +639,7 @@
       case "shifts": return shifts();
       case "shifts_save":
         return api("PUT", "shifts/types", { types: (payload.shifts || []).map(function (s) {
-          return { id: s.id || "", name: s.name, start: s.start, end: s.end };
+          return { id: s.id || "", name: s.name, start: s.start, end: s.end, code: s.code || "" };
         }) }).then(function () { forget(); return {}; });
       case "shifts_apply":
         return api("POST", "shifts/apply", { days: payload.days, shift_id: payload.shift_id || "" })

@@ -53,7 +53,7 @@
   from the event title (Restmüll, Bio, Papier, Gelber Sack, Glas), colours can be changed. Pickups can
   also be made by hand: weekly, every 2 or 4 weeks, or monthly, with extra and skipped dates.
 - **Weather** from the entity you choose: at the top, under each day, and in the summaries.
-- **Shifts** per person, entered across several days.
+- **Shifts** per person, entered across several days, or **read from a photo of the shift table** by your own AI.
 - **Shopping lists** from Home Assistant's to-do lists.
 - **Roles**: adults see everything, children see their own events and reminders, guests can only read.
 - **External calendars** (ICS): school holidays, public holidays, bins from your municipality. Read-only.
@@ -121,6 +121,31 @@ Appointments that need approval show in Family Hub as **“1 appointment to appr
 **Works without internet.** The web app (Simple and Full) opens even with no connection: the phone shows its last copy of the appointments (30 days back, 90 ahead) with the note “Not up to date – no connection” and the time of the last update. **+ Add** still works: the appointment is kept on the phone, marked “Waiting to send”, and is sent by itself, once only, as soon as the phone is online again (the adults are notified when Family Hub really receives it). If the family no longer allows it, it stays on the phone as “Not sent”, to correct, retry or delete. Changing or deleting appointments already in Family Hub needs a connection. The copy only holds what Family Hub gave that phone, is replaced at every update, and is wiped (with the queue) when access ends.
 
 **Privacy.** A guest sees only the persons chosen in their invite; other people's appointments never reach them, not in the app, not in notifications, not in the copy on the phone. An appointment marked **Private** never goes to guests, even when it involves a person they see.
+
+## Shifts from a photo
+
+*Beta (0.13.0b1).* A person writes **once** how she appears in the shift table; from then on every photo of the table that reaches Family Hub is read by **your own AI** and her shifts go into the calendar by themselves, with no confirmation screen. It works for any table: monthly or weekly, persons in rows or in columns, in any language.
+
+1. **Add an AI to Home Assistant** (once): the *Google Gemini*, *OpenAI* or *Ollama* integration (Settings → Devices & services). Family Hub uses its **AI Task** entity; only entities that can read pictures are offered.
+2. In **☰ → Shifts → Shift photo** (or, on the phone of a guest with shifts, **My shifts → Shift photo**) choose the AI, write **the name as it appears in the table** (and other spellings), and give each shift type its **code in the table** (F, S, N, “Früh”, “6-14”…). **Add them automatically** is on by default.
+3. **Send a photo**, whichever way is easiest:
+   - **Android “Share”**: with the web app installed, share the picture from WhatsApp, the gallery or the camera to **Family Hub**. Without internet it waits on the phone and is sent when it is back.
+   - the **📷 Shift photo** button (web app, Simple and Full, and the panel): camera or gallery, also on iPhone.
+   - the **secret address** of the person (`/api/family_hub/shifts_photo/<secret>`, shown once, renewable or removable): any app that can POST a picture can use it. Limit 10 MB, images only.
+   - the action **`family_hub.import_shifts_from_image`** (person, file or media source, optional month and year), which answers with the days inserted and the doubts.
+4. Family Hub puts **only the certain shifts, only on the days in the photo**, replacing what was there for those days, and notifies the person and the adults: “Shifts for January added: 22 days (2 to check)” with **Undo** (valid for 7 days, it restores exactly the previous shifts). A day that is unclear, or a code it does not know, is **not inserted**: a notification asks (“On 14/01 it says SP: which shift is that?”) and the answer teaches the code. The same photo twice does nothing. A photo that is not a shift table, or without that person, is silently ignored. The panel keeps the history of the imports.
+
+**Privacy.** The photo shows colleagues' names: it goes **only to the AI you chose**, is never saved on disk or in storage (not even on an error), and only the person's own row is kept. Names and photo contents never appear in the logs. A guest's phone can send photos only for its own person and only with the shifts function on.
+
+### Send WhatsApp photos automatically (Android, with Automate)
+
+WhatsApp has no official interface, so Family Hub never connects to it. On Android the free **Automate** app (LlamaLab) can send each new picture to the secret address:
+
+1. In Family Hub create the person's **secret address** (Shifts → Shift photo → Create address) and copy it.
+2. Install **Automate** from Google Play and create a flow with: **File monitor** (or *Content observe*) on the WhatsApp images folder (`Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images`), event *created*, then **HTTP request** with method `POST`, your address, and the new file as the request body (content type `image/jpeg`). Block names can change between versions of Automate; the idea is “new file in the folder → send it to the address”. Allow Automate to read the folder when it asks.
+3. Start the flow and keep it allowed to run in the background.
+
+⚠️ **Every** picture received on WhatsApp in that folder (family photos, memes, documents…) is then sent to your AI, not only the shift table. Family Hub ignores what is not a table, but the AI still sees it. If you don't want that, share only the shift table with **Share → Family Hub** instead.
 
 ## FAQ
 

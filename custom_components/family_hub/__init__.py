@@ -24,6 +24,10 @@ from .guests import GuestManager, guest_hub
 from .models import FamilyHubConfigEntry, FamilyHubData
 from .reminders import ReminderManager
 from .services import async_register_services
+from .shift_photo import ACTION_PREFIX as SHIFT_PHOTO_PREFIX
+from .shift_photo import ShiftPhotoManager
+from .shift_photo_api import async_register_shift_photo
+from .shift_photo_http import ensure_url_view
 from .storage import EventStore
 
 PLATFORMS: list[Platform] = [Platform.CALENDAR]
@@ -36,6 +40,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_register_services(hass)
     async_register_commands(hass)
     async_register_guest_commands(hass)
+    async_register_shift_photo(hass)
     return True
 
 
@@ -58,9 +63,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: FamilyHubConfigEntry) ->
     reminders = ReminderManager(hass, entry, store)
     external = ExternalManager(hass, entry)
     guests = GuestManager(hass, entry, store)
+    shift_photo = ShiftPhotoManager(hass, entry)
     entry.runtime_data = FamilyHubData(
-        store=store, reminders=reminders, external=external, guests=guests
+        store=store,
+        reminders=reminders,
+        external=external,
+        guests=guests,
+        shift_photo=shift_photo,
     )
+    await shift_photo.async_load()
+    ensure_url_view(hass, shift_photo)
+    entry.async_on_unload(shift_photo.async_stop)
     # Invites for the grandparents: nothing runs for them until an invite exists.
     await guests.async_load()
     hub = guest_hub(hass)
@@ -84,6 +97,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: FamilyHubConfigEntry) ->
     @callback
     def _on_notification_action(event: Event) -> None:
         action = event.data.get("action")
+        if isinstance(action, str) and action.startswith(SHIFT_PHOTO_PREFIX):
+            hass.async_create_task(shift_photo.async_handle_action(action))
+            return
         if isinstance(action, str) and action.startswith(GUEST_ACTION_PREFIX):
             hass.async_create_task(guests.async_handle_action(action))
             return

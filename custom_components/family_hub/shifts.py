@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from .models import FamilyHubConfigEntry
 
 TIME_PATTERN = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+CODE_MAX = 20
 
 
 class ShiftError(ValueError):
@@ -30,6 +31,7 @@ def clean_shifts(raw: Any, categories: set[str]) -> list[dict[str, str]]:
         raise ShiftError("shifts: must be a list of objects")
     cleaned: list[dict[str, str]] = []
     names: set[str] = set()
+    codes: set[str] = set()
     for index, item in enumerate(raw):
         field = f"shifts[{index}]"
         name = str(item.get("name", "")).strip()
@@ -48,10 +50,20 @@ def clean_shifts(raw: Any, categories: set[str]) -> list[dict[str, str]]:
         category = str(item.get("category", ""))
         if category not in categories:
             raise ShiftError(f"{field}.category: unknown category")
+        # The code the shift has in the person's printed table ("F", "Früh", "6-14"). Optional,
+        # and different for every shift type of the person.
+        code = re.sub(r"\s+", " ", str(item.get("code") or "").strip())
+        if len(code) > CODE_MAX:
+            raise ShiftError(f"{field}.code: at most {CODE_MAX} characters")
+        if code:
+            if code.casefold().rstrip(".") in codes:
+                raise ShiftError(f"{field}.code: '{code}' is already used")
+            codes.add(code.casefold().rstrip("."))
         shift_id = str(item.get("id") or uuid.uuid4().hex[:8])
-        cleaned.append(
-            {"id": shift_id, "name": name, "start": start, "end": end, "category": category}
-        )
+        model = {"id": shift_id, "name": name, "start": start, "end": end, "category": category}
+        if code:
+            model["code"] = code
+        cleaned.append(model)
     if len({s["id"] for s in cleaned}) != len(cleaned):
         raise ShiftError("shifts: duplicate id")
     return cleaned

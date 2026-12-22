@@ -713,7 +713,7 @@ async def test_my_shifts_in_the_web_app(
             # board is there at once (no need to close and open again).
             await page.wait_for_selector("#board-types[open]")
             names = await page.eval_on_selector_all(
-                ".shift-type input[type=text]", "els => els.map(e => e.value)"
+                ".shift-type input[type=text]:not(.shift-code)", "els => els.map(e => e.value)"
             )
             assert names == ["Mattina", "Pomeriggio", "Notte"]
             await page.click("#save-types")

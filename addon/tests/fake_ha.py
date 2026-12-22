@@ -209,7 +209,7 @@ WASTE_KINDS = {
 
 class FakeHA:
     # The integration version the fake answers with; a test changes it to make a mismatch.
-    integration_version = "0.12.0"
+    integration_version = "0.13.0b1"
     ha_language = "it"
     # Set to False to act as if the integration is not installed (the command is unknown).
     integration_installed = True
@@ -220,6 +220,7 @@ class FakeHA:
 
     def __init__(self, calendars: bool = True) -> None:
         self.calls: list[dict[str, Any]] = []
+        self.photo_calls: list[dict[str, Any]] = []
         self.notify_saves: list[dict[str, Any]] = []
         self.notify_tests: list[dict[str, Any]] = []
         # External calendars (ICS): id -> the calendar as the integration keeps it.
@@ -584,6 +585,20 @@ class FakeHA:
                 await self._reply(ws, msg_id, False, None, "not ready", "not_ready")
             else:
                 await self._reply(ws, msg_id, True, copy.deepcopy(self.config))
+        elif kind == "family_hub/shift_photo":
+            self.photo_calls.append({k: v for k, v in msg.items() if k not in ("id", "type")})
+            await self._reply(
+                ws,
+                msg_id,
+                True,
+                {
+                    "entity": "ai_task.x",
+                    "entities": [{"entity_id": "ai_task.x", "name": "X"}],
+                    "persons": {},
+                    "history": [],
+                    "questions": [],
+                },
+            )
         elif kind == "family_hub/config/save":
             await self._save_config(ws, msg)
         elif kind == "family_hub/notify/save":

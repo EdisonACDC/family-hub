@@ -187,9 +187,12 @@
         <div class="tabs" role="tablist">
           <button type="button" class="btn" role="tab" id="tab-models" aria-selected="true">Modelli</button>
           <button type="button" class="btn" role="tab" id="tab-calendar" aria-selected="false">Calendario</button>
+          <button type="button" class="btn" role="tab" id="tab-photo" aria-selected="false">Foto turni</button>
         </div>
         <div id="shifts-models"></div>
         <div id="shifts-calendar" hidden></div>
+        <div id="shifts-photo" hidden></div>
+        <input type="file" id="photo-file" accept="image/*" hidden>
         <p class="error" id="shifts-error" role="alert" hidden></p>
       </div>
       <div class="dialog-foot actions">

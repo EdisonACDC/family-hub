@@ -437,7 +437,7 @@ button, input, select {
 .shift-list { display: flex; flex-direction: column; gap: 6px; }
 .shift-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) auto;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) auto;
   gap: 6px;
   align-items: center;
 }
@@ -1516,7 +1516,7 @@ body:has(.overlay:not([hidden])) #add-btn { visibility: hidden; }
 /* Shifts: on narrow screens the row is in three lines (name / times / category and remove). */
 @media (max-width: 599px) {
   .shift-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .shift-row > :nth-child(4) { grid-column: 1 / -1; }
+  .shift-row > :nth-child(5) { grid-column: 1 / -1; }
   .shift-row > :last-child { justify-self: end; }
 }
 #shifts-calendar .month-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); width: 100%; }
@@ -1820,3 +1820,13 @@ html, body { overflow-x: hidden; max-width: 100%; }
   .chosen-row:not(.all-day) .chosen-remove { grid-column: 3; justify-self: end; }
 }
 .chosen-bad { flex-basis: 100%; margin: 2px 0 0; }
+
+/* Shifts from a photo */
+#shifts-photo { display: flex; flex-direction: column; gap: 10px; }
+#shifts-photo input[type="text"], #shifts-photo select { width: 100%; box-sizing: border-box; }
+#shifts-photo .photo-hint { color: var(--muted); margin: 0; overflow-wrap: anywhere; }
+#shifts-photo .photo-warn { margin: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid #F59E0B; overflow-wrap: anywhere; }
+#shifts-photo .photo-row, #shifts-photo .photo-question { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border: 1px solid var(--border, #cbd5e1); border-radius: 12px; padding: 8px 10px; }
+#shifts-photo .photo-row > span, #shifts-photo .photo-question > p { flex: 1 1 14rem; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+#shifts-photo .photo-secret { font-family: monospace; font-size: 13px; overflow-wrap: anywhere; word-break: break-all; padding: 8px; border-radius: 8px; background: rgba(127,127,127,.15); }
+#shifts-photo .check-line { display: flex; gap: 8px; align-items: center; }

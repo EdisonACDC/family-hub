@@ -24,6 +24,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.http import HomeAssistantView
 
 from .guests import MAX_RANGE_DAYS, GuestError, GuestHub, GuestManager, guest_hub
+from .shift_photo import ShiftPhotoError
+from .shift_photo_http import read_image
 
 LOGGER = logging.getLogger(__name__)
 
@@ -434,6 +436,107 @@ class GuestShiftActionView(_GuestView):
         return _json({"written": written})
 
 
+class GuestShiftPhotoView(_GuestView):
+    """The guest's shifts from a photo, for its own person only (403 for any other phone):
+    GET state; PUT settings; POST send (the picture itself), undo, confirm, answer."""
+
+    url = BASE + "/api/shifts/photo/{action}"
+    name = "api:family_hub:guest:shifts:photo"
+
+    @staticmethod
+    def _refuse(err: ShiftPhotoError) -> web.Response:
+        return _json({"error": err.code}, err.status)
+
+    async def get(self, request: web.Request, action: str) -> web.Response:
+        hub = self._hub(request)
+        if hub is None or action != "state":
+            return _not_found()
+        try:
+            manager, device = self._device(hub, request)
+            photos, person_id = manager.shift_photo(device)
+            state = photos.state(person_id)
+        except GuestError as err:
+            return _fail(err)
+        # What a phone may know: its own person, no AI entity and nobody else.
+        return _json(
+            {
+                "settings": state["persons"].get(person_id, {}),
+                "history": state["history"],
+                "questions": state["questions"],
+                "ready": photos.ready(person_id) or "",
+                "types": [
+                    {"id": t["id"], "name": t["name"]} for t in manager.shift_types(person_id)
+                ],
+            }
+        )
+
+    async def put(self, request: web.Request, action: str) -> web.Response:
+        hub = self._hub(request)
+        if hub is None or action != "settings":
+            return _not_found()
+        try:
+            manager, device = self._device(hub, request, write=True)
+            photos, person_id = manager.shift_photo(device)
+            body = await _body(request)
+            if not isinstance(body, dict):
+                raise GuestError("invalid", 422)
+            await photos.async_save_person(
+                person_id,
+                name=body.get("name"),
+                aliases=body.get("aliases"),
+                auto=body.get("auto"),
+            )
+        except GuestError as err:
+            return _fail(err)
+        except ShiftPhotoError as err:
+            return self._refuse(err)
+        return _json({"saved": True})
+
+    async def post(self, request: web.Request, action: str) -> web.Response:
+        hub = self._hub(request)
+        if hub is None or action not in ("send", "undo", "confirm", "answer"):
+            return _not_found()
+        try:
+            manager, device = self._device(hub, request, write=True)
+            photos, person_id = manager.shift_photo(device)
+            if action == "send":
+                photos.submit(
+                    person_id, await read_image(request), source="guest", who=str(device["name"])
+                )
+                return _json({"status": "received"}, 202)
+            body = await _body(request)
+            if not isinstance(body, dict):
+                raise GuestError("invalid", 422)
+            if action == "undo":
+                await photos.async_undo(str(body.get("id") or ""), person_id)
+                return _json({"undone": True})
+            if action == "confirm":
+                return _json(await photos.async_confirm(str(body.get("id") or ""), person_id))
+            return _json(
+                await photos.async_answer(
+                    str(body.get("id") or ""), str(body.get("choice") or ""), person_id
+                )
+            )
+        except GuestError as err:
+            return _fail(err)
+        except ShiftPhotoError as err:
+            return self._refuse(err)
+
+
+class GuestShareView(_GuestView):
+    """The target of "Condividi" (a photo shared to the web app). The web app's own service
+    worker takes the picture before it gets here; this answer is for the first time, when no
+    service worker is running yet: nothing is read, and the phone is sent to the app."""
+
+    url = f"{BASE}/share"
+    name = "api:family_hub:guest:share"
+
+    async def post(self, request: web.Request) -> web.Response:
+        if self._hub(request) is None:
+            return _not_found()
+        return web.Response(status=303, headers={**_headers(), "Location": f"{BASE}/"})
+
+
 class GuestListView(_GuestView):
     """One of the to-do lists an adult gave this phone: GET the items; POST {"add": text} or
     {"item": id, "done": bool} when it may change them. Anything else is 403."""
@@ -522,6 +625,8 @@ def register_views(hass: HomeAssistant) -> None:
         GuestPushView(),
         GuestShiftsView(),
         GuestShiftActionView(),
+        GuestShiftPhotoView(),
+        GuestShareView(),
         GuestListView(),
         GuestWasteView(),
         GuestWeatherView(),

@@ -23,6 +23,8 @@
   var BACKOFF_FIRST_MS = 5000;
   var BACKOFF_MAX_MS = 5 * 60000;
   var SEND_TIMEOUT_MS = 20000;
+  var PHOTO_TIMEOUT_MS = 60000;
+  var MAX_PHOTO_BYTES = 10 * 1024 * 1024;
   var MAX_READS = 40;
   var ID = /^[0-9a-f]{32}$/;
   var SYNC_TAG = "fh-outbox";
@@ -217,7 +219,7 @@
 
   // Everything this module keeps: the copy, the last answers and the outbox.
   function clearAll() {
-    return Promise.all(["copy", "reads", "outbox", "outbox_lock"].map(function (key) {
+    return Promise.all(["copy", "reads", "outbox", "outbox_lock", "share_result"].map(function (key) {
       return mutate(key, function () { return { write: null }; });
     }));
   }
@@ -294,6 +296,7 @@
   function items(entries) {
     var list = [];
     entries.forEach(function (entry) {
+      if (entry.kind === "photo") return;   // a photo of the shifts is not an appointment
       var p = entry.payload || {};
       var dates = Array.isArray(p.dates) && p.dates.length ? p.dates : [p];
       dates.forEach(function (d, index) {
@@ -344,7 +347,32 @@
     });
   }
 
+  // A photo of the work table goes as the picture itself (never in a URL), with the phone's token.
+  function postPhoto(token, entry) {
+    var controller = root.AbortController ? new root.AbortController() : null;
+    var timer = controller ? root.setTimeout(function () { controller.abort(); }, PHOTO_TIMEOUT_MS) : null;
+    return root.fetch(API + "shifts/photo/send", {
+      method: "POST",
+      headers: { "Accept": "application/json", "Content-Type": entry.mime || "image/jpeg",
+        "Authorization": "Bearer " + token },
+      body: entry.blob,
+      cache: "no-store",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      signal: controller ? controller.signal : undefined
+    }).then(function (response) {
+      if (timer) root.clearTimeout(timer);
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        return { status: response.status, data: data || {} };
+      });
+    }, function () {
+      if (timer) root.clearTimeout(timer);
+      return { status: 0, data: {} };
+    });
+  }
+
   function post(token, entry) {
+    if (entry.kind === "photo") return postPhoto(token, entry);
     var controller = root.AbortController ? new root.AbortController() : null;
     var timer = controller ? root.setTimeout(function () { controller.abort(); }, SEND_TIMEOUT_MS) : null;
     var body = {};
@@ -394,7 +422,7 @@
     return withLock(function () {
       return Promise.all([get("token"), outbox()]).then(function (got) {
         var token = got[0];
-        var result = { sent: 0, failed: 0, remaining: 0, auth: false, retry: false, busy: false };
+        var result = { sent: 0, photos: 0, failed: 0, remaining: 0, auth: false, retry: false, busy: false };
         var due = got[1].filter(function (e) {
           return e.state === "queued" && (force || (e.next_at || 0) <= Date.now());
         });
@@ -409,8 +437,8 @@
           var entry = due[index++];
           return post(token, entry).then(function (answer) {
             var status = answer.status;
-            if (status === 200 || status === 201) {
-              result.sent += 1;
+            if (status === 200 || status === 201 || (entry.kind === "photo" && status === 202)) {
+              if (entry.kind === "photo") result.photos += 1; else result.sent += 1;
               return remove(entry.client_id);
             }
             if (status === 401 || status === 404) { result.auth = true; return null; }
@@ -431,14 +459,55 @@
         return next().then(outbox).then(function (rest) {
           result.remaining = rest.filter(function (e) { return e.state === "queued"; }).length;
           result.failed = rest.filter(function (e) { return e.state === "failed"; }).length;
-          if (result.sent) announce({ type: "outbox", sent: result.sent });
+          if (result.sent || result.photos) announce({ type: "outbox", sent: result.sent, photos: result.photos });
           return result;
         });
       });
     }).then(function (result) {
       return result && result.sent !== undefined ? result
-        : { sent: 0, failed: 0, remaining: 0, auth: false, retry: false, busy: true };
+        : { sent: 0, photos: 0, failed: 0, remaining: 0, auth: false, retry: false, busy: true };
     });
+  }
+
+  // ----- photos of the shift table -----------------------------------------------------------
+  // A photo shared to the app or taken with "Foto turni": sent at once, or kept in the outbox when
+  // there is no internet and sent when it is back. Only this phone's own person is ever reached.
+
+  function enqueuePhoto(blob, mime) {
+    var entry = { client_id: newId(), kind: "photo", blob: blob, mime: mime || blob.type || "image/jpeg",
+      at: Date.now(), state: "queued", tries: 0, next_at: 0, reason: "" };
+    return change(function (all) { all.push(entry); return entry; });
+  }
+
+  // Resolves { sent: true } (received, being read), { queued: true } (no internet) or
+  // { error: "no_name" | "no_ai" | "too_large" | "not_image" | "forbidden" | ... }.
+  function sendPhoto(blob, mime) {
+    if (!blob || blob.size > MAX_PHOTO_BYTES) return Promise.resolve({ error: "too_large" });
+    var type = mime || blob.type || "image/jpeg";
+    if (!/^image\//.test(type)) return Promise.resolve({ error: "not_image" });
+    return get("token").then(function (token) {
+      if (!token) return { error: "forbidden" };
+      return postPhoto(token, { blob: blob, mime: type }).then(function (answer) {
+        if (answer.status === 202 || answer.status === 200) return { sent: true };
+        if (answer.status === 0 || answer.status === 429 || answer.status >= 500) {
+          return enqueuePhoto(blob, type).then(function () {
+            requestSync();
+            return { queued: true };
+          });
+        }
+        return { error: String(answer.data.error || (answer.status === 403 ? "forbidden" : "invalid")), status: answer.status };
+      });
+    });
+  }
+
+  function photos() {
+    return outbox().then(function (list) { return list.filter(function (e) { return e.kind === "photo"; }); });
+  }
+
+  // What happened to the photo of "Condividi", for the page that opens next to say it.
+  function setShareResult(result) { return put("share_result", result); }
+  function takeShareResult() {
+    return mutate("share_result", function (saved) { return { write: null, out: saved }; });
   }
 
   // Background Sync, where the browser has it (not on iPhone): the worker sends when the
@@ -459,6 +528,8 @@
     get: get, put: put, copy: copy, covers: covers, eventsIn: eventsIn, syncCopy: syncCopy,
     keep: keep, kept: kept, patchCopy: patchCopy, newId: newId, clearAll: clearAll, overlaps: overlaps,
     outbox: outbox, enqueue: enqueue, update: update, remove: remove, retry: retry, mark: mark,
-    items: items, flush: flush, requestSync: requestSync
+    items: items, flush: flush, requestSync: requestSync,
+    enqueuePhoto: enqueuePhoto, sendPhoto: sendPhoto, photos: photos,
+    setShareResult: setShareResult, takeShareResult: takeShareResult, MAX_PHOTO_BYTES: MAX_PHOTO_BYTES
   };
 })(typeof self !== "undefined" ? self : this);

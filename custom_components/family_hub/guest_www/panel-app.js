@@ -3596,9 +3596,12 @@
   function showShiftTab(tab) {
     $("shifts-models").hidden = tab !== "models";
     $("shifts-calendar").hidden = tab !== "calendar";
+    $("shifts-photo").hidden = tab !== "photo";
     $("tab-models").setAttribute("aria-selected", tab === "models" ? "true" : "false");
     $("tab-calendar").setAttribute("aria-selected", tab === "calendar" ? "true" : "false");
+    $("tab-photo").setAttribute("aria-selected", tab === "photo" ? "true" : "false");
     if (tab === "calendar") loadShiftMarks();
+    if (tab === "photo") loadPhoto();
   }
 
   function loadShifts() {
@@ -3803,13 +3806,14 @@
     var f = I.f;
     var models = state.shiftData.shifts[state.shiftPerson] || (state.shiftData.shifts[state.shiftPerson] = []);
     var head = el("div", { class: "shift-row shift-head" });
-    [f("shiftName"), f("shiftStart"), f("shiftEnd"), t("calendar"), ""].forEach(function (text) {
+    [f("shiftName"), f("shiftCode"), f("shiftStart"), f("shiftEnd"), t("calendar"), ""].forEach(function (text) {
       head.appendChild(el("span", {}, text));
     });
     box.appendChild(head);
     models.forEach(function (model, index) {
       var row = el("div", { class: "shift-row" });
       row.appendChild(textInput(model.name, function (v) { model.name = v; }, { maxlength: 60, "aria-label": f("shiftName") }));
+      row.appendChild(textInput(model.code || "", function (v) { model.code = v; }, { maxlength: 20, "aria-label": f("shiftCode"), placeholder: f("shiftCode"), class: "shift-code" }));
       row.appendChild(timeInput(model.start, f("shiftStart"), function (v) { model.start = v; }));
       row.appendChild(timeInput(model.end, f("shiftEnd"), function (v) { model.end = v; }));
       var cats = state.shiftData.categories.map(function (c) { return [c.id, c.name]; });
@@ -3847,6 +3851,206 @@
           .then(function () { finishShiftSave(reply.confirm, update); });
       });
     }).catch(showShiftError);
+  }
+
+
+  // ----- shifts from a photo ----------------------------------------------------------------
+  // Settings of the person chosen above, the "Foto turni" button (the photo is made smaller here,
+  // then sent), the secret address (adults only, never on a guest's phone), the questions and the
+  // last imports with "Annulla". The photo is read by the AI the family chose and never kept.
+
+  var PHOTO_SIDE = 2000;
+  var AI_HELP = "https://www.home-assistant.io/integrations/ai_task/";
+
+  function photoMonth(key) {
+    var p = String(key).split("-");
+    return new Intl.DateTimeFormat(I.lang, { month: "long" }).format(new Date(+p[0], +p[1] - 1, 1));
+  }
+
+  function photoLine(row) {
+    var f = I.f;
+    var months = (row.months || []).map(photoMonth).join(" / ") || "?";
+    var fill = function (text, v) { return text.replace(/\{(\w+)\}/g, function (_, k) { return v[k]; }); };
+    if (row.status === "pending") return fill(f("photoPendingLine"), { months: months, days: row.planned || 0 });
+    if (row.status === "needs_month") return f("photoNeedsMonth");
+    if (row.status === "undone") return f("photoUndone");
+    return row.doubts ? fill(f("photoDoneDoubts"), { months: months, days: row.days, doubts: row.doubts })
+      : fill(f("photoDone"), { months: months, days: row.days });
+  }
+
+  function photoFail(err) {
+    var map = { no_name: "photoNoName", no_ai: "photoNoAi", too_large: "photoTooLarge", not_image: "photoNotImage" };
+    $("shifts-error").textContent = I.f(map[err && err.code] || "photoError");
+    $("shifts-error").hidden = false;
+  }
+
+  function loadPhoto() {
+    if (!state.shiftPerson) return;
+    request({ op: "shift_photo_state", person: state.shiftPerson }).then(function (data) {
+      state.photoData = data;
+      renderPhoto();
+    }).catch(showShiftError);
+  }
+
+  function photoBlockQuestions(box, data) {
+    var f = I.f;
+    var models = (state.shiftData && state.shiftData.shifts[state.shiftPerson]) || [];
+    (data.questions || []).filter(function (q) { return q.person === state.shiftPerson || !q.person; }).forEach(function (q) {
+      var date = q.dates && q.dates[0] ? new Date(q.dates[0] + "T00:00:00").toLocaleDateString(I.lang, { day: "numeric", month: "numeric" }) : "";
+      var fill = function (text) { return text.replace("{date}", date).replace("{code}", q.code); };
+      var asked = q.kind === "month" ? "photoNeedsMonth" : q.kind === "read" ? "photoAskRead" : "photoAskCode";
+      var text = fill(f(asked));
+      var options = q.kind === "month"
+        ? (q.candidates || []).map(function (c) { return [c, photoMonth(c) + " " + c.slice(0, 4)]; })
+        : (data.types || models).map(function (m) { return [m.id, m.name]; })
+          .concat([["rest", f("photoRest")], ["ignore", f("photoIgnore")]]);
+      var choice = options.length ? options[0][0] : "";
+      var select = selectInput(options, choice, function (v) { choice = v; }, { "aria-label": text });
+      var row = el("div", { class: "photo-question", "data-question": q.id });
+      row.appendChild(el("p", {}, text));
+      row.appendChild(select);
+      row.appendChild(button(f("photoAnswer"), "btn btn-primary", function () {
+        request({ op: "shift_photo_answer", item: q.id, choice: choice }).then(function () { window.setTimeout(loadPhoto, 600); }).catch(photoFail);
+      }));
+      box.appendChild(row);
+    });
+  }
+
+  function renderPhoto() {
+    var f = I.f;
+    var data = state.photoData || {};
+    var box = $("shifts-photo");
+    box.textContent = "";
+    var mine = (data.persons || {})[state.shiftPerson] || {};
+    var adult = state.role === "adult" && !invitedPanel();
+    box.appendChild(el("p", { class: "photo-hint" }, f("photoHint")));
+
+    // The AI that reads the photos (adults; a guest never sees it).
+    if (adult) {
+      var entities = data.entities || [];
+      if (!entities.length) {
+        var none = el("p", { class: "photo-warn", id: "photo-noai" }, f("photoNoEntity") + " ");
+        var link = el("a", { href: AI_HELP, target: "_blank", rel: "noopener noreferrer" }, f("photoNoEntityLink"));
+        none.appendChild(link);
+        box.appendChild(none);
+      } else {
+        box.appendChild(el("label", { for: "photo-entity" }, f("photoEntity")));
+        var options = [["", "—"]].concat(entities.map(function (e) { return [e.entity_id, e.name]; }));
+        var sel = selectInput(options, data.entity || "", function (v) {
+          request({ op: "shift_photo_save", person: state.shiftPerson, entity: v }).then(function () { data.entity = v; }).catch(photoFail);
+        }, { id: "photo-entity" });
+        box.appendChild(sel);
+      }
+    }
+
+    var draft = { name: mine.name || "", aliases: (mine.aliases || []).join(", "), auto: mine.auto !== false };
+    box.appendChild(el("label", { for: "photo-name" }, f("photoName")));
+    box.appendChild(textInput(draft.name, function (v) { draft.name = v; }, { id: "photo-name", maxlength: 60 }));
+    box.appendChild(el("label", { for: "photo-aliases" }, f("photoAliases")));
+    box.appendChild(textInput(draft.aliases, function (v) { draft.aliases = v; }, { id: "photo-aliases" }));
+    var auto = el("input", { type: "checkbox", id: "photo-auto" });
+    auto.checked = draft.auto;
+    auto.addEventListener("change", function () { draft.auto = auto.checked; });
+    var line = el("label", { class: "check-line" });
+    line.appendChild(auto);
+    line.appendChild(el("span", {}, f("photoAuto")));
+    box.appendChild(line);
+    var actions = el("div", { class: "actions" });
+    actions.appendChild(button(f("photoSave"), "btn btn-primary", function () {
+      var aliases = draft.aliases.split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+      request({ op: "shift_photo_save", person: state.shiftPerson, name: draft.name.trim(), aliases: aliases, auto: draft.auto })
+        .then(function () { $("shifts-error").hidden = true; showStatusNote(f("photoSaved")); loadPhoto(); }).catch(photoFail);
+    }));
+    var pick = button(f("photoPick"), "btn", function () { $("photo-file").click(); });
+    pick.id = "photo-pick";
+    actions.appendChild(pick);
+    box.appendChild(actions);
+
+    photoBlockQuestions(box, data);
+
+    // The secret address: adults only.
+    if (adult) {
+      box.appendChild(el("h3", {}, f("photoUrlTitle")));
+      box.appendChild(el("p", { class: "photo-warn" }, f("photoUrlWarn")));
+      var urlBox = el("div", { id: "photo-url-box" });
+      if (mine.url) urlBox.appendChild(el("p", { class: "photo-hint" }, f("photoUrlExists")));
+      box.appendChild(urlBox);
+      var bar = el("div", { class: "actions" });
+      bar.appendChild(button(mine.url ? f("photoUrlRenew") : f("photoUrlNew"), "btn", function () {
+        request({ op: "shift_photo_token", person: state.shiftPerson }).then(function (r) {
+          var full = window.location.origin + r.path;
+          urlBox.textContent = "";
+          urlBox.appendChild(el("p", { class: "photo-hint" }, f("photoUrlOnce")));
+          urlBox.appendChild(el("div", { class: "photo-secret", id: "photo-secret" }, full));
+          urlBox.appendChild(button(f("photoUrlCopy"), "btn", function () {
+            if (navigator.clipboard) navigator.clipboard.writeText(full).then(function () { showStatusNote(f("photoUrlCopied")); });
+          }));
+        }).catch(photoFail);
+      }));
+      if (mine.url) {
+        bar.appendChild(button(f("photoUrlRemove"), "btn", function () {
+          request({ op: "shift_photo_token", person: state.shiftPerson, remove: true }).then(loadPhoto).catch(photoFail);
+        }));
+      }
+      box.appendChild(bar);
+    }
+
+    // The last imports.
+    box.appendChild(el("h3", {}, f("photoHistory")));
+    var history = (data.history || []).filter(function (r) { return !r.person || r.person === state.shiftPerson; });
+    if (!history.length) box.appendChild(el("p", { class: "photo-hint" }, f("photoNone")));
+    history.slice(0, 10).forEach(function (r) {
+      var when = new Intl.DateTimeFormat(I.lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(r.at));
+      var text = when + " · " + photoLine(r) + (r.who ? " · " + f("photoSource").replace("{who}", r.who) : "");
+      var row = el("div", { class: "photo-row", "data-photo": r.id });
+      row.appendChild(el("span", {}, text));
+      if (r.can_undo) row.appendChild(button(f("photoUndo"), "btn", function () {
+        request({ op: "shift_photo_undo", item: r.id }).then(function () { loadPhoto(); loadShifts(); }).catch(photoFail);
+      }));
+      if (r.can_confirm) row.appendChild(button(f("photoInsert"), "btn btn-primary", function () {
+        request({ op: "shift_photo_confirm", item: r.id }).then(function () { window.setTimeout(loadPhoto, 600); }).catch(photoFail);
+      }));
+      box.appendChild(row);
+    });
+  }
+
+  // A big photo is made smaller here: the camera of a phone gives 5-12 MB and the panel's
+  // connection takes 4 MB at most. Sent as base64; the AI answer arrives as a notice.
+  function pickedPhoto() {
+    var input = $("photo-file");
+    var file = input.files && input.files[0];
+    input.value = "";
+    if (!file) return;
+    if (!/^image\//.test(file.type || "")) { photoFail({ code: "not_image" }); return; }
+    var person = state.shiftPerson;
+    showStatusNote(I.f("photoSending"));
+    var shrink = window.createImageBitmap ? window.createImageBitmap(file).then(function (bitmap) {
+      var scale = Math.min(1, PHOTO_SIDE / Math.max(bitmap.width, bitmap.height));
+      var canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      if (bitmap.close) bitmap.close();
+      return canvas.toDataURL("image/jpeg", 0.85);
+    }).catch(function () { return null; }) : Promise.resolve(null);
+    shrink.then(function (url) {
+      if (url) return url;
+      return new Promise(function (resolve) {
+        var reader = new FileReader();
+        reader.onload = function () { resolve(String(reader.result)); };
+        reader.readAsDataURL(file);
+      });
+    }).then(function (url) {
+      var b64 = url.slice(url.indexOf(",") + 1);
+      if (b64.length > 3700000) { photoFail({ code: "too_large" }); return null; }
+      return request({ op: "shift_photo_import", person: person, image: b64 }).then(function () {
+        $("shifts-error").hidden = true;
+        showStatusNote(I.f("photoReceived"));
+        [4000, 10000, 20000].forEach(function (ms) {
+          window.setTimeout(function () { if (!$("shifts-photo").hidden) loadPhoto(); }, ms);
+        });
+      });
+    }).catch(photoFail);
   }
 
   // Family Hub's own dialog (not a browser prompt, which the app may not show).
@@ -5619,6 +5823,7 @@
     $("shifts-title").textContent = I.f("shiftsTitle");
     $("tab-models").textContent = I.f("tabModels");
     $("tab-calendar").textContent = I.f("tabCalendar");
+    $("tab-photo").textContent = I.f("tabPhoto");
     $("shifts-close").textContent = I.f("closeLists");
     $("shift-person-label").textContent = I.f("personLabel") + " ";
     $("confirm-yes").textContent = I.f("confirmYes");
@@ -5819,11 +6024,14 @@
     applyTransparency(storedTransparency());
     $("tab-models").addEventListener("click", function () { showShiftTab("models"); });
     $("tab-calendar").addEventListener("click", function () { showShiftTab("calendar"); });
+    $("tab-photo").addEventListener("click", function () { showShiftTab("photo"); });
+    $("photo-file").addEventListener("change", pickedPhoto);
     $("shift-person").addEventListener("change", function (e) {
       state.shiftPerson = e.target.value;
       state.shiftSelected = {};
       renderShiftModels();
       loadShiftMarks();
+      if (!$("shifts-photo").hidden) loadPhoto();
     });
     $("menu-wizard").addEventListener("click", function () {
       toggleMenu(false);

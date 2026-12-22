@@ -231,3 +231,15 @@ html.mode-full { font-size: 16px; }
 .badge-queued { background: transparent; border: 1px dashed currentColor; }
 .event.failed .badge-queued { color: #B91C1C; }
 .queued-note { margin: 8px 0; }
+
+/* Shifts from a photo */
+.photo-card { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin: 6px 0 10px; background: var(--card, transparent); }
+.photo-line { margin: 0 0 6px; font-weight: 600; overflow-wrap: anywhere; }
+.photo-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.photo-hint { opacity: .8; overflow-wrap: anywhere; }
+.photo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; overflow-wrap: anywhere; }
+.photo-row span { flex: 1 1 12rem; min-width: 0; }
+.photo-question { border: 1px solid var(--line); border-radius: 14px; padding: 10px; margin: 8px 0; }
+.photo-question select, #board-photo input[type="text"] { width: 100%; box-sizing: border-box; margin: 6px 0; }
+.shift-type .shift-code { width: 100%; box-sizing: border-box; margin-top: 8px; }
+.check-line { display: flex; align-items: center; gap: 8px; margin: 10px 0; }

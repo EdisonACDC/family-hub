@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from .external import ExternalManager
     from .guests import GuestManager
     from .reminders import ReminderManager
+    from .shift_photo import ShiftPhotoManager
 
 
 @dataclass
@@ -25,6 +26,7 @@ class FamilyHubData:
     calendars: dict[str, FamilyHubCalendar] = field(default_factory=dict)
     external: ExternalManager | None = None
     guests: GuestManager | None = None
+    shift_photo: ShiftPhotoManager | None = None
 
 
 FamilyHubConfigEntry = ConfigEntry[FamilyHubData]

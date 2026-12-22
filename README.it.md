@@ -110,6 +110,31 @@ Gli appuntamenti aggiunti «da approvare» compaiono in Family Hub con l'avviso 
 
 **Privacy.** Un ospite vede solo le persone scelte nel suo invito; gli impegni degli altri non gli arrivano mai, né nell'app né nelle notifiche né nella copia sul telefono. Un appuntamento segnato **Privato** non va mai agli ospiti, anche se riguarda una persona che vedono.
 
+## Turni da foto
+
+*Beta (0.13.0b1).* Una persona scrive **una sola volta** come compare nella tabella dei turni; da quel momento ogni foto della tabella che arriva a Family Hub viene letta dalla **tua AI** e i suoi turni entrano nel calendario da soli, senza schermata di conferma. Funziona con qualsiasi tabella: mensile o settimanale, persone in righe o in colonne, in qualsiasi lingua.
+
+1. **Aggiungi un'AI a Home Assistant** (una volta): l'integrazione *Google Gemini*, *OpenAI* o *Ollama* (Impostazioni → Dispositivi e servizi). Family Hub usa la sua entità **AI Task**; sono proposte solo quelle che sanno leggere le immagini.
+2. In **☰ → Turni → Foto turni** (o, sul telefono di un ospite con i turni, **I miei turni → Foto turni**) scegli l'AI, scrivi **il nome come compare nella tabella** (e le altre grafie) e dai a ogni tipo di turno il suo **codice nella tabella** (F, S, N, «Früh», «6-14»…). **Inserisci in automatico** è attivo di default.
+3. **Manda una foto**, nel modo più comodo:
+   - **«Condividi» di Android**: con la web app installata, condividi l'immagine da WhatsApp, dalla galleria o dalla fotocamera con **Family Hub**. Senza internet resta sul telefono e parte appena torna la rete.
+   - il pulsante **📷 Foto turni** (web app Semplice e Completa, e pannello): fotocamera o galleria, anche su iPhone.
+   - l'**indirizzo segreto** della persona (`/api/family_hub/shifts_photo/<segreto>`, mostrato una volta, rigenerabile o rimovibile): lo può usare qualsiasi app capace di fare un POST di un'immagine. Limite 10 MB, solo immagini.
+   - l'azione **`family_hub.import_shifts_from_image`** (persona, file o media source, mese e anno facoltativi), che risponde con i giorni inseriti e i dubbi.
+4. Family Hub inserisce **solo i turni certi, solo nei giorni della foto**, sostituendo quelli che c'erano in quei giorni, e avvisa la persona e gli adulti: «Turni di gennaio inseriti: 22 giorni (2 da controllare)» con **Annulla** (valido 7 giorni, ripristina esattamente i turni di prima). Un giorno incerto, o un codice sconosciuto, **non viene inserito**: una notifica chiede («Il 14/01 c'è "SP": che turno è?») e la risposta insegna il codice. La stessa foto due volte non fa nulla. Una foto che non è una tabella di turni, o senza quella persona, viene ignorata in silenzio. Il pannello conserva lo storico delle importazioni.
+
+**Privacy.** La foto contiene i nomi dei colleghi: va **solo all'AI che hai scelto**, non viene mai salvata su disco né in archivio (nemmeno in caso di errore) e si conserva solo la riga della persona. Nei log non compaiono né nomi né contenuto della foto. Il telefono di un ospite può mandare foto solo per la propria persona e solo con la funzione turni attiva.
+
+### Foto di WhatsApp in automatico (Android, con Automate)
+
+WhatsApp non ha un'interfaccia ufficiale, quindi Family Hub non si collega mai. Su Android l'app gratuita **Automate** (LlamaLab) può mandare ogni nuova immagine all'indirizzo segreto:
+
+1. In Family Hub crea l'**indirizzo segreto** della persona (Turni → Foto turni → Crea indirizzo) e copialo.
+2. Installa **Automate** da Google Play e crea un flusso con: **File monitor** (o *Content observe*) sulla cartella delle immagini di WhatsApp (`Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images`), evento *creato*, poi **HTTP request** con metodo `POST`, il tuo indirizzo e il nuovo file come corpo (tipo `image/jpeg`). I nomi dei blocchi possono cambiare tra le versioni di Automate; l'idea è «nuovo file nella cartella → invialo all'indirizzo». Consenti ad Automate di leggere la cartella quando lo chiede.
+3. Avvia il flusso e lascialo libero di funzionare in background.
+
+⚠️ **Ogni** immagine ricevuta su WhatsApp in quella cartella (foto di famiglia, meme, documenti…) viene poi mandata alla tua AI, non solo la tabella dei turni. Family Hub ignora ciò che non è una tabella, ma l'AI la vede comunque. Se non lo vuoi, condividi solo la tabella con **Condividi → Family Hub**.
+
 ## Domande frequenti
 
 **Mi serve Alexa?** No. Gli altoparlanti sono facoltativi; senza di essi funzionano gli altri canali.

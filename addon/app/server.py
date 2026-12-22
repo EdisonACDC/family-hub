@@ -87,6 +87,18 @@ SHARE_OPS: dict[str, tuple[str, dict[str, type]]] = {
 SUPERVISOR_SELF = "http://supervisor/addons/self/info"
 SYNC_SECONDS = 30
 LOOKUP_YEARS = 3
+# Shifts from a photo: what the screen may ask. The picture comes made smaller by the page, and
+# Home Assistant's websocket takes 4 MB at most: this is about 3 MB of picture.
+SHIFT_PHOTO_OPS = (
+    "shift_photo_state",
+    "shift_photo_save",
+    "shift_photo_token",
+    "shift_photo_import",
+    "shift_photo_undo",
+    "shift_photo_confirm",
+    "shift_photo_answer",
+)
+MAX_PHOTO_B64 = 3_800_000
 
 Handler = Callable[[web.Request], Awaitable[web.StreamResponse]]
 
@@ -519,6 +531,63 @@ class Hub:
         if op == "shifts_save":
             return await self.save_shifts(request, person)
         return await self.apply_shift(identity, request, person)
+
+    # ---- shifts from a photo ----
+
+    async def shift_photo_op(self, identity: Identity, op: str, request: dict[str, Any]) -> Any:
+        """Shifts read from a photo. Adults handle everyone's settings and the AI; a child only
+        their own person's; a guest nothing. The secret address of a person is for adults."""
+        if identity.role == GUEST or identity.role not in (ADULT, CHILD):
+            raise PermissionError(op)
+        child = identity.role == CHILD
+        person = str(request["person"]) if request.get("person") else None
+        if child:
+            if identity.person_id is None or person not in (None, identity.person_id):
+                raise PermissionError(op)
+            person = identity.person_id
+        payload: dict[str, Any] = {"op": op.removeprefix("shift_photo_")}
+        if person is not None:
+            payload["person"] = person
+        kind = payload["op"]
+        if kind == "state":
+            result = await self.ha.call("family_hub/shift_photo", **payload)
+            if child:
+                result.pop("entities", None)
+            return result
+        if kind == "token":
+            if child:
+                raise PermissionError(op)
+            payload["remove"] = bool(request.get("remove"))
+        elif kind == "save":
+            if "entity" in request:
+                if child:
+                    raise PermissionError(op)
+                payload["entity"] = request["entity"]
+            for key in ("name", "aliases", "auto"):
+                if key in request:
+                    payload[key] = request[key]
+        elif kind == "import":
+            image = request["image"]
+            if not isinstance(image, str) or len(image) > MAX_PHOTO_B64:
+                raise ValueError("image")
+            payload.update(image=image, background=True, who=await self.person_name(person))
+            for key in ("month", "year"):
+                if request.get(key) is not None:
+                    payload[key] = int(request[key])
+        elif kind in ("undo", "confirm"):
+            payload["item"] = str(request["item"])
+        elif kind == "answer":
+            payload.update(item=str(request["item"]), choice=str(request["choice"]))
+        else:
+            raise ValueError(op)
+        return await self.ha.call("family_hub/shift_photo", **payload)
+
+    async def person_name(self, person_id: str | None) -> str:
+        config = await self.ha.call("family_hub/config/get")
+        for person in config.get("persons", []):
+            if person["id"] == person_id:
+                return str(person["name"])
+        return ""
 
     async def save_shifts(self, request: dict[str, Any], person: str) -> dict[str, Any]:
         """Save the models. When a time changed and events exist from tomorrow on, the first
@@ -969,6 +1038,8 @@ class Hub:
                 return {"ok": True}
             if op in ("shifts", "shifts_save", "shifts_apply"):
                 return {"ok": True, "result": await self.shifts_op(identity, op, request)}
+            if op in SHIFT_PHOTO_OPS:
+                return {"ok": True, "result": await self.shift_photo_op(identity, op, request)}
             if op in (
                 "ics_list",
                 "ics_add",

@@ -3,7 +3,7 @@
  * notifications. Only the app's own files are kept; the API is never cached here. */
 "use strict";
 
-var CACHE = "family-hub-guest-v4";
+var CACHE = "family-hub-guest-v5";
 var BASE = "/api/family_hub/guest/";
 // The simple app and "Completa" (the panel and its bridge), with their icons.
 var SHELL = [
@@ -45,10 +45,36 @@ self.addEventListener("activate", function (event) {
   );
 });
 
+// "Condividi" -> Family Hub (a photo of the shift table, from WhatsApp for example): the browser
+// POSTs a form with the picture to the app's own address. The picture goes to Family Hub with
+// the phone's token, or into the outbox when there is no internet; the page that opens next
+// says what happened. The picture is never kept in the cache.
+function shared(request) {
+  return request.formData().then(function (form) {
+    var file = null;
+    form.forEach(function (value) {
+      if (!file && typeof value === "object" && value && typeof value.size === "number" &&
+          /^image\//.test(value.type || "")) file = value;
+    });
+    if (!file) return { error: "not_image" };
+    return self.FHOffline.sendPhoto(file, file.type);
+  }).catch(function () { return { error: "invalid" }; }).then(function (result) {
+    return self.FHOffline.setShareResult({ result: result, at: Date.now() });
+  }).then(function () {
+    return Response.redirect(BASE + "?shared=1", 303);
+  });
+}
+
 self.addEventListener("fetch", function (event) {
   var request = event.request;
+  var target = new URL(request.url);
+  if (request.method === "POST" && target.origin === self.location.origin &&
+      target.pathname === BASE + "share") {
+    event.respondWith(shared(request));
+    return;
+  }
   if (request.method !== "GET") return;
-  var url = new URL(request.url);
+  var url = target;
   if (url.origin !== self.location.origin || url.pathname.indexOf(BASE) !== 0) return;
   if (url.pathname.indexOf(BASE + "api/") === 0) return;
   // Pages are kept by their address without the query: the simple app (and its invite in

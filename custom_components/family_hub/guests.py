@@ -1254,7 +1254,13 @@ class GuestManager:
         ]
         return {
             "types": [
-                {"id": t["id"], "name": t["name"], "start": t["start"], "end": t["end"]}
+                {
+                    "id": t["id"],
+                    "name": t["name"],
+                    "start": t["start"],
+                    "end": t["end"],
+                    "code": t.get("code", ""),
+                }
                 for t in self.shift_types(person_id)
             ],
             "days": sorted(rows, key=lambda r: r["start"]),
@@ -2597,6 +2603,21 @@ class GuestManager:
         if result == webpush.GONE:
             device["push"] = None
             await self._store.async_save(self._data())
+
+    async def async_push_person(self, person_id: str, payload: dict[str, Any]) -> None:
+        """A notice for the web app of the phones whose own shifts are this person's."""
+        for device in list(self.devices.values()):
+            if device.get("status") == ACTIVE and device.get("person_id") == person_id:
+                await self._push(device, payload)
+
+    def shift_photo(self, device: dict[str, Any]) -> tuple[Any, str]:
+        """The shift photo manager and the person a phone may send photos for: its own shifts'
+        person, and only when the adult gave it shifts. Anyone else is refused."""
+        person_id = self._shift_person(device, None)
+        manager = self.entry.runtime_data.shift_photo
+        if manager is None:
+            raise GuestError("forbidden", 403)
+        return manager, person_id
 
     async def async_set_blocked(self, device: dict[str, Any], blocked: bool) -> None:
         """The phone says its notifications are blocked in its settings (or no longer)."""

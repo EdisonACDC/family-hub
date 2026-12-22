@@ -33,6 +33,6 @@ def test_different_versions_are_different(first: str, second: str) -> None:
     assert not same_version(first, second)
 
 
-def test_the_add_on_version_is_the_stable_0_12_0_with_its_tag() -> None:
-    assert ADDON_VERSION == "0.12.0"
-    assert same_version(ADDON_VERSION, "v0.12.0")
+def test_the_add_on_version_is_the_beta_0_13_0_b1_with_its_tag() -> None:
+    assert ADDON_VERSION == "0.13.0b1"
+    assert same_version(ADDON_VERSION, "v0.13.0-beta.1")

@@ -150,3 +150,37 @@ stop_reminder:
       required: true
       selector:
         text:
+
+import_shifts_from_image:
+  name: Import shifts from an image
+  description: Read a photo of a shift table with the AI Task entity chosen in Family Hub and write the person's shifts to the calendar. Answers the days written and the days in doubt.
+  fields:
+    entry_id:
+      example: "01J0000000000000000000000"
+      selector:
+        text:
+    person:
+      required: true
+      description: The person, by id or by name.
+      example: sofia
+      selector:
+        text:
+    image:
+      required: true
+      description: A media source id (media-source://...) or a file path Home Assistant may read.
+      example: media-source://media_source/local/shifts.jpg
+      selector:
+        text:
+    month:
+      description: The month of the table, only if the photo does not say it.
+      selector:
+        number:
+          min: 1
+          max: 12
+    year:
+      description: The year of the table, only if the photo does not say it.
+      selector:
+        number:
+          min: 2000
+          max: 2100
+
