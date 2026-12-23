@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <title>Family Hub</title>
   <meta name="fh-version" content="__VERSION__">
+  <meta name="referrer" content="no-referrer">
   <link rel="stylesheet" href="static/app.css?v=__VERSION__">
 </head>
 <body>
@@ -60,6 +61,7 @@
     <button type="button" class="btn" id="menu-share" hidden>Condivisione</button>
     <button type="button" class="btn" id="menu-ics" hidden>Calendari esterni</button>
     <button type="button" class="btn" id="menu-wizard">Procedura guidata</button>
+    <button type="button" class="btn" id="menu-help"></button>
     <label class="switch switch-row menu-switch">
       <span id="menu-transparency-label">Riduci trasparenza</span>
       <input type="checkbox" id="menu-transparency" role="switch" aria-checked="false">
@@ -198,6 +200,19 @@
       </div>
       <div class="dialog-foot actions">
         <button type="button" class="btn" id="shifts-close">Chiudi</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- "Come attivo l'AI in Home Assistant?": the steps to the AI that reads the photos, adults only -->
+  <div class="overlay" id="ai-overlay" hidden>
+    <section class="dialog notify" role="dialog" aria-modal="true" aria-labelledby="ai-title">
+      <h2 id="ai-title"></h2>
+      <div class="dialog-body">
+        <div id="ai-body"></div>
+      </div>
+      <div class="dialog-foot actions">
+        <button type="button" class="btn" id="ai-close"></button>
       </div>
     </section>
   </div>
@@ -349,6 +364,8 @@
   <script src="static/i18n.js?v=__VERSION__"></script>
   <script src="static/mdi.js?v=__VERSION__"></script>
   <script src="static/photo.js?v=__VERSION__"></script>
+  <script src="static/manual-data.js?v=__VERSION__"></script>
+  <script src="static/manual.js?v=__VERSION__"></script>
   <script src="static/qr.js?v=__VERSION__"></script>
   <script src="static/app.js?v=__VERSION__"></script>
 </body>

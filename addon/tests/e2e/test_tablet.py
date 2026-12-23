@@ -201,7 +201,7 @@ def test_adult_completes_the_guide_and_the_data_is_saved(
     tablet.goto(stack_empty.url + "/?lang=it")
     wizard = tablet.locator("#wizard-overlay")
     expect(wizard).to_be_visible(timeout=3000)
-    expect(tablet.locator("#wizard-progress")).to_have_text(re.compile(r"1 \D+ 6\s*$"))
+    expect(tablet.locator("#wizard-progress")).to_have_text(re.compile(r"1 \D+ 7\s*$"))
 
     # 1 Famiglia
     tablet.get_by_label("Nome della famiglia").fill("Famiglia Esempio")
@@ -211,30 +211,35 @@ def test_adult_completes_the_guide_and_the_data_is_saved(
     tablet.locator("#wizard-next").click()
 
     # 2 Persone: a new install has none yet
-    expect(tablet.locator("#wizard-progress")).to_have_text(re.compile(r"2 \D+ 6\s*$"))
+    expect(tablet.locator("#wizard-progress")).to_have_text(re.compile(r"2 \D+ 7\s*$"))
     tablet.locator("#wizard-body").get_by_role("button", name="Aggiungi").click()
     tablet.get_by_label("Nome", exact=True).last.fill("Sofia Esempio")
     tablet.get_by_label("Telefono").last.select_option("mobile_app_sofia")
     tablet.locator("#wizard-next").click()
 
     # 3 Calendari: add one
-    expect(tablet.locator("#wizard-progress")).to_have_text(re.compile(r"3 \D+ 6\s*$"))
+    expect(tablet.locator("#wizard-progress")).to_have_text(re.compile(r"3 \D+ 7\s*$"))
     tablet.locator("#wizard-body").get_by_role("button", name="Aggiungi").click()
     tablet.get_by_label("Nome del calendario").last.fill("Sport")
     tablet.locator("#wizard-next").click()
 
     # 4 Promemoria
-    expect(tablet.locator("#wizard-progress")).to_have_text(re.compile(r"4 \D+ 6\s*$"))
+    expect(tablet.locator("#wizard-progress")).to_have_text(re.compile(r"4 \D+ 7\s*$"))
     tablet.locator("#wizard-body .segment", has_text="15").click()
     tablet.locator("#wizard-next").click()
 
     # 5 Fonti: nothing to fill, skip it
-    expect(tablet.locator("#wizard-progress")).to_have_text(re.compile(r"5 \D+ 6\s*$"))
+    expect(tablet.locator("#wizard-progress")).to_have_text(re.compile(r"5 \D+ 7\s*$"))
     tablet.locator("#wizard-skip").click()
 
-    # 6 Schermo, then save
-    expect(tablet.locator("#wizard-progress")).to_have_text(re.compile(r"6 \D+ 6\s*$"))
+    # 6 Schermo
+    expect(tablet.locator("#wizard-progress")).to_have_text(re.compile(r"6 \D+ 7\s*$"))
     tablet.get_by_label("Tema").select_option("dark")
+    tablet.locator("#wizard-next").click()
+
+    # 7 Turni e foto turni: nobody works shifts; then save
+    expect(tablet.locator("#wizard-progress")).to_have_text(re.compile(r"7 \D+ 7\s*$"))
+    expect(tablet.get_by_label("Chi lavora a turni?")).to_have_value("")
     tablet.locator("#wizard-next").click()  # "Salva"
     expect(wizard).to_be_hidden(timeout=3000)
 
@@ -267,7 +272,7 @@ def test_skipping_every_step_saves_nothing(stack_empty: Stack, admin_tablet: Pag
     before = len(stack_empty.fake.saved_configs)
     tablet.goto(stack_empty.url + "/?lang=it")
     expect(tablet.locator("#wizard-overlay")).to_be_visible(timeout=3000)
-    for _ in range(6):
+    for _ in range(7):
         tablet.locator("#wizard-skip").click()
     expect(tablet.locator("#wizard-overlay")).to_be_hidden()
     assert len(stack_empty.fake.saved_configs) == before
@@ -403,7 +408,7 @@ def test_save_error_is_shown_in_the_guide_language(stack_empty: Stack, admin_tab
     tablet.goto(stack_empty.url + "/?lang=it")
     expect(tablet.locator("#wizard-overlay")).to_be_visible(timeout=3000)
     tablet.get_by_label("Nome della famiglia").fill("")
-    for _ in range(5):
+    for _ in range(6):
         tablet.locator("#wizard-next").click()
     tablet.locator("#wizard-next").click()  # "Salva" with an empty family name
     expect(tablet.locator("#wizard-error")).to_be_visible(timeout=3000)
@@ -514,11 +519,11 @@ def test_sources_step_saves_the_chosen_lists(stack_full: Stack, tablet: Page) ->
         expect(tablet.locator("#wizard-overlay")).to_be_visible()
         for _ in range(4):
             tablet.locator("#wizard-next").click()
-        expect(tablet.locator("#wizard-progress")).to_have_text(re.compile(r"5 \D+ 6\s*$"))
+        expect(tablet.locator("#wizard-progress")).to_have_text(re.compile(r"5 \D+ 7\s*$"))
         shop = tablet.get_by_label("Spesa")
         expect(shop).to_be_checked()
         shop.uncheck()
-        for _ in range(2):
+        for _ in range(3):
             tablet.locator("#wizard-next").click()
         expect(tablet.locator("#wizard-overlay")).to_be_hidden(timeout=3000)
         assert len(stack_full.fake.saved_configs) == before + 1

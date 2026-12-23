@@ -8,7 +8,7 @@ Interfaccia per tablet da parete del calendario Family Hub. Richiede l'integrazi
 - Filtri per calendario in alto: tocca un calendario per nasconderlo o mostrarlo.
 - **+** in basso a destra: nuovo evento (titolo, calendario, data, orario o tutto il giorno).
 - **Popup dei promemoria**: quando Home Assistant segnala un promemoria, compare a schermo con *Fatto*, *Posticipa 10 min*, *Posticipa 1 ora* e *Ferma*.
-- **Procedura guidata** (solo adulti): 6 passi con i campi veri: famiglia, persone, calendari, promemoria, fonti, schermo. Si apre da sola finché Home Assistant non segna Family Hub come configurato. Ogni passo si può saltare; «Salva» all'ultimo passo scrive tutto in una volta, dopo aver validato i dati.
+- **Procedura guidata** (solo adulti): 7 passi con i campi veri: famiglia, persone, calendari, promemoria, fonti, schermo, turni e foto turni (facoltativo). Si apre da sola finché Home Assistant non segna Family Hub come configurato. Ogni passo si può saltare; «Salva» all'ultimo passo scrive tutto in una volta, dopo aver validato i dati.
 
 ## Chi può fare cosa
 

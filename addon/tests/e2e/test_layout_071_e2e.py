@@ -252,9 +252,9 @@ def _screens(stack: Stack) -> list[tuple[str, Callable[[Page], None]]]:
             expect(page.locator("#wizard-overlay")).to_be_visible(timeout=3000)
             for _ in range(step - 1):
                 page.locator("#wizard-next").click()
-            # "Passo 2 di 6" in Italian, "Schritt 2 von 6" in German: the number and the 6 count.
+            # "Passo 2 di 7" in Italian, "Schritt 2 von 7" in German: the number and the 7 count.
             expect(page.locator("#wizard-progress")).to_have_text(
-                re.compile(rf"{step} \D+ 6\s*$"), timeout=3000
+                re.compile(rf"{step} \D+ 7\s*$"), timeout=3000
             )
 
         return run

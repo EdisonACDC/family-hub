@@ -13,6 +13,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from aiohttp.test_utils import TestClient
@@ -734,7 +735,7 @@ async def test_the_photo_is_never_kept(
     # The AI was given the right picture, in a private file that is gone now.
     (path, content) = ai.seen[0]
     assert content == JPEG and not path.exists() and not path.parent.exists()
-    assert "family_hub_photos" not in hass.config.media_dirs
+    assert not [k for k in hass.config.media_dirs if k.startswith("family_hub_photos")]
     # Nothing of the picture or of the colleagues in what is kept, in the notices or in a log.
     kept = json.dumps(manager.data) + json.dumps([c.data for c in phone], default=str)
     assert "Colleganomesegreto" not in kept and "photo-of-the-table" not in kept
@@ -759,7 +760,7 @@ async def test_a_failed_reading_leaves_no_file_and_no_names_in_the_log(
     assert err.value.code == "read_failed"
     (path, _content) = ai.seen[0]
     assert not path.exists() and not path.parent.exists()
-    assert "family_hub_photos" not in hass.config.media_dirs
+    assert not [k for k in hass.config.media_dirs if k.startswith("family_hub_photos")]
     assert "Colleganomesegreto" not in _logged(caplog)
     assert (
         phone[0].data["message"]
@@ -875,6 +876,47 @@ async def test_a_photo_waiting_is_not_sent_once_the_ai_is_switched_off(
     await manager.async_save_entity("off")
     await _until(lambda: _last(manager)["status"] == "failed")  # at once, not after a minute
     assert len(ai.calls) == 1
+
+
+async def _tried(manager: ShiftPhotoManager) -> str:
+    manager.start_test()
+    await manager.async_idle()
+    return str(manager.state()["test"]["status"])
+
+
+async def test_trying_the_ai_says_if_it_works_or_what_to_fix(
+    hass: HomeAssistant,
+    family: MockConfigEntry,  # noqa: F811
+    ai: FakeAI,
+    phone: list[ServiceCall],
+) -> None:
+    manager = await _setup(hass, family)
+    assert await _tried(manager) == "no_ai"  # the chosen one is not there
+    assert ai.calls == []
+    hass.states.async_set("ai_task.fake", "unknown", {"supported_features": 3})
+    with patch("custom_components.family_hub.shift_photo.secrets.choice", return_value="green"):
+        ai.answer = {"colour": "green"}
+        assert await _tried(manager) == "ok"
+        ai.answer = {"colour": "red"}
+        assert await _tried(manager) == "vision"
+        ai.answer = "no idea"
+        assert await _tried(manager) == "vision"
+    ai.fail = True
+    for error, status in (
+        ("400 API key not valid", "key"),
+        ("403 forbidden", "permission"),
+        ("404 model not found", "model"),
+        ("503 high demand", "failed"),
+        ("something else", "failed"),
+    ):
+        ai.error = error
+        assert await _tried(manager) == status
+    # A made-up picture and a question with nobody's name; no notice, no trace in the list.
+    path, picture = ai.seen[0]
+    assert sniff_image(picture) == "image/png" and not path.exists()
+    assert "Rossi" not in json.dumps(ai.calls, default=str)
+    assert not [k for k in hass.config.media_dirs if k.startswith("family_hub_photos")]
+    assert phone == [] and manager.state()["history"] == []
 
 
 async def test_settings_are_checked(
@@ -1110,6 +1152,9 @@ async def test_the_panels_command(
     assert undone["result"] == {"undone": True} and _shifts(family) == {}
     wrong = await call(op="import", person="mamma", image="not base64 !!")
     assert wrong["success"] is False and wrong["error"]["code"] == "not_image"
+    assert (await call(op="test"))["result"] == {"started": True}
+    await manager.async_idle()
+    assert (await call(op="state"))["result"]["test"] == {"status": "no_ai"}
     assert (await call(op="save", entity="ai_task.other"))["success"]
     assert manager.data["entity"] == "ai_task.other"
     assert (await call(op="token", person="sofia", remove=True))["result"] == {"removed": True}
@@ -1290,7 +1335,7 @@ async def test_a_busy_ai_is_asked_again_and_the_shifts_go_in_once(
     shown = manager.state()["history"][0]
     assert shown["status"] == "retry" and shown["retry_at"]
     # The photo is only in memory while it waits: no file, no folder.
-    assert "family_hub_photos" not in hass.config.media_dirs
+    assert not [k for k in hass.config.media_dirs if k.startswith("family_hub_photos")]
     assert not ai.seen[0][0].exists() and not ai.seen[0][0].parent.exists()
     await manager.async_idle()
     assert len(ai.calls) == 3
@@ -1328,7 +1373,7 @@ async def test_an_ai_that_never_answers_ends_with_a_notice(
     assert _shifts(family) == {}
     assert manager.data["hashes"] == {}
     assert all(not path.exists() and not path.parent.exists() for path, _ in ai.seen)
-    assert "family_hub_photos" not in hass.config.media_dirs
+    assert not [k for k in hass.config.media_dirs if k.startswith("family_hub_photos")]
     assert "Colleganomesegreto" not in _logged(caplog)
     # In German and English too.
     for language, word in (("de", "noch einmal"), ("en", "send it again")):
@@ -1352,7 +1397,7 @@ async def test_a_restart_while_waiting_leaves_no_file_and_tells_the_person(
     await manager.async_idle()
     await manager.async_save()
     assert all(not path.exists() and not path.parent.exists() for path, _ in ai.seen)
-    assert "family_hub_photos" not in hass.config.media_dirs
+    assert not [k for k in hass.config.media_dirs if k.startswith("family_hub_photos")]
     # Starting again: the row is "failed", the person is told to send the photo again.
     again = ShiftPhotoManager(hass, family)
     again.entry.runtime_data.shift_photo = manager  # the notices go through the real entry

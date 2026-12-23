@@ -209,7 +209,7 @@ WASTE_KINDS = {
 
 class FakeHA:
     # The integration version the fake answers with; a test changes it to make a mismatch.
-    integration_version = "0.13.1b1"
+    integration_version = "0.13.1b3"
     ha_language = "it"
     # Set to False to act as if the integration is not installed (the command is unknown).
     integration_installed = True
@@ -224,7 +224,9 @@ class FakeHA:
         self.photo_history: list[dict[str, Any]] = []
         self.photo_entities = [{"entity_id": "ai_task.x", "name": "X"}]
         self.photo_entity = "ai_task.x"
+        self.photo_persons: dict[str, dict[str, Any]] = {}
         self.photo_default: dict[str, str] | None = None
+        self.photo_test: list[str] = []  # what the state says, one after the other
         self.notify_saves: list[dict[str, Any]] = []
         self.notify_tests: list[dict[str, Any]] = []
         # External calendars (ICS): id -> the calendar as the integration keeps it.
@@ -591,6 +593,10 @@ class FakeHA:
                 await self._reply(ws, msg_id, True, copy.deepcopy(self.config))
         elif kind == "family_hub/shift_photo":
             self.photo_calls.append({k: v for k, v in msg.items() if k not in ("id", "type")})
+            if msg.get("op") == "save" and "entity" in msg:
+                self.photo_entity = msg["entity"]
+            if msg.get("op") == "save" and msg.get("person") and "name" in msg:
+                self.photo_persons[msg["person"]] = {"name": msg["name"], "ready": ""}
             await self._reply(
                 ws,
                 msg_id,
@@ -598,8 +604,13 @@ class FakeHA:
                 {
                     "entity": self.photo_entity,
                     "default": copy.deepcopy(self.photo_default),
+                    "test": {
+                        "status": self.photo_test.pop(0)
+                        if self.photo_test and msg.get("op") == "state"
+                        else ""
+                    },
                     "entities": copy.deepcopy(self.photo_entities),
-                    "persons": {},
+                    "persons": copy.deepcopy(self.photo_persons),
                     "history": copy.deepcopy(self.photo_history),
                     "questions": [],
                 },
@@ -680,7 +691,8 @@ class FakeHA:
             category.setdefault("id", category["name"].lower())
         for person in config["persons"]:
             person.setdefault("id", uuid.uuid4().hex[:8])
-        self.config = {**config, "configured": True}
+        shifts = config.get("shifts", self.config.get("shifts", {}))
+        self.config = {**config, "shifts": shifts, "configured": True}
         self.saved_configs.append(copy.deepcopy(self.config))
         # Like the integration: calendars follow the categories, and persons go on each one.
         self.states = [s for s in self.states if not s["entity_id"].startswith(CALENDAR_PREFIX)]

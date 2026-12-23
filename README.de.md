@@ -150,7 +150,7 @@ WhatsApp hat keine offizielle Schnittstelle, deshalb verbindet sich Family Hub n
 
 ## Schichten vom Foto: die KI hinzufügen
 
-Um Schicht-Fotos zu lesen, braucht Home Assistant eine KI. Du fügst sie **nur einmal** hinzu, und bei Google ist der Schlüssel kostenlos.
+Um Schicht-Fotos zu lesen, braucht Home Assistant eine KI. Du fügst sie **nur einmal** hinzu, und bei Google ist der Schlüssel kostenlos. Dieselben Schritte, jeweils mit einer Schaltfläche und einem Test der KI, stehen im Panel: **☰ › Schichten › Schicht-Foto › Wie aktiviere ich die KI in Home Assistant?**
 
 1. **Schlüssel erstellen**: Öffne <https://aistudio.google.com/apikey> mit deinem Google-Konto, erstelle einen kostenlosen Schlüssel und kopiere ihn.
 2. **In Home Assistant hinzufügen**: Einstellungen › Geräte & Dienste › Integration hinzufügen › **Google Gemini**, Schlüssel einfügen und absenden. Dabei entsteht die Entität **Google AI Task** (`ai_task.…`).
@@ -163,6 +163,25 @@ Um Schicht-Fotos zu lesen, braucht Home Assistant eine KI. Du fügst sie **nur e
 - **Datenschutz beim kostenlosen Schlüssel**: Im kostenlosen Tarif darf Google die Daten, also auch das Foto mit den Namen der Kollegen, zur Verbesserung seiner Dienste nutzen. Mit aktivierter Abrechnung in AI Studio geschieht das nicht, und ein Foto kostet meist weniger als 1 Cent.
 - **„Ausgelastet“**: Manchmal meldet der kostenlose Schlüssel zu hohe Nachfrage. Family Hub versucht es von selbst erneut.
 - **„Das Modell ist nicht mehr verfügbar“**: Schalte unter Google Gemini › **Google AI Task** › Neu konfigurieren die **empfohlenen Einstellungen** aus und wähle ein verfügbares Modell (zum Beispiel `gemini-3.5-flash-lite`).
+
+## Handbuch und Videos
+
+Jedes Fenster von Family Hub hat den Knopf **▶ So geht's**: ein kurzes Video der echten Bildschirme und darunter dieselben Schritte als Text. Im Menü ☰ steht unter **Handbuch und Videos** die ganze Liste. Die Videos sind ohne Ton, mit Untertiteln auf Deutsch, Englisch und Italienisch (die gefilmten Bildschirme sind auf Italienisch, mit einer erfundenen Familie). Der Text ist Teil der App und auch ohne Internet lesbar; die Videos liegen auf den GitHub Pages dieses Projekts und laden erst, wenn du auf Wiedergabe tippst. Keine Cookies, kein Tracking.
+
+1. [Anleitung in 7 Schritten](https://edisonacdc.github.io/family-hub/tutorials/?v=setup&l=de)
+2. [Personen, Farben und Rollen](https://edisonacdc.github.io/family-hub/tutorials/?v=people&l=de)
+3. [Kalender und Kategorien](https://edisonacdc.github.io/family-hub/tutorials/?v=calendars&l=de)
+4. [Neuer Termin, ändern und verschieben](https://edisonacdc.github.io/family-hub/tutorials/?v=events&l=de)
+5. [Wiederholungen und ausgewählte Termine](https://edisonacdc.github.io/family-hub/tutorials/?v=repeats&l=de)
+6. [Erinnerungen, Mitteilungen und Alexa](https://edisonacdc.github.io/family-hub/tutorials/?v=reminders&l=de)
+7. [Müllabfuhr](https://edisonacdc.github.io/family-hub/tutorials/?v=waste&l=de)
+8. [Listen: Einkauf und Aufgaben](https://edisonacdc.github.io/family-hub/tutorials/?v=lists&l=de)
+9. [Schichten: Arten und Eintragen](https://edisonacdc.github.io/family-hub/tutorials/?v=shifts&l=de)
+10. [Schicht-Foto und KI in Home Assistant](https://edisonacdc.github.io/family-hub/tutorials/?v=shift-photo&l=de)
+11. [Web-App für das Handy](https://edisonacdc.github.io/family-hub/tutorials/?v=phone&l=de)
+12. [Ohne Internet nutzen](https://edisonacdc.github.io/family-hub/tutorials/?v=offline&l=de)
+13. [Externer Kalender und ICS-Link](https://edisonacdc.github.io/family-hub/tutorials/?v=external&l=de)
+14. [Bildschirm, Design und Sprache](https://edisonacdc.github.io/family-hub/tutorials/?v=screen&l=de)
 
 ## Häufige Fragen
 

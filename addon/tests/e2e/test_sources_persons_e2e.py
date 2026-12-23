@@ -115,7 +115,7 @@ def test_fonti_chooses_the_persons_of_a_home_assistant_calendar(
         tablet.locator("#menu-wizard").click()
         for _ in range(4):
             tablet.locator("#wizard-next").click()
-        expect(tablet.locator("#wizard-progress")).to_have_text("Passo 5 di 6")
+        expect(tablet.locator("#wizard-progress")).to_have_text("Passo 5 di 7")
         persons = tablet.locator(
             "label.check:has(input[value='calendar.mamma']) + .cal-style .cal-persons"
         )
@@ -125,7 +125,8 @@ def test_fonti_chooses_the_persons_of_a_home_assistant_calendar(
         persons.locator("label", has_text="Sofia").click()
         _shot(tablet, "tablet_fonti_persons")
         tablet.locator("#wizard-next").click()
-        expect(tablet.locator("#wizard-progress")).to_have_text("Passo 6 di 6")
+        expect(tablet.locator("#wizard-progress")).to_have_text("Passo 6 di 7")
+        tablet.locator("#wizard-next").click()  # to the shifts
         tablet.locator("#wizard-next").click()
         expect(tablet.locator("#wizard-overlay")).to_be_hidden(timeout=3000)
         assert len(stack_full.fake.saved_configs) == before + 1

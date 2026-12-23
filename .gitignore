@@ -11,3 +11,5 @@ htmlcov/
 test-results/
 screenshots/
 *.zip
+# The videos of the manual (tools/tutorials/build.py): published on GitHub Pages only.
+build/

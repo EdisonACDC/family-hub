@@ -18,7 +18,7 @@ def _open_sources_step(page: Page, stack: Stack) -> None:
     expect(page.locator("#wizard-overlay")).to_be_visible(timeout=3000)
     for _ in range(4):
         page.locator("#wizard-next").click()
-    expect(page.locator("#wizard-progress")).to_have_text("Passo 5 di 6")
+    expect(page.locator("#wizard-progress")).to_have_text("Passo 5 di 7")
 
 
 def test_preview_then_import_then_nothing_new(stack_full: Stack, tablet: Page) -> None:

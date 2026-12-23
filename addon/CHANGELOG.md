@@ -1,5 +1,43 @@
 # Changelog: Family Hub UI (add-on)
 
+## 0.13.1b3
+
+### Italiano
+
+Beta. Nessuna modifica incompatibile. (La 0.13.1b2 non è mai uscita: è tutta qui.)
+
+- **▶ Guarda come si fa**: accanto al titolo di ogni finestra, e in ogni passo della procedura guidata, un pulsante apre un breve video delle schermate vere, senza voce e con i sottotitoli nella lingua di Family Hub (italiano, tedesco, inglese; per le altre lingue, inglese). Sotto ci sono gli stessi passi, scritti.
+- **Manuale e video**: nel menu ☰, e in fondo alla web app, l'elenco delle 14 sezioni. Bambini e invitati vedono solo quelle delle funzioni che possono usare.
+- **Senza internet** il testo c'è sempre; al posto del video compare «Serve internet per il video».
+- **Privacy**: i video sono sulle GitHub Pages di questo progetto, e nessun altro servizio viene contattato. Aprendo una sezione si scarica la copertina, il video solo quando premi play. Niente cookie, niente tracciamento. GitHub, come ogni sito, vede l'indirizzo IP di chi guarda e l'indirizzo da cui è aperto Family Hub.
+- **Come attivo l'AI in Home Assistant?** In Foto turni quattro passi con un pulsante ciascuno: crea la chiave, aggiungi l'AI, controlla, provala con un'immagine di prova senza dati tuoi. Gli errori dicono che cosa fare.
+- **Procedura guidata**: nuovo passo 7, facoltativo, «Turni e foto turni».
+- **Correzioni**: con «Riduci trasparenza» i pulsanti principali si leggono di nuovo; il campo dell'indirizzo nei calendari esterni ha lo stile degli altri; sugli schermi larghi circa 1280 px il meteo non copre più il periodo.
+
+### English
+
+Beta. No breaking changes. (0.13.1b2 was never released: all of it is here.)
+
+- **▶ See how it works**: beside the title of every window, and in every step of the setup guide, a button opens a short video of the real screens, with no voice and with subtitles in Family Hub's language (English, German, Italian; English for any other). Below it are the same steps, written. The filmed screens are in Italian.
+- **Manual and videos**: in the menu ☰, and at the bottom of the web app, the list of the 14 sections. Children and invited people see only those about the functions they can use.
+- **Without internet** the text is always there; in place of the video it says "The video needs internet".
+- **Privacy**: the videos are on this project's GitHub Pages, and no other service is contacted. Opening a section downloads its picture; the video only loads when you press play. No cookies, no tracking. GitHub, like any site, sees the viewer's IP address and the address Family Hub is opened from.
+- **How do I add the AI to Home Assistant?** In Shift photo, four steps with a button each: create the key, add the AI, check, try it with a test picture that has none of your data. Errors say what to do.
+- **Setup guide**: a new, optional step 7, "Shifts and shift photo".
+- **Fixes**: with "Reduce transparency" the main buttons can be read again; the address field of external calendars looks like the others; on screens about 1280 px wide the weather no longer covers the period.
+
+### Deutsch
+
+Beta. Keine inkompatiblen Änderungen. (Die 0.13.1b2 ist nie erschienen: Alles daraus ist hier.)
+
+- **▶ So geht's**: Neben dem Titel jedes Fensters und in jedem Schritt des Einrichtungsassistenten öffnet ein Knopf ein kurzes Video der echten Bildschirme, ohne Ton und mit Untertiteln in der Sprache von Family Hub (Deutsch, Englisch, Italienisch; sonst Englisch). Darunter stehen dieselben Schritte als Text. Die gefilmten Bildschirme sind auf Italienisch.
+- **Handbuch und Videos**: im Menü ☰ und unten in der Web-App die Liste der 14 Abschnitte. Kinder und Eingeladene sehen nur die zu den Funktionen, die sie nutzen können.
+- **Ohne Internet** ist der Text immer da; statt des Videos steht dort „Für das Video brauchst du Internet“.
+- **Datenschutz**: Die Videos liegen auf den GitHub Pages dieses Projekts, kein anderer Dienst wird angesprochen. Beim Öffnen eines Abschnitts lädt das Vorschaubild, das Video erst bei der Wiedergabe. Keine Cookies, kein Tracking. GitHub sieht wie jede Website die IP-Adresse und die Adresse, unter der Family Hub geöffnet ist.
+- **Wie aktiviere ich die KI in Home Assistant?** Unter Schicht-Foto vier Schritte mit je einem Knopf: Schlüssel anlegen, KI hinzufügen, prüfen, mit einem Testbild ohne deine Daten ausprobieren. Fehlermeldungen sagen, was zu tun ist.
+- **Einrichtungsassistent**: neuer, freiwilliger Schritt 7 „Schichten und Schicht-Foto“.
+- **Korrekturen**: Mit „Transparenz verringern“ sind die Hauptknöpfe wieder lesbar; das Adressfeld der externen Kalender sieht aus wie die anderen; bei rund 1280 px Breite verdeckt das Wetter den Zeitraum nicht mehr.
+
 ## 0.13.1b1
 
 ### Italiano

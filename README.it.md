@@ -150,7 +150,7 @@ WhatsApp non ha un'interfaccia ufficiale, quindi Family Hub non si collega mai. 
 
 ## Turni da foto: aggiungere l'AI
 
-Per leggere le foto dei turni serve un'AI in Home Assistant. Si aggiunge **una volta sola**, e con Google la chiave è gratuita.
+Per leggere le foto dei turni serve un'AI in Home Assistant. Si aggiunge **una volta sola**, e con Google la chiave è gratuita. Gli stessi passi, con un pulsante per ognuno e la prova dell'AI, sono nel pannello: **☰ › Turni › Foto turni › Come attivo l'AI in Home Assistant?**
 
 1. **Crea la chiave**: apri <https://aistudio.google.com/apikey> con il tuo account Google, crea una chiave gratuita e copiala.
 2. **Aggiungila a Home Assistant**: Impostazioni › Dispositivi e servizi › Aggiungi integrazione › **Google Gemini**, incolla la chiave e premi Invia. Nasce l'entità **Google AI Task** (`ai_task.…`).
@@ -163,6 +163,25 @@ Per leggere le foto dei turni serve un'AI in Home Assistant. Si aggiunge **una v
 - **Privacy della chiave gratuita**: con il piano gratuito Google può usare i dati, quindi anche la foto con i nomi dei colleghi, per migliorare i suoi servizi. Attivando la fatturazione su AI Studio non li usa per questo, e una foto costa di solito meno di 1 centesimo.
 - **«Occupato»**: a volte la chiave gratuita risponde che c'è troppa richiesta. Family Hub riprova da solo.
 - **«Il modello non è più disponibile»**: in Google Gemini › **Google AI Task** › Riconfigura, togli **Impostazioni consigliate** e scegli un modello disponibile (per esempio `gemini-3.5-flash-lite`).
+
+## Manuale e video
+
+Ogni finestra di Family Hub ha il pulsante **▶ Guarda come si fa**: un breve video delle schermate vere e, sotto, gli stessi passi scritti. Nel menu ☰ la voce **Manuale e video** ha l'elenco completo. I video sono senza voce, con i sottotitoli in italiano, tedesco e inglese (le schermate filmate sono in italiano, con una famiglia inventata). Il testo è dentro l'app e si legge anche senza internet; i video sono sulle GitHub Pages di questo progetto e si caricano solo quando premi play. Niente cookie, niente tracciamento.
+
+1. [Procedura guidata](https://edisonacdc.github.io/family-hub/tutorials/?v=setup&l=it)
+2. [Persone, colori e ruoli](https://edisonacdc.github.io/family-hub/tutorials/?v=people&l=it)
+3. [Calendari e categorie](https://edisonacdc.github.io/family-hub/tutorials/?v=calendars&l=it)
+4. [Nuovo evento, modificare e spostare](https://edisonacdc.github.io/family-hub/tutorials/?v=events&l=it)
+5. [Ripetizioni e date scelte](https://edisonacdc.github.io/family-hub/tutorials/?v=repeats&l=it)
+6. [Promemoria, notifiche e Alexa](https://edisonacdc.github.io/family-hub/tutorials/?v=reminders&l=it)
+7. [Raccolta rifiuti](https://edisonacdc.github.io/family-hub/tutorials/?v=waste&l=it)
+8. [Liste: spesa e attività](https://edisonacdc.github.io/family-hub/tutorials/?v=lists&l=it)
+9. [Turni: tipi e inserimento](https://edisonacdc.github.io/family-hub/tutorials/?v=shifts&l=it)
+10. [Foto turni e AI in Home Assistant](https://edisonacdc.github.io/family-hub/tutorials/?v=shift-photo&l=it)
+11. [Web app per il telefono](https://edisonacdc.github.io/family-hub/tutorials/?v=phone&l=it)
+12. [Uso senza internet](https://edisonacdc.github.io/family-hub/tutorials/?v=offline&l=it)
+13. [Calendario esterno e link ICS](https://edisonacdc.github.io/family-hub/tutorials/?v=external&l=it)
+14. [Schermo, tema e lingua](https://edisonacdc.github.io/family-hub/tutorials/?v=screen&l=it)
 
 ## Domande frequenti
 

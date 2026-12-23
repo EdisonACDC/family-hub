@@ -79,7 +79,7 @@ def _guide_to_sources(page: Page, stack: Stack) -> None:
     expect(page.locator("#wizard-overlay")).to_be_visible(timeout=3000)
     for _ in range(4):
         page.locator("#wizard-skip").click()
-    expect(page.locator("#wizard-progress")).to_have_text(re.compile(r"5 \D+ 6\s*$"))
+    expect(page.locator("#wizard-progress")).to_have_text(re.compile(r"5 \D+ 7\s*$"))
 
 
 def _top_is(page: Page, selector: str) -> bool:
@@ -106,13 +106,13 @@ def test_the_windows_opened_from_the_guide_are_on_top_and_return_to_its_step(
             assert _top_is(page, "#manual-overlay")
             page.locator("#manual-cancel").click()
             expect(page.locator("#manual-overlay")).to_be_hidden()
-            expect(page.locator("#wizard-progress")).to_have_text(re.compile(r"5 \D+ 6\s*$"))
+            expect(page.locator("#wizard-progress")).to_have_text(re.compile(r"5 \D+ 7\s*$"))
             # "Calendari esterni": the same.
             page.locator("#wizard-body button", has_text="Calendari esterni").click()
             expect(page.locator("#ics-overlay")).to_be_visible(timeout=3000)
             assert _top_is(page, "#ics-overlay")
             page.locator("#ics-close").click()
             expect(page.locator("#ics-overlay")).to_be_hidden()
-            expect(page.locator("#wizard-progress")).to_have_text(re.compile(r"5 \D+ 6\s*$"))
+            expect(page.locator("#wizard-progress")).to_have_text(re.compile(r"5 \D+ 7\s*$"))
     finally:
         stack_empty.fake.config["configured"] = False

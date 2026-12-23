@@ -71,10 +71,15 @@ FILES: dict[str, str] = {
     "panel-i18n.js": "text/javascript; charset=utf-8",
     "panel-mdi.js": "text/javascript; charset=utf-8",
     "panel-photo.js": "text/javascript; charset=utf-8",
+    "panel-manual.js": "text/javascript; charset=utf-8",
+    "panel-manual-data.js": "text/javascript; charset=utf-8",
     "panel.css": "text/css; charset=utf-8",
 }
 CSP = (
-    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+    "default-src 'none'; script-src 'self'; style-src 'self'; "
+    "img-src 'self' data: https://edisonacdc.github.io; "
+    # The manual's videos, on the project's GitHub Pages: only films and their pictures.
+    "media-src https://edisonacdc.github.io; "
     "connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; "
     "form-action 'none'; frame-ancestors 'none'; object-src 'none'"
 )

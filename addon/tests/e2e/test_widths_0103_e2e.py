@@ -316,12 +316,12 @@ def test_the_windows_fit_the_width(stack_full: Stack, browser: Browser, width: i
             # Procedura guidata: every step.
             _menu_item(page, "menu-wizard")
             expect(page.locator("#wizard-overlay")).to_be_visible()
-            for step in range(6):
+            for step in range(7):
                 page.wait_for_timeout(150)
                 _fits(page, "#wizard-overlay", f"guide step {step + 1} at {width}")
                 if step == 0:
                     _shot(page, f"wizard_{width}")
-                if step < 5:
+                if step < 6:
                     page.click("#wizard-skip")
             assert errors == []
     finally:

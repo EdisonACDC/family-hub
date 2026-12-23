@@ -21,8 +21,10 @@ import logging
 import re
 import secrets
 import shutil
+import struct
 import tempfile
 import uuid
+import zlib
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -80,6 +82,9 @@ AI_PREFERENCES = "ai_task_preferences"
 AI_OFF = "off"
 # How long the AI may take to read a table.
 READ_TIMEOUT = 180
+# "Prova l'AI": a picture made here, of one of these colours, and the AI must say which.
+TEST_TIMEOUT = 90
+TEST_COLOURS = {"red": (220, 30, 30), "green": (30, 160, 60), "blue": (30, 70, 220)}
 # When the AI does not answer (busy, a timeout, a passing error) the reading is tried again after
 # these many seconds (1, 5 and 15 minutes), then the person is told. Until then the photo lives
 # only in memory; the private temporary file exists only during each try.
@@ -317,6 +322,23 @@ def default_ai(hass: HomeAssistant) -> dict[str, str] | None:
     return next((e for e in ai_entities(hass) if e["entity_id"] == preferred), None)
 
 
+def sample_picture(colour: str) -> bytes:
+    """A plain PNG of one colour: nothing of the family is in it."""
+    side = 256
+    row = b"\x00" + bytes(TEST_COLOURS[colour]) * side
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        body = kind + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", side, side, 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(row * side))
+        + chunk(b"IEND", b"")
+    )
+
+
 def read_structure() -> dict[str, Any]:
     """What the AI must answer, in Home Assistant's AI Task format."""
     text: dict[str, Any] = {"text": {}}
@@ -422,6 +444,8 @@ class ShiftPhotoManager:
         self.interrupted: list[str] = []
         # Photos being read or waiting to be read again (person:hash), to ignore a second copy.
         self._inflight: set[str] = set()
+        # The last "Prova l'AI": only in memory, {"status": "" | running | ok | why not}.
+        self.test: dict[str, str] = {"status": ""}
 
     @staticmethod
     def _empty() -> dict[str, Any]:
@@ -654,6 +678,7 @@ class ShiftPhotoManager:
             "entity": self.data["entity"],
             "entities": ai_entities(self.hass),
             "default": default_ai(self.hass),
+            "test": dict(self.test),
             "persons": shown,
             "history": history,
             "questions": questions,
@@ -670,6 +695,53 @@ class ShiftPhotoManager:
         if question["kind"] == "month":
             view["candidates"] = [f"{y:04d}-{m:02d}" for y, m in question.get("candidates", [])]
         return view
+
+    # ----- "Prova l'AI" ------------------------------------------------------------------------
+
+    def start_test(self) -> None:
+        """Try the AI in the background; ``state()`` says how it went. One at a time."""
+        if self.test["status"] == "running":
+            return
+        self.test = {"status": "running"}
+        self._spawn(self._run_test())
+
+    async def _run_test(self) -> None:
+        status = "failed"
+        try:
+            status = await self._test()
+        finally:
+            self.test = {"status": status}
+
+    async def _test(self) -> str:
+        """ "ok", or what is wrong: "no_ai", "key", "permission", "model", "vision" (it answered,
+        but did not see the picture) or "failed" (no answer: busy or not reachable)."""
+        entity_id = self.ai_entity()
+        if entity_id not in {e["entity_id"] for e in ai_entities(self.hass)}:
+            return "no_ai"
+        colour = secrets.choice(list(TEST_COLOURS))
+        structure = {
+            "colour": {
+                "description": "The colour that fills the picture.",
+                "required": True,
+                "selector": {"select": {"options": list(TEST_COLOURS)}},
+            }
+        }
+        try:
+            answer = await self._ask_ai(
+                entity_id,
+                "Which colour fills this picture?",
+                structure,
+                sample_picture(colour),
+                "image/png",
+                TEST_TIMEOUT,
+            )
+        except ShiftPhotoError as err:
+            return err.kind or "failed"
+        except Exception as err:  # noqa: BLE001 - the screen must always get an answer
+            LOGGER.warning("The AI could not be tried (%s)", type(err).__name__)
+            return "failed"
+        said = answer.get("colour") if isinstance(answer, dict) else None
+        return "ok" if str(said).strip().casefold() == colour else "vision"
 
     # ----- the reading -----------------------------------------------------------------------
 
@@ -814,8 +886,7 @@ class ShiftPhotoManager:
     async def _read(
         self, person_id: str, image: bytes, mime: str, forced: tuple[int, int] | None
     ) -> Any:
-        """Ask the AI. The picture is in a private temporary file for the time of the call and
-        the file is removed whatever happens."""
+        """Ask the AI for the person's row."""
         # Looked up at each try: the AI may have been changed or switched off in the meantime.
         entity_id = self.ai_entity()
         if not entity_id:
@@ -826,12 +897,29 @@ class ShiftPhotoManager:
             for t in self._types(person_id)
         ]
         instructions = read_instructions(settings["name"], settings["aliases"], codes, forced)
+        return await self._ask_ai(
+            entity_id, instructions, read_structure(), image, mime, READ_TIMEOUT
+        )
+
+    async def _ask_ai(
+        self,
+        entity_id: str,
+        instructions: str,
+        structure: dict[str, Any],
+        image: bytes,
+        mime: str,
+        seconds: float,
+    ) -> Any:
+        """One question about a picture. The picture is in a private temporary file for the time
+        of the call and the file is removed whatever happens."""
         folder = await self.hass.async_add_executor_job(tempfile.mkdtemp, "family_hub_photo_")
         extension = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}.get(
             mime, ".heic"
         )
         name = f"{secrets.token_hex(8)}{extension}"
-        self.hass.config.media_dirs[MEDIA_DIR] = folder
+        # A folder of its own for each question: two at the same time do not get in the way.
+        media_dir = f"{MEDIA_DIR}_{secrets.token_hex(4)}"
+        self.hass.config.media_dirs[media_dir] = folder
         try:
             await self.hass.async_add_executor_job(Path(folder, name).write_bytes, image)
             response = await asyncio.wait_for(
@@ -842,10 +930,10 @@ class ShiftPhotoManager:
                         "entity_id": entity_id,
                         "task_name": "Family Hub shifts",
                         "instructions": instructions,
-                        "structure": read_structure(),
+                        "structure": structure,
                         "attachments": [
                             {
-                                "media_content_id": f"media-source://media_source/{MEDIA_DIR}/{name}",
+                                "media_content_id": f"media-source://media_source/{media_dir}/{name}",
                                 "media_content_type": mime,
                             }
                         ],
@@ -853,7 +941,7 @@ class ShiftPhotoManager:
                     blocking=True,
                     return_response=True,
                 ),
-                READ_TIMEOUT,
+                seconds,
             )
         except (HomeAssistantError, TimeoutError, ValueError, KeyError) as err:
             LOGGER.warning("Shift photo not read: the AI Task failed (%s)", type(err).__name__)
@@ -861,7 +949,7 @@ class ShiftPhotoManager:
             failure.kind = final_error(err)
             raise failure from None
         finally:
-            self.hass.config.media_dirs.pop(MEDIA_DIR, None)
+            self.hass.config.media_dirs.pop(media_dir, None)
             await self.hass.async_add_executor_job(shutil.rmtree, folder, True)
         data = response.get("data") if isinstance(response, dict) else None
         if isinstance(data, str):

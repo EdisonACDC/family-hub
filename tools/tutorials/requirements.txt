@@ -1,0 +1,4 @@
+-r ../../addon/requirements.txt
+playwright==1.66.0
+pillow>=11
+pytest

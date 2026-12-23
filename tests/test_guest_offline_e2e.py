@@ -198,8 +198,8 @@ async def test_the_web_app_works_without_internet(
                 lambda: page.evaluate(
                     """async () => {
                       const keys = await caches.keys();
-                      if (!keys.includes('family-hub-guest-v6')) return false;
-                      const files = await (await caches.open('family-hub-guest-v6')).keys();
+                      if (!keys.includes('family-hub-guest-v7')) return false;
+                      const files = await (await caches.open('family-hub-guest-v7')).keys();
                       return files.length >= 16 && !!navigator.serviceWorker.controller;
                     }"""
                 )

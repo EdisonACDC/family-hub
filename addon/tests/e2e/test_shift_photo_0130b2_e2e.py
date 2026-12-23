@@ -248,7 +248,7 @@ def test_the_panel_names_the_default_ai_and_can_switch_it_off(
         saved = [c for c in fake.photo_calls[before:] if c.get("op") == "save"]
         assert saved and saved[0]["entity"] == "off"
         # Without a default there is nothing to switch off.
-        fake.photo_default = None
+        fake.photo_entity, fake.photo_default = "", None
         _open(tablet, stack_full, lang)
         expect(tablet.locator("#photo-entity option")).to_have_text(["—", "X"])
     finally:

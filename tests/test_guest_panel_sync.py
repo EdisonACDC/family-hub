@@ -57,6 +57,8 @@ def test_page_loads_the_bridge_before_the_panel() -> None:
         "panel-i18n.js",
         "panel-mdi.js",
         "panel-photo.js",
+        "panel-manual-data.js",
+        "panel-manual.js",
         "offline.js",
         "bridge.js",
         "panel-app.js",

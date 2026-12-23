@@ -162,7 +162,7 @@ WhatsApp has no official interface, so Family Hub never connects to it. On Andro
 
 ## Shifts from a photo: add the AI
 
-Reading the photos of the shifts needs an AI in Home Assistant. You add it **only once**, and with Google the key is free.
+Reading the photos of the shifts needs an AI in Home Assistant. You add it **only once**, and with Google the key is free. The same steps, with a button for each and a trial of the AI, are in the panel: **☰ › Shifts › Shift photo › How do I turn on the AI in Home Assistant?**
 
 1. **Create the key**: open <https://aistudio.google.com/apikey> with your Google account, create a free key and copy it.
 2. **Add it to Home Assistant**: Settings › Devices & services › Add integration › **Google Gemini**, paste the key and press Submit. This creates the **Google AI Task** entity (`ai_task.…`).
@@ -175,6 +175,25 @@ Reading the photos of the shifts needs an AI in Home Assistant. You add it **onl
 - **Privacy of the free key**: on the free plan Google may use the data, so also the photo with your colleagues' names, to improve its services. With billing turned on in AI Studio it does not use them for this, and a photo usually costs less than 1 cent.
 - **"Busy"**: at times the free key answers that demand is too high. Family Hub tries again by itself.
 - **"The model is no longer available"**: in Google Gemini › **Google AI Task** › Reconfigure, turn off **Recommended model settings** and choose an available model (for example `gemini-3.5-flash-lite`).
+
+## Manual and videos
+
+Every window of Family Hub has a button **▶ See how it works**: a short video of the real screens and, below it, the same steps in writing. The menu ☰ has the whole list under **Manual and videos**. The videos have no voice: the subtitles are in English, German and Italian (the filmed screens are in Italian, with an invented family). The text is part of the app and works without internet; the videos are on this project's GitHub Pages and load only when you press play. No cookies, no tracking.
+
+1. [Guided setup](https://edisonacdc.github.io/family-hub/tutorials/?v=setup&l=en)
+2. [People, colours and roles](https://edisonacdc.github.io/family-hub/tutorials/?v=people&l=en)
+3. [Calendars and categories](https://edisonacdc.github.io/family-hub/tutorials/?v=calendars&l=en)
+4. [New event, changing and moving](https://edisonacdc.github.io/family-hub/tutorials/?v=events&l=en)
+5. [Repeats and chosen dates](https://edisonacdc.github.io/family-hub/tutorials/?v=repeats&l=en)
+6. [Reminders, notifications and Alexa](https://edisonacdc.github.io/family-hub/tutorials/?v=reminders&l=en)
+7. [Rubbish collection](https://edisonacdc.github.io/family-hub/tutorials/?v=waste&l=en)
+8. [Lists: shopping and to-dos](https://edisonacdc.github.io/family-hub/tutorials/?v=lists&l=en)
+9. [Shifts: types and entering them](https://edisonacdc.github.io/family-hub/tutorials/?v=shifts&l=en)
+10. [Shift photo and AI in Home Assistant](https://edisonacdc.github.io/family-hub/tutorials/?v=shift-photo&l=en)
+11. [Web app for the phone](https://edisonacdc.github.io/family-hub/tutorials/?v=phone&l=en)
+12. [Using it without internet](https://edisonacdc.github.io/family-hub/tutorials/?v=offline&l=en)
+13. [External calendar and ICS link](https://edisonacdc.github.io/family-hub/tutorials/?v=external&l=en)
+14. [Screen, theme and language](https://edisonacdc.github.io/family-hub/tutorials/?v=screen&l=en)
 
 ## FAQ
 

@@ -38,7 +38,7 @@ from .shift_photo_http import URL_BASE
 SERVICE_IMPORT = "import_shifts_from_image"
 # The panel sends a picture this big at most (it makes the photo smaller first); the photo of a
 # phone goes by the other ways, up to 10 MB.
-OPS = ("state", "save", "token", "import", "undo", "confirm", "answer")
+OPS = ("state", "save", "token", "import", "undo", "confirm", "answer", "test")
 
 
 def _manager(hass: HomeAssistant, entry_id: str | None) -> ShiftPhotoManager | None:
@@ -104,6 +104,9 @@ async def _run(manager: ShiftPhotoManager, msg: dict[str, Any]) -> dict[str, Any
                 person, name=msg.get("name"), aliases=msg.get("aliases"), auto=msg.get("auto")
             )
         return {"saved": True}
+    if op == "test":
+        manager.start_test()
+        return {"started": True}
     if op == "token":
         if not person:
             raise ShiftPhotoError("invalid")

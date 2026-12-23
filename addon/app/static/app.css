@@ -585,7 +585,7 @@ body {
   box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 30px 80px rgba(40,25,10,.35); padding: 26px; }
 .dialog h2 { color: #fff; font-size: 28px; }
 .dialog label { color: rgba(255,255,255,.9); font-weight: 600; }
-.dialog input[type="text"], .dialog input:not([type]), .dialog input[type="date"], .dialog input[type="time"], .dialog select {
+.dialog input[type="text"], .dialog input[type="url"], .dialog input:not([type]), .dialog input[type="date"], .dialog input[type="time"], .dialog select {
   border: none; background: var(--field-bg); color: #fff; border-radius: 18px; min-height: 50px; padding: 10px 16px;
   box-shadow: inset 0 2px 6px rgba(0,0,0,.18); color-scheme: dark; }
 .dialog .card, .dialog fieldset { background: var(--card-bg); border: none; border-radius: 22px; }
@@ -623,6 +623,8 @@ body.reduce-transparency .btn, body.reduce-transparency .fab, body.reduce-transp
 body.reduce-transparency .upcoming, body.reduce-transparency .todo-row, body.reduce-transparency .menu {
   backdrop-filter: none; -webkit-backdrop-filter: none; background-color: var(--solid);
 }
+/* The main button keeps its light surface: its ink is dark. */
+body.reduce-transparency .btn-primary { background-color: #F1F5F9; }
 body.reduce-transparency { background: var(--solid); }
 
 /* iOS-style switches: every checkbox in a .switch row (and the "Tutto il giorno" check).
@@ -1421,6 +1423,10 @@ body.reduce-transparency html::-webkit-scrollbar-thumb {
 }
 @media (min-width: 600px) and (max-width: 1279px) { .tb-right #weather-days { display: none !important; } }
 @media (min-width: 1280px) { .tb-right #weather-days:not([hidden]) { display: flex; } }
+/* Between the two sizes there is room for fewer days: all three would push the weather over the
+   period's name ("30 Dic – 5 Gen 2027"). */
+@media (min-width: 1280px) and (max-width: 1439px) { .tb-right #weather-days .wx-day:nth-child(n+3) { display: none; } }
+@media (min-width: 1280px) and (max-width: 1365px) { .tb-right #weather-days .wx-day:nth-child(n+2) { display: none; } }
 .month-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .month-top .occ { flex: 1 1 auto; height: 5px; margin: 0; }
 .month-top .month-num { font-size: 15px; line-height: 1.2; }
@@ -1725,6 +1731,7 @@ html, body { overflow-x: hidden; max-width: 100%; }
 /* 0.8.0b3: the windows opened from the guide (pickups, external calendars, the delete choice) stay on top of it; the card's repeat line is a hint. */
 #ics-overlay, #manual-overlay { z-index: 70; }
 #scope-overlay { z-index: 80; }
+#ai-overlay { z-index: 75; }
 #confirm-overlay { z-index: 90; }
 .card-repeat { margin-top: 2px; }
 
@@ -1831,6 +1838,17 @@ html, body { overflow-x: hidden; max-width: 100%; }
 #shifts-photo .photo-secret { font-family: monospace; font-size: 13px; overflow-wrap: anywhere; word-break: break-all; padding: 8px; border-radius: 8px; background: rgba(127,127,127,.15); }
 #shifts-photo .check-line { display: flex; gap: 8px; align-items: center; }
 
+/* "Come attivo l'AI in Home Assistant?": one card per step */
+.ai-steps { list-style: none; counter-reset: ai; margin: 0 0 12px; padding: 0; display: grid; gap: 12px; }
+.ai-steps li { counter-increment: ai; border: 1px solid var(--border, #cbd5e1); border-radius: 14px; padding: 12px; min-width: 0; }
+.ai-steps h3 { margin: 0 0 6px; overflow-wrap: anywhere; }
+.ai-steps h3::before { content: counter(ai) ". "; }
+.ai-steps p { margin: 0 0 10px; overflow-wrap: anywhere; }
+.ai-steps .btn { display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; min-height: 48px; text-align: center; text-decoration: none; white-space: normal; overflow-wrap: anywhere; }
+.ai-note { overflow-wrap: anywhere; font-weight: 600; }
+.ai-note:not(:empty) { margin-top: 10px; }
+.ai-choices { display: grid; gap: 8px; margin-top: 8px; }
+
 /* A photo from the camera, a file, the webcam, dropped or pasted (photo.js) */
 .photo-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .photo-buttons .btn { flex: 1 1 12rem; width: auto; min-height: 52px; }
@@ -1846,3 +1864,31 @@ html, body { overflow-x: hidden; max-width: 100%; }
 .webcam-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .webcam-actions .btn { flex: 1 1 10rem; min-height: 52px; }
 .photo-guide { color: inherit; font-weight: 700; text-decoration: underline; }
+
+/* ---- 0.13.1: "Guarda come si fa" beside the titles, and its window ---- */
+.help-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; flex: 0 0 auto; min-width: 0; margin: 0 0 10px; }
+.help-row > h2, .help-row > h3 { margin: 0; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.help-row > label { flex: 1 1 220px; min-width: 0; margin: 0; }
+.help-btn { flex: 0 0 auto; max-width: 100%; }
+.help-btn, .dialog .help-btn { font-size: 15px; padding: 6px 14px; min-height: 44px; white-space: normal; }
+.help-btn[hidden] { display: none; }
+.wizard .help-row { padding-right: 52px; }
+.wizard .help-row > h2 { padding-right: 0; }
+#filters .help-row { grid-column: 1 / -1; }
+#help-overlay { z-index: 85; }
+.help-box { width: min(760px, 100%); }
+.help-box > h2 { margin: 0 0 12px; overflow-wrap: anywhere; }
+.help-box > h2:focus { outline: none; }
+.help-video { display: grid; place-items: center; gap: 12px; margin: 0 auto 14px; border-radius: 16px; overflow: hidden; background: #0F172A; color: #F8FAFC; }
+/* Browsers write the subtitles above their controls: with room for the controls under the film, the
+   subtitles lie on the film's dark band and cover no button. */
+.help-video { container-type: inline-size; }
+.help-video video { display: block; width: 100%; height: calc(min(56.25cqw, 46dvh) + 68px); object-fit: contain; object-position: top; background: #0F172A; }
+.help-video.phone video { width: min(100%, calc(min(56dvh, 640px) * 9 / 16)); height: calc(min(56dvh, 640px) + 68px); }
+.help-video video:fullscreen { width: 100%; height: 100%; object-position: center; }
+.help-offline { margin: 0; padding: 28px 16px; text-align: center; font-weight: 600; }
+.help-video .btn { margin: 0 0 20px; }
+.help-box h3 { margin: 4px 0 8px; font-size: 18px; }
+.help-steps { margin: 0; padding-left: 26px; display: grid; gap: 8px; line-height: 1.45; font-size: 17px; }
+.help-list { display: grid; gap: 8px; }
+.help-list .btn { width: 100%; text-align: left; justify-content: flex-start; white-space: normal; border-radius: 16px; }

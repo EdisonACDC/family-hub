@@ -323,8 +323,8 @@
     en: "README.md#shift-photos-ai" };
 
   // "Come si fa": the part of the README about adding the AI, in the language of the page.
-  function guideLink(t, lang) {
-    var link = node("a", "photo-guide", t("photoHowTo"));
+  function guideLink(t, lang, text) {
+    var link = node("a", "photo-guide", text || t("photoHowTo"));
     link.href = README + (GUIDES[lang] || GUIDES.en);
     link.target = "_blank";
     link.rel = "noopener noreferrer";

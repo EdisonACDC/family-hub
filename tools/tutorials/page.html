@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Family Hub: manual and videos</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--card:#fff;--ink:#111827;--soft:#4b5563;--line:#d1d5db;--accent:#2563eb}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--card:#1e293b;--ink:#f8fafc;--soft:#cbd5e1;--line:#475569;--accent:#93c5fd}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:900px;padding:20px 16px 48px;background:var(--bg);color:var(--ink);font:18px/1.5 system-ui,"Segoe UI",sans-serif}
+h1{font-size:1.5rem;margin:0}h2{font-size:1.2rem}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+a{color:var(--accent)}
+nav a{padding:10px}nav a[aria-current]{font-weight:700;color:var(--ink);text-decoration:none}
+#film{container-type:inline-size}
+/* Room for the controls under the film: the subtitles lie on its dark band. */
+video{display:block;margin:0 auto;width:100%;height:calc(min(56.25cqw,65vh) + 68px);object-fit:contain;object-position:top;border-radius:14px;background:#0f172a}
+video.phone{--h:min(70vh,177cqw);width:calc(var(--h)*9/16);height:calc(var(--h) + 68px)}
+video:fullscreen{width:100%;height:100%;object-position:center}
+ul{list-style:none;padding:0;display:grid;gap:8px}
+li a{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);text-decoration:none;color:var(--ink)}
+li a[aria-current]{border-color:var(--accent);border-width:2px}
+li span{color:var(--soft);white-space:nowrap}
+</style>
+</head>
+<body>
+<header><h1 id="title">Family Hub</h1><nav id="langs"></nav></header>
+<main><div id="film"></div><ul id="list"></ul></main>
+<footer><a href="https://github.com/EdisonACDC/family-hub">github.com/EdisonACDC/family-hub</a> · <a href="https://ko-fi.com/edisonacdc">☕ ko-fi.com/edisonacdc</a></footer>
+<script>
+// ?v=<section>&l=<it|de|en>: one video with its subtitles. No cookies, nothing from elsewhere.
+const NAMES = { it: "Italiano", de: "Deutsch", en: "English" };
+const TITLES = { it: "Family Hub: manuale e video", de: "Family Hub: Handbuch und Videos", en: "Family Hub: manual and videos" };
+const asked = new URLSearchParams(location.search);
+const wanted = (asked.get("l") || navigator.language || "en").slice(0, 2);
+const lang = Object.hasOwn(NAMES, wanted) ? wanted : "en";
+const make = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
+document.documentElement.lang = lang;
+document.title = document.getElementById("title").textContent = TITLES[lang];
+const address = (v, l) => "?" + new URLSearchParams(v ? { v, l } : { l });
+fetch("index.json").then((answer) => answer.json()).then((data) => {
+  const chosen = Object.hasOwn(data.sections, asked.get("v") || "") ? asked.get("v") : "";
+  for (const code of Object.keys(NAMES)) {
+    const link = make("a", NAMES[code]);
+    link.href = address(chosen, code);
+    if (code === lang) link.setAttribute("aria-current", "true");
+    document.getElementById("langs").append(link);
+  }
+  if (chosen) {
+    const section = data.sections[chosen], film = make("video"), track = make("track");
+    film.controls = film.playsInline = true;
+    film.preload = "none";
+    film.poster = section.poster;
+    film.src = section.video;
+    if (section.size[1] > section.size[0]) film.className = "phone";
+    Object.assign(track, { kind: "subtitles", srclang: lang, label: NAMES[lang], src: section.subtitles[lang], default: true });
+    film.append(track);
+    document.getElementById("film").append(make("h2", section.title[lang]), film);
+  }
+  for (const [id, section] of Object.entries(data.sections)) {
+    const item = make("li"), link = make("a", "▶ " + section.title[lang]);
+    link.href = address(id, lang);
+    if (id === chosen) link.setAttribute("aria-current", "true");
+    link.append(make("span", Math.round(section.duration) + " s"));
+    item.append(link);
+    document.getElementById("list").append(item);
+  }
+});
+</script>
+</body>
+</html>

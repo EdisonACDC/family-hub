@@ -55,7 +55,14 @@ class Stack:
         self.ha = HAClient(f"http://127.0.0.1:{fake_port}/api/websocket", TOKEN)
         hub_runner = web.AppRunner(create_app(self.ha, TEST_PEERS), shutdown_timeout=0.5)
         await hub_runner.setup()
-        await web.TCPSite(hub_runner, "127.0.0.1", 0).start()
+        site = web.TCPSite(hub_runner, "127.0.0.1", 0)
+        await site.start()
+        # Browsers refuse some low ports (ERR_UNSAFE_PORT), which some systems give: another one.
+        while hub_runner.addresses[0][1] < 11000:
+            again = web.TCPSite(hub_runner, "127.0.0.1", 0)
+            await again.start()
+            await site.stop()
+            site = again
         self._runners.append(hub_runner)
         self.url = f"http://127.0.0.1:{hub_runner.addresses[0][1]}"
 

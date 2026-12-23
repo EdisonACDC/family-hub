@@ -1469,7 +1469,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
       body.appendChild(el("button", { type: "button", class: "btn list-open", "data-list": list.id, text: list.name,
         onclick: function () { openList(list); } }));
     });
-    openSheet(t("lists").replace(/^\S+\s/, ""), body, [closeButton()]);
+    openSheet(t("lists").replace(/^\S+\s/, ""), body, [closeButton()], "lists");
   }
 
   function openList(list) {
@@ -1511,7 +1511,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
       body.appendChild(el("p", { class: "note-box", text: t("listReadOnly") }));
     }
     actions.push(closeButton());
-    openSheet(list.name, body, actions);
+    openSheet(list.name, body, actions, "lists");
   }
 
   // ----- rubbish days and weather -----------------------------------------------------
@@ -1530,7 +1530,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
         });
         body.appendChild(section);
       });
-      openSheet(t("wasteTitle"), body, [closeButton()]);
+      openSheet(t("wasteTitle"), body, [closeButton()], "waste");
     }).catch(featureError);
   }
 
@@ -1580,8 +1580,11 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
 
   // ----- sheets ------------------------------------------------------------------
 
-  function openSheet(title, body, actions) {
+  // help: the section of the manual about this window ("Guarda come si fa"), if there is one.
+  function openSheet(title, body, actions, help) {
     $("sheet-title").textContent = title;
+    state.sheetHelp = help || null;
+    window.FHManual.refresh();
     var box = $("sheet-body");
     box.textContent = "";
     box.appendChild(body);
@@ -1656,7 +1659,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
         onclick: function () { removeItem(item); } }));
     }
     actions.push(el("button", { type: "button", class: "btn", text: t("close"), onclick: closeSheet }));
-    openSheet(item.title, body, actions);
+    openSheet(item.title, body, actions, "events");
   }
 
   function chips(name, options, chosen) {
@@ -1942,7 +1945,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     openSheet(item ? t("editTitle") : t("addTitle"), body, [
       save,
       el("button", { type: "button", class: "btn", text: t("cancel"), onclick: closeSheet })
-    ]);
+    ], "events");
   }
 
   // A new appointment: sent at once with its own client_id (the phone's, random), so that a
@@ -2154,7 +2157,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
         closeSheet();
         loadEvents();
       } })
-    ]);
+    ], "shifts");
   }
 
   function moveBoard(step) {
@@ -2430,7 +2433,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
   function openPhoto() {
     openSheet(t("photoTitle"), el("div", { id: "photo-body" }), [
       el("button", { type: "button", class: "btn", text: t("close"), onclick: closeSheet })
-    ]);
+    ], "shift-photo");
     $("photo-body").appendChild(photoButtons());
     loadPhoto();
   }
@@ -2652,7 +2655,20 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     $("add-button").textContent = t("add");
     $("install-again").textContent = t("installAgain");
     $("shifts-button").textContent = t("myShifts");
+    $("help-all").textContent = "▶ " + window.FHManual.title();
+    window.FHManual.refresh();
   }
+
+  // The manual shows an invited person only what this phone may use.
+  function helpWho() {
+    return { caps: {
+      add: canAdd(), lists: feature("lists"), waste: feature("waste"),
+      shifts: !!(state.me && state.me.has_shifts)
+    } };
+  }
+  window.FHManual.init({ box: "sheet", lang: function () { return state.lang; }, who: helpWho });
+  window.FHManual.place($("sheet-title"), function () { return state.sheetHelp; });
+  $("help-all").addEventListener("click", window.FHManual.list);
 
   $("tab-list").addEventListener("click", function () { state.view = "list"; render(); loadEvents(); });
   $("tab-week").addEventListener("click", function () { state.view = "week"; render(); loadEvents(); });

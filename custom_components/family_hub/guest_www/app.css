@@ -261,3 +261,22 @@ html.mode-full { font-size: 16px; }
 .photo-buttons .btn[hidden], .photo-denied[hidden], .webcam-note[hidden] { display: none; }
 .photo-warn { margin: 8px 0; padding: 8px 10px; border: 1px solid #F59E0B; border-radius: 10px; overflow-wrap: anywhere; }
 .photo-guide { color: inherit; font-weight: 700; text-decoration: underline; }
+
+/* 0.13.1: "Guarda come si fa" beside the titles, and its window. */
+.help-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.help-row > h2 { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.help-btn { width: auto; max-width: 100%; min-height: 48px; padding: 6px 14px; font-size: 0.9rem; }
+#help-overlay { z-index: 20; }
+.help-box > h2:focus { outline: none; }
+.help-video { display: grid; place-items: center; gap: 8px; margin: 8px auto 14px; border-radius: 14px; overflow: hidden; background: #0F172A; color: #F8FAFC; }
+/* Browsers write the subtitles above their controls: with room for the controls under the film, the
+   subtitles lie on the film's dark band and cover no button. */
+.help-video { container-type: inline-size; }
+.help-video video { display: block; width: 100%; height: calc(min(56.25cqw, 52vh) + 68px); object-fit: contain; object-position: top; background: #0F172A; }
+.help-video.phone video { width: min(100%, calc(min(56vh, 640px) * 9 / 16)); height: calc(min(56vh, 640px) + 68px); }
+.help-video video:fullscreen { width: 100%; height: 100%; object-position: center; }
+.help-offline { margin: 0; padding: 28px 16px; text-align: center; font-weight: 700; }
+.help-video .btn { width: auto; }
+.help-box h3 { margin: 4px 0 8px; }
+.help-steps { margin: 0 0 12px; padding-left: 28px; display: grid; gap: 10px; }
+.help-list .btn { text-align: left; }

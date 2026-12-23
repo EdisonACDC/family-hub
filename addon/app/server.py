@@ -97,6 +97,7 @@ SHIFT_PHOTO_OPS = (
     "shift_photo_undo",
     "shift_photo_confirm",
     "shift_photo_answer",
+    "shift_photo_test",
 )
 MAX_PHOTO_B64 = 3_800_000
 
@@ -552,9 +553,13 @@ class Hub:
         if kind == "state":
             result = await self.ha.call("family_hub/shift_photo", **payload)
             if child:
-                for key in ("entity", "entities", "default"):
+                for key in ("entity", "entities", "default", "test"):
                     result.pop(key, None)
             return result
+        if kind == "test" and child:
+            raise PermissionError(op)
+        if kind == "test":
+            return await self.ha.call("family_hub/shift_photo", **payload)
         if kind == "token":
             if child:
                 raise PermissionError(op)
@@ -1400,13 +1405,18 @@ async def _index(request: web.Request) -> web.Response:
         text=page,
         content_type="text/html",
         charset="utf-8",
-        headers={"Cache-Control": "no-cache"},
+        headers={"Cache-Control": "no-cache", "Content-Security-Policy": CSP},
     )
     user_id = request.headers.get(USER_HEADER)
     if user_id and test_cookie_enabled():
         response.set_cookie(USER_COOKIE, user_id, httponly=True, samesite="Strict", path="/")
     return response
 
+
+# Pictures and films: the add-on's own and the manual's, on the project's GitHub Pages. Only these
+# two kinds are limited here, so nothing else of the page changes.
+MANUAL_ORIGIN = "https://edisonacdc.github.io"
+CSP = f"img-src 'self' data: blob: {MANUAL_ORIGIN}; media-src 'self' blob: {MANUAL_ORIGIN}"
 
 # The page's own version, written into index.html when it is served.
 VERSION_MARK = "__VERSION__"

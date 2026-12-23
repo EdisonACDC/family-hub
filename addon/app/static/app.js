@@ -220,7 +220,8 @@
       $("menu-share").hidden = msg.role !== "adult";
       refreshGuestSummary();
       $("menu-btn").hidden = limited;
-      if (msg.role === "adult") openGuideIfNeeded();
+      paintHelp();
+      if (msg.role === "adult") { openGuideIfNeeded(); resumeAiGuide(); }
       // A guest is told why nothing can be changed; while waiting for Home Assistant, that.
       var guestNote = $("guest-note");
       guestNote.hidden = !limited;
@@ -273,6 +274,7 @@
     $("menu-calendars").hidden = !caps.calendar;
     $("menu-btn").hidden = false;
     $("guest-note").hidden = true;
+    paintHelp();
   }
 
   function request(payload) {
@@ -535,6 +537,7 @@
     applyStatic();
     updateClock();  // the date under the time is drawn in the new language at once
     applyTexts();  // the view buttons and the guide's own labels, drawn from the language's words
+    paintHelp();
     refreshCalendars();
     if ($("wizard-overlay") && !$("wizard-overlay").hidden) renderWizard();
   }
@@ -608,7 +611,9 @@
   function renderFilters() {
     var box = $("filters");
     box.textContent = "";
-    box.appendChild(el("h3", { class: "panel-title" }, I.f("calendarsTitle")));
+    var title = el("h3", { class: "panel-title" }, I.f("calendarsTitle"));
+    box.appendChild(title);
+    window.FHManual.place(title, "calendars");
     var list = el("div", { class: "switch-list" });
     var ordered = state.calendars.filter(function (c) { return !c.external; })
       .concat(state.calendars.filter(function (c) { return c.external; }));
@@ -2249,6 +2254,127 @@
     box.appendChild(el("p", { class: "hint" }, f("weekFromTodayHint")));
   }
 
+  // Step 7, "Turni e foto turni": who works shifts, with which shifts, and whether they are read
+  // from a photo. Kept with the draft and saved after it: a person just added has no id before.
+  function buildTurnFields(box) {
+    var f = I.f, draft = state.draft;
+    if (!draft.turns) {
+      box.appendChild(el("p", { class: "hint" }, f("loading")));
+      Promise.all([
+        request({ op: "shifts" }).catch(function () { return {}; }),
+        request({ op: "shift_photo_state" }).catch(function () { return {}; })
+      ]).then(function (both) {
+        draft.turns = { who: "", saved: both[0].shifts || {}, names: both[1].persons || {}, rows: [] };
+        if (state.draft === draft && state.wizardStep === 6) renderWizard();
+      });
+      return;
+    }
+    var turns = draft.turns;
+    var people = draft.persons.filter(function (p) { return p.name; });
+    turns.rows = turns.rows.filter(function (r) { return people.indexOf(r.person) !== -1; });
+    var row = turns.rows.filter(function (r) { return r.open; })[0];
+    var options = [["", f("turnsNobody")]].concat(people.map(function (p, i) { return [String(i), p.name]; }));
+    box.appendChild(fieldRow(f("turnsWho"), selectInput(options, row ? String(people.indexOf(row.person)) : "", function (v) {
+      turns.rows.forEach(function (r) { r.open = false; });
+      if (v !== "") turnRow(turns, people[Number(v)]).open = true;
+      renderWizard();
+    }, { id: "turns-who" })));
+    if (!row) return;
+    var cats = draft.categories.filter(function (c) { return c.name; }).map(function (c) { return [c.id || "new:" + c.name, c.name]; });
+    box.appendChild(el("h3", {}, f("turnsTypes")));
+    var list = el("div", { id: "turns-models" });
+    box.appendChild(list);
+    drawShiftRows(list, row.models, cats, renderWizard);
+    if (!row.models.length) {
+      list.appendChild(button(f("turnsExamples"), "btn", function () {
+        [["turnsMorning", "06:00", "14:00"], ["turnsAfternoon", "14:00", "22:00"], ["turnsNight", "22:00", "06:00"]].forEach(function (s) {
+          row.models.push({ id: "", name: f(s[0]), start: s[1], end: s[2], category: cats.length ? cats[0][0] : "" });
+        });
+        renderWizard();
+      }));
+    }
+    box.appendChild(el("h3", {}, f("turnsHow")));
+    var how = segmented([["photo", f("turnsPhoto")], ["hand", f("turnsHand")]], row.way, function (v) {
+      row.way = v;
+      renderWizard();
+      if (v === "photo") offerAi();
+    });
+    how.id = "turns-how";
+    box.appendChild(how);
+    if (row.way === "photo") {
+      box.appendChild(fieldRow(f("photoName"), textInput(row.name, function (v) { row.name = v; }, { id: "turns-name", maxlength: 60 })));
+      box.appendChild(el("p", { class: "hint" }, f("turnsPhotoHint")));
+      box.appendChild(button(f("aiOpen"), "btn", openAiGuide));
+    } else if (row.way === "hand") {
+      box.appendChild(el("p", { class: "hint" }, f("turnsHandHint")));
+    }
+  }
+
+  function turnRow(turns, person) {
+    var found = turns.rows.filter(function (r) { return r.person === person; })[0];
+    if (!found) {
+      var name = ((turns.names[person.id] || {}).name) || "";
+      found = { person: person, models: (turns.saved[person.id] || []).map(function (m) { return Object.assign({}, m); }),
+        way: name ? "photo" : "", name: name };
+      turns.rows.push(found);
+    }
+    return found;
+  }
+
+  // "Sì, leggi i turni da una foto" with no AI to read them: the steps to get one, at once.
+  function offerAi() {
+    request({ op: "shift_photo_state" }).then(function (data) {
+      var used = data.entity ? aiIds(data).indexOf(data.entity) !== -1 : !!data.default;
+      if (!used) openAiGuide();
+    }).catch(function () { openAiGuide(); });
+  }
+
+  function pause(ms) { return new Promise(function (done) { window.setTimeout(done, ms); }); }
+
+  // After the family is saved: the new people and calendars now have their ids.
+  function saveTurns(draft, known) {
+    var rows = ((draft.turns || {}).rows || []).filter(function (r) { return r.models.length || r.way === "photo"; });
+    if (!rows.length) return Promise.resolve();
+    return request({ op: "config_get" }).then(function (config) {
+      return rows.reduce(function (before, row) {
+        return before.then(function () { return saveTurnRow(row, config, known); });
+      }, Promise.resolve());
+    });
+  }
+
+  function saveTurnRow(row, config, known) {
+    var id = row.person.id || (config.persons.filter(function (p) {
+      return p.name === row.person.name.trim() && known.indexOf(p.id) === -1;
+    })[0] || {}).id;
+    if (!id) return Promise.reject(new Error("person"));
+    var models = row.models.filter(function (m) { return m.name; }).map(function (m) {
+      var fresh = config.categories.filter(function (c) { return "new:" + c.name === m.category; })[0];
+      return fresh ? Object.assign({}, m, { category: fresh.id }) : m;
+    });
+    var payload = { op: "shifts_save", person: id, shifts: models };
+    var saved = !models.length && !row.models.length ? Promise.resolve() : request(payload).then(function (reply) {
+      if (reply.confirm === undefined) return null;
+      return askFutureUpdate(reply.confirm).then(function (answer) {
+        return answer === "cancel" ? null : request(Object.assign({ apply_future: answer === "yes" }, payload));
+      });
+    });
+    var name = row.name.trim();
+    if (row.way !== "photo" || !name) return saved;
+    // Saving the family starts the integration again: the name is written until it is there.
+    var tries = 0;
+    function write() {
+      tries += 1;
+      return pause(tries === 1 ? 300 : 1000).then(function () {
+        return request({ op: "shift_photo_save", person: id, name: name });
+      }).then(function () { return pause(700); }).then(function () {
+        return request({ op: "shift_photo_state", person: id });
+      }).then(function (data) {
+        if (((data.persons || {})[id] || {}).name !== name) throw new Error("photo");
+      }).catch(function (err) { if (tries >= 8) throw err; return write(); });
+    }
+    return saved.then(write);
+  }
+
   function openWizard(step) {
     state.wizardStep = step;
     if (state.draft) {
@@ -2346,11 +2472,13 @@
     if (index === 3) buildReminderFields(body);
     if (index === 4) buildSourceFields(body);
     if (index === 5) buildScreenFields(body);
+    if (index === 6) buildTurnFields(body);
     $("wizard-error").hidden = true;
     $("wizard-back").hidden = index === 0;
     $("wizard-back").textContent = I.f("back");
     $("wizard-next").textContent = last ? I.f("save") : t("next");
     $("wizard-skip").textContent = t("skip");
+    window.FHManual.refresh();
     $("wizard-next").focus();
     // A new step starts from the top: the guide's body keeps its scroll between steps otherwise.
     // The buttons stay where they are (at the foot, always reachable).
@@ -2378,11 +2506,16 @@
   }
 
   function saveWizard() {
-    var theme = state.draft.screen.theme;
+    var draft = state.draft;
+    var theme = draft.screen.theme;
+    var known = draft.persons.map(function (p) { return p.id; }).filter(Boolean);
     request({ op: "config_save", config: draftForSave() }).then(function () {
       applyTheme(theme);
       closeWizard();
       showStatusNote(I.f("saved"));
+      saveTurns(draft, known).catch(function (err) {
+        showStatusNote(I.f("turnsNotSaved") + errorText(err));
+      });
       // The add-on subscribes to the new calendars a moment after the save.
       window.setTimeout(refreshCalendars, 2500);
     }).catch(function (err) {
@@ -3602,6 +3735,7 @@
     $("tab-photo").setAttribute("aria-selected", tab === "photo" ? "true" : "false");
     if (tab === "calendar") loadShiftMarks();
     if (tab === "photo") loadPhoto();
+    window.FHManual.refresh();
   }
 
   function loadShifts() {
@@ -3805,6 +3939,13 @@
     box.textContent = "";
     var f = I.f;
     var models = state.shiftData.shifts[state.shiftPerson] || (state.shiftData.shifts[state.shiftPerson] = []);
+    drawShiftRows(box, models, state.shiftData.categories.map(function (c) { return [c.id, c.name]; }), renderShiftModels);
+    box.appendChild(button(f("saveShifts"), "btn btn-primary", saveShiftModels));
+  }
+
+  // The shifts of a person, one row each, and "Aggiungi turno": in "Turni" and in the guide.
+  function drawShiftRows(box, models, cats, redraw) {
+    var f = I.f;
     var head = el("div", { class: "shift-row shift-head" });
     [f("shiftName"), f("shiftCode"), f("shiftStart"), f("shiftEnd"), t("calendar"), ""].forEach(function (text) {
       head.appendChild(el("span", {}, text));
@@ -3816,20 +3957,17 @@
       row.appendChild(textInput(model.code || "", function (v) { model.code = v; }, { maxlength: 20, "aria-label": f("shiftCode"), placeholder: f("shiftCode"), class: "shift-code" }));
       row.appendChild(timeInput(model.start, f("shiftStart"), function (v) { model.start = v; }));
       row.appendChild(timeInput(model.end, f("shiftEnd"), function (v) { model.end = v; }));
-      var cats = state.shiftData.categories.map(function (c) { return [c.id, c.name]; });
       row.appendChild(selectInput(cats, model.category, function (v) { model.category = v; }, { "aria-label": t("calendar") }));
       row.appendChild(button(f("remove"), "btn", function () {
         models.splice(index, 1);
-        renderShiftModels();
+        redraw();
       }));
       box.appendChild(row);
     });
     box.appendChild(button(f("addShift"), "btn", function () {
-      var cats = state.shiftData.categories;
-      models.push({ id: "", name: "", start: "07:00", end: "15:00", category: cats.length ? cats[0].id : "" });
-      renderShiftModels();
+      models.push({ id: "", name: "", start: "07:00", end: "15:00", category: cats.length ? cats[0][0] : "" });
+      redraw();
     }));
-    box.appendChild(button(f("saveShifts"), "btn btn-primary", saveShiftModels));
   }
 
   function saveShiftModels() {
@@ -3974,6 +4112,7 @@
         }, { id: "photo-entity" });
         box.appendChild(sel);
       }
+      box.appendChild(button(f("aiOpen"), "btn", openAiGuide));
     } else if (mine.ready === "no_ai") {
       box.appendChild(window.FHPhoto.noAi(f, I.lang, f("photoNoAiOther")));
     }
@@ -4047,6 +4186,178 @@
       }));
       box.appendChild(row);
     });
+  }
+
+  // ---- "Come attivo l'AI in Home Assistant?" (adults) ------------------------------------
+  // Four steps, each with the button that goes to the right place. Opened from "Foto turni"; any
+  // other place that needs the AI calls openAiGuide().
+
+  var AI_KEY_URL = "https://aistudio.google.com/apikey";
+  var AI_ADD_URL = "/config/integrations/dashboard/add?domain=google_generative_ai_conversation";
+  var AI_BACK = "fh-ai-guide";
+  var AI_BACK_MS = 3600000;
+
+  function aiIds(data) { return (data.entities || []).map(function (e) { return e.entity_id; }); }
+
+  // ``known``: the AIs there were before, so that the new one can be told apart.
+  function openAiGuide(known) {
+    if (state.role !== "adult" || invitedPanel()) return;
+    var guide = state.aiGuide = { known: Array.isArray(known) ? known : null, open: true };
+    drawAiGuide();
+    $("ai-overlay").hidden = false;
+    $("ai-close").focus();
+    if (!guide.known) {
+      guide.first = request({ op: "shift_photo_state" }).then(function (data) {
+        guide.known = aiIds(data);
+      }).catch(function () { guide.known = null; });
+    }
+  }
+
+  function closeAiGuide() {
+    if (state.aiGuide) state.aiGuide.open = false;
+    $("ai-overlay").hidden = true;
+    if (!$("shifts-overlay").hidden && !$("shifts-photo").hidden) loadPhoto();
+  }
+
+  // "Apri in Home Assistant" leaves this page (it opens in the main tab, out of the frame): the
+  // guide is there again when the person comes back.
+  function rememberAiGuide() {
+    try {
+      window.sessionStorage.setItem(AI_BACK, JSON.stringify({ at: Date.now(), known: state.aiGuide.known, wizard: packWizard() }));
+    } catch (e) { /* no storage: the guide is opened again by hand */ }
+  }
+
+  function resumeAiGuide() {
+    var kept = null;
+    try {
+      kept = JSON.parse(window.sessionStorage.getItem(AI_BACK) || "null");
+      window.sessionStorage.removeItem(AI_BACK);
+    } catch (e) { kept = null; }
+    if (!kept || Date.now() - kept.at >= AI_BACK_MS) return;
+    if (kept.wizard) unpackWizard(kept.wizard);
+    openAiGuide(kept.known);
+  }
+
+  // The setup guide that was open under it, with what was not saved yet.
+  function packWizard() {
+    if (!state.draft || $("wizard-overlay").hidden) return null;
+    var draft = Object.assign({}, state.draft);
+    if (draft.turns) {
+      draft.turns = Object.assign({}, draft.turns, { rows: draft.turns.rows.map(function (r) {
+        return Object.assign({}, r, { person: draft.persons.indexOf(r.person) });
+      }) });
+    }
+    return { draft: draft, step: state.wizardStep, theme: state.savedTheme, language: state.savedLanguage,
+      configured: state.draftConfigured, dirty: state.draftDirty };
+  }
+
+  function unpackWizard(kept) {
+    var draft = kept.draft;
+    if (draft.turns) draft.turns.rows.forEach(function (r) { r.person = draft.persons[r.person]; });
+    state.savedTheme = kept.theme;
+    state.savedLanguage = kept.language;
+    state.draftConfigured = kept.configured;
+    state.draftDirty = kept.dirty;
+    state.wizardStep = kept.step;
+    request({ op: "notify_get" }).then(loadNotifyOptions).catch(function () { /* the choices kept show */ });
+    state.draft = draft;
+    showWizard();
+  }
+
+  function drawAiGuide() {
+    var f = I.f;
+    var body = $("ai-body");
+    $("ai-title").textContent = f("aiTitle");
+    $("ai-close").textContent = f("closeLists");
+    body.textContent = "";
+    var list = el("ol", { class: "ai-steps" });
+    function step(title, text, action, note) {
+      var item = el("li", {});
+      item.appendChild(el("h3", {}, title));
+      item.appendChild(el("p", {}, text));
+      item.appendChild(action);
+      if (note) item.appendChild(note);
+      list.appendChild(item);
+    }
+    step(f("aiKeyTitle"), f("aiKeyText"),
+      el("a", { class: "btn", id: "ai-key", href: AI_KEY_URL, target: "_blank", rel: "noopener noreferrer" }, f("aiKeyButton")));
+    var add = el("a", { class: "btn", id: "ai-add", href: AI_ADD_URL, target: "_top" }, f("aiAddButton"));
+    add.addEventListener("click", rememberAiGuide);
+    step(f("aiAddTitle"), f("aiAddText"), add);
+    var check = button(f("aiCheckButton"), "btn btn-primary", checkAi);
+    check.id = "ai-check";
+    step(f("aiCheckTitle"), f("aiCheckText"), check, el("div", { class: "ai-note", id: "ai-found", role: "status" }));
+    var attempt = button(f("aiTryButton"), "btn", tryAi);
+    attempt.id = "ai-try";
+    step(f("aiTryTitle"), f("aiTryText"), attempt, el("div", { class: "ai-note", id: "ai-result", role: "status" }));
+    body.appendChild(list);
+    var other = el("p", { class: "hint" }, f("aiOther") + " ");
+    other.appendChild(window.FHPhoto.guideLink(f, I.lang, f("aiGuide")));
+    body.appendChild(other);
+    body.appendChild(el("p", { class: "hint", id: "ai-privacy" }, f("aiPrivacy")));
+  }
+
+  // The new AI is selected by itself. One that already works is left alone; with several and none
+  // new, the person chooses.
+  function checkAi() {
+    var f = I.f;
+    var guide = state.aiGuide;
+    var note = $("ai-found");
+    $("ai-check").disabled = true;
+    note.textContent = f("aiChecking");
+    $("ai-result").textContent = "";
+    function choose(entity) {
+      return request({ op: "shift_photo_save", entity: entity.entity_id }).then(function () {
+        note.textContent = f("aiFound").replace("{name}", function () { return entity.name; });
+      });
+    }
+    Promise.resolve(guide.first).then(function () { return request({ op: "shift_photo_state" }); }).then(function (data) {
+      if (state.aiGuide !== guide) return null;
+      var all = data.entities || [];
+      var fresh = guide.known ? all.filter(function (e) { return guide.known.indexOf(e.entity_id) < 0; }) : [];
+      var used = data.entity ? all.filter(function (e) { return e.entity_id === data.entity; })[0] : data.default;
+      guide.known = aiIds(data);
+      if (!all.length) { note.textContent = f("aiNone"); return null; }
+      if (fresh.length === 1) return choose(fresh[0]);
+      if (!fresh.length && used) {
+        note.textContent = f("aiInUse").replace("{name}", function () { return used.name; });
+        return null;
+      }
+      if (all.length === 1) return choose(all[0]);
+      note.textContent = f("aiMany");
+      var row = el("div", { class: "ai-choices" });
+      (fresh.length ? fresh : all).forEach(function (e) {
+        row.appendChild(button(e.name, "btn", function () { choose(e).catch(failed); }));
+      });
+      note.appendChild(row);
+      return null;
+    }).catch(failed).then(function () { if (state.aiGuide === guide) $("ai-check").disabled = false; });
+    function failed(err) { note.textContent = errorText(err); }
+  }
+
+  // The AI may need longer than the connection waits: the add-on starts the trial, then asks.
+  function tryAi() {
+    var f = I.f;
+    var guide = state.aiGuide;
+    var note = $("ai-result");
+    var why = { ok: "aiWorks", no_ai: "aiNoAi", key: "aiBadKey", permission: "aiBadPermission", model: "aiBadModel", vision: "aiBadVision" };
+    var until = Date.now() + 120000;
+    $("ai-try").disabled = true;
+    note.textContent = f("aiTrying");
+    function done(text) {
+      if (state.aiGuide !== guide) return;
+      note.textContent = text;
+      $("ai-try").disabled = false;
+    }
+    function ask() {
+      if (state.aiGuide !== guide || !guide.open) return;
+      request({ op: "shift_photo_state" }).then(function (data) {
+        var status = (data.test || {}).status;
+        if (status === "running" && Date.now() < until) { window.setTimeout(ask, 1500); return; }
+        done(f(why[status] || "aiBusy"));
+      }).catch(function (err) { done(errorText(err)); });
+    }
+    request({ op: "shift_photo_test" }).then(ask).catch(function (err) { done(errorText(err)); });
   }
 
   // The photo is drawn again smaller (photo.js) and sent as base64; the AI's answer arrives as a
@@ -5903,7 +6214,41 @@
     document.querySelector("[data-act='snooze'][data-minutes='60']").textContent = t("snooze1h");
   }
 
+  // ---- "Guarda come si fa" (manual.js): the video and the text of each window ----------------
+
+  // The guide's steps, in order: each has its own video (the last one is about the AI and the photo).
+  var GUIDE_HELP = ["setup", "people", "calendars", "reminders", "external", "screen", "shift-photo"];
+
+  function helpWho() {
+    if (invitedPanel()) return { caps: (state.me && state.me.caps) || {} };
+    if (state.role === "adult") return { adult: true };
+    // A child and the shared screen: not the windows their menu does not have.
+    var hidden = [];
+    if ($("menu-shifts").hidden) hidden.push("shifts", "shift-photo");
+    if ($("menu-notify").hidden) hidden.push("reminders");
+    return { hidden: hidden };
+  }
+
+  function placeHelp() {
+    window.FHManual.init({ lang: function () { return I.lang; }, who: helpWho });
+    [["event-title", "events"], ["shifts-title", function () { return $("shifts-photo").hidden ? "shifts" : "shift-photo"; }],
+      ["ai-title", "shift-photo"], ["ics-title", "external"], ["manual-title", "waste"], ["pickups-title", "waste"],
+      ["notify-title", "reminders"], ["share-title", "phone"], ["approvals-title", "phone"], ["todos-title", "lists"],
+      ["wizard-title", function () { return GUIDE_HELP[state.wizardStep] || null; }]].forEach(function (pair) {
+      window.FHManual.place($(pair[0]), pair[1]);
+    });
+    window.FHManual.place($("repeat-kind").closest("label"), "repeats");
+    $("menu-help").addEventListener("click", function () { toggleMenu(false); window.FHManual.list(); });
+    paintHelp();
+  }
+
+  function paintHelp() {
+    $("menu-help").textContent = window.FHManual.title();
+    window.FHManual.refresh();
+  }
+
   function init() {
+    placeHelp();
     applyTexts();
     // Hyphenation (hyphens: auto in the CSS) follows the page language.
     document.documentElement.lang = I.lang;
@@ -6008,6 +6353,7 @@
       openTodos();
     });
     $("shifts-close").addEventListener("click", closeShifts);
+    $("ai-close").addEventListener("click", closeAiGuide);
     $("menu-notify").addEventListener("click", function () {
       toggleMenu(false);
       openNotify();
@@ -6097,6 +6443,8 @@
       $("event-form").elements.end_time.disabled = e.target.checked;
     });
     document.addEventListener("keydown", function (e) {
+      // Over the others: Escape closes only this one.
+      if (e.key === "Escape" && !$("ai-overlay").hidden) { closeAiGuide(); return; }
       if (e.key === "Escape" && !$("todo-overlay").hidden) closeTodos();
       if (e.key === "Escape" && !$("shifts-overlay").hidden) closeShifts();
       if (e.key === "Escape" && !$("event-overlay").hidden) closeForm();
