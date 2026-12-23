@@ -124,9 +124,9 @@ Appointments that need approval show in Family Hub as **“1 appointment to appr
 
 ## Shifts from a photo
 
-*Beta (0.13.0b1, 0.13.0b2, 0.13.0b3).* A person writes **once** how she appears in the shift table; from then on every photo of the table that reaches Family Hub is read by **your own AI** and her shifts go into the calendar by themselves, with no confirmation screen. It works for any table: monthly or weekly, persons in rows or in columns, in any language.
+*Since 0.13.0.* A person writes **once** how she appears in the shift table; from then on every photo of the table that reaches Family Hub is read by **your own AI** and her shifts go into the calendar by themselves, with no confirmation screen. It works for any table: monthly or weekly, persons in rows or in columns, in any language.
 
-1. **Add an AI to Home Assistant** (once): the *Google Gemini*, *OpenAI* or *Ollama* integration (Settings → Devices & services). Family Hub uses its **AI Task** entity; only entities that can read pictures are offered.
+1. **Add an AI to Home Assistant** (once): the step-by-step guide is in [Shifts from a photo: add the AI](#shift-photos-ai). Family Hub uses its **AI Task** entity; only entities that can read pictures are offered.
 2. In **☰ → Shifts → Shift photo** (or, on the phone of a guest with shifts, **My shifts → Shift photo**) choose the AI, write **the name as it appears in the table** (and other spellings), and give each shift type its **code in the table** (F, S, N, “Früh”, “6-14”…). A type without a code goes by its **name**. Capital letters, spaces, dots, dashes and slashes do not matter: “M.P”, “MP” and “m-p” are the same code. **Add them automatically** is on by default.
 3. **Send a photo**, whichever way is easiest:
    - **Android “Share”**: with the web app installed, share the picture from WhatsApp, the gallery or the camera to **Family Hub**. Without internet it waits on the phone and is sent when it is back.
@@ -157,6 +157,24 @@ WhatsApp has no official interface, so Family Hub never connects to it. On Andro
 3. Start the flow and keep it allowed to run in the background.
 
 ⚠️ **Every** picture received on WhatsApp in that folder (family photos, memes, documents…) is then sent to your AI, not only the shift table. Family Hub ignores what is not a table, but the AI still sees it. If you don't want that, share only the shift table with **Share → Family Hub** instead.
+
+<a id="shift-photos-ai"></a>
+
+## Shifts from a photo: add the AI
+
+Reading the photos of the shifts needs an AI in Home Assistant. You add it **only once**, and with Google the key is free.
+
+1. **Create the key**: open <https://aistudio.google.com/apikey> with your Google account, create a free key and copy it.
+2. **Add it to Home Assistant**: Settings › Devices & services › Add integration › **Google Gemini**, paste the key and press Submit. This creates the **Google AI Task** entity (`ai_task.…`).
+3. **Choose it in Family Hub**: in the panel, **☰ › Shifts › Shift photo**, under **AI that reads the photos**. Choose it even if it is the only one.
+4. **On the phone of the person who gets the shifts**: **My shifts › Shift photo**, write how you appear in the table and press **Save**.
+
+**Good to know**
+
+- **Another AI works too** if it supports AI Task with attachments: OpenAI, Anthropic, or Ollama with a model that reads pictures. Family Hub offers only the suitable ones.
+- **Privacy of the free key**: on the free plan Google may use the data, so also the photo with your colleagues' names, to improve its services. With billing turned on in AI Studio it does not use them for this, and a photo usually costs less than 1 cent.
+- **"Busy"**: at times the free key answers that demand is too high. Family Hub tries again by itself.
+- **"The model is no longer available"**: in Google Gemini › **Google AI Task** › Reconfigure, turn off **Recommended model settings** and choose an available model (for example `gemini-3.5-flash-lite`).
 
 ## FAQ
 

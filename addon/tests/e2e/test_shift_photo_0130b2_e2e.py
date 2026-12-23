@@ -10,6 +10,7 @@ import os
 import time
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -51,8 +52,8 @@ def _photo(width: int, height: int, noise: bool = False) -> bytes:
     return out.getvalue()
 
 
-def _open(page: Page, stack: Stack) -> None:
-    page.goto(stack.url + "/?lang=it")
+def _open(page: Page, stack: Stack, lang: str = "it") -> None:
+    page.goto(f"{stack.url}/?lang={lang}")
     expect(page.locator("body[data-ready='1']")).to_be_attached(timeout=5000)
     page.locator("#menu-btn").click()
     page.locator("#menu-shifts").click()
@@ -184,3 +185,35 @@ def test_the_list_says_the_ai_is_busy_or_why_it_cannot_read(
         expect(box).to_contain_text("Non letta: mandala di nuovo")
     finally:
         stack_full.fake.photo_history = []
+
+
+@pytest.mark.parametrize(
+    ("lang", "text", "link", "anchor"),
+    [
+        ("it", "Nessuna AI disponibile", "Come si fa", "README.it.md#turni-da-foto-ai"),
+        ("en", "No AI available", "How to do it", "README.md#shift-photos-ai"),
+        ("de", "Keine KI verfügbar", "So geht es", "README.de.md#schichten-vom-foto-ki"),
+    ],
+)
+def test_without_an_ai_the_guide_is_one_tap_away(
+    stack_full: Stack, tablet: Page, lang: str, text: str, link: str, anchor: str
+) -> None:
+    fake = stack_full.fake
+    kept, fake.photo_entities = fake.photo_entities, []
+    spoken = fake.config.get("family", {})
+    fake.config["family"] = {**spoken, "language": lang}  # the panel speaks this
+    try:
+        _open(tablet, stack_full, lang)
+        warn = tablet.locator("#photo-noai")
+        expect(warn).to_contain_text(text)
+        expect(warn.locator("a")).to_have_text(link)
+        expect(warn.locator("a")).to_have_attribute(
+            "href", f"https://github.com/EdisonACDC/family-hub/blob/main/{anchor}"
+        )
+        # The place it points to is in that README.
+        name, place = anchor.split("#")
+        readme = (Path(__file__).resolve().parents[3] / name).read_text("utf-8")
+        assert readme.count(f'<a id="{place}"></a>') == 1
+    finally:
+        fake.photo_entities = kept
+        fake.config["family"] = spoken

@@ -105,6 +105,7 @@
       photoQueued: "Foto salvata: la invio appena c'è internet.", photoWaiting: "Foto in attesa di invio: {n}",
       photoNoName: "Prima scrivi come compari nella tabella (I miei turni › Foto turni).",
       photoNoAi: "Chi gestisce Family Hub deve ancora scegliere l'AI che legge le foto.",
+      photoHowTo: "Come si fa",
       photoTooLarge: "La foto è troppo grande (al massimo 10 MB).", photoNotImage: "Questo file non è una foto.",
       photoForbidden: "Da questo telefono non puoi mandare foto dei turni.", photoError: "Non è stato possibile mandare la foto.",
       photoDone: "Turni di {months} inseriti: {days} giorni", photoDoneDoubts: "Turni di {months} inseriti: {days} giorni ({doubts} da controllare)",
@@ -251,6 +252,7 @@ month: "Mese", lists: "🛒 Liste", waste: "🗑️ Rifiuti", everyone: "Tutti",
       photoQueued: "Photo saved: I send it as soon as there is internet.", photoWaiting: "Photos waiting to be sent: {n}",
       photoNoName: "First write how you appear in the table (My shifts › Shift photo).",
       photoNoAi: "Whoever manages Family Hub still has to choose the AI that reads the photos.",
+      photoHowTo: "How to do it",
       photoTooLarge: "The photo is too big (10 MB at most).", photoNotImage: "This file is not a photo.",
       photoForbidden: "You cannot send shift photos from this phone.", photoError: "The photo could not be sent.",
       photoDone: "Shifts for {months} added: {days} days", photoDoneDoubts: "Shifts for {months} added: {days} days ({doubts} to check)",
@@ -397,6 +399,7 @@ month: "Month", lists: "🛒 Lists", waste: "🗑️ Rubbish", everyone: "Everyo
       photoQueued: "Foto gespeichert: Ich sende es, sobald Internet da ist.", photoWaiting: "Fotos warten auf das Senden: {n}",
       photoNoName: "Schreibe zuerst, wie du im Plan steht (Meine Schichten › Schicht-Foto).",
       photoNoAi: "Wer Family Hub verwaltet, muss noch die KI wählen, die die Fotos liest.",
+      photoHowTo: "So geht es",
       photoTooLarge: "Das Foto ist zu groß (höchstens 10 MB).", photoNotImage: "Diese Datei ist kein Foto.",
       photoForbidden: "Von diesem Handy kannst du keine Schicht-Fotos senden.", photoError: "Das Foto konnte nicht gesendet werden.",
       photoDone: "Schichten für {months} eingetragen: {days} Tage", photoDoneDoubts: "Schichten für {months} eingetragen: {days} Tage ({doubts} zu prüfen)",
@@ -2329,7 +2332,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
         refreshPhotoCard();
       } else {
         toast(photoReason(result.error));
-        if (result.error === "no_name") openPhoto();
+        if (result.error === "no_name" || result.error === "no_ai") openPhoto();
       }
     });
   }
@@ -2446,6 +2449,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     body.textContent = "";
     var settings = data.settings || {};
     body.appendChild(el("p", { class: "photo-hint", text: t("photoHint") }));
+    if (data.ready === "no_ai") body.appendChild(window.FHPhoto.noAi(t, state.lang, t("photoNoAi")));
     body.appendChild(photoButtons());
     var name = el("input", { type: "text", id: "photo-name", maxlength: "60", value: settings.name || "", autocomplete: "off" });
     var aliases = el("input", { type: "text", id: "photo-aliases", value: (settings.aliases || []).join(", "), autocomplete: "off" });
@@ -2508,7 +2512,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
       else if (result.queued) toast(t("photoQueued"));
       else if (result.error) {
         toast(photoReason(result.error));
-        if (result.error === "no_name") openPhoto();
+        if (result.error === "no_name" || result.error === "no_ai") openPhoto();
       }
     });
   }

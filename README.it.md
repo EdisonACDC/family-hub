@@ -112,9 +112,9 @@ Gli appuntamenti aggiunti «da approvare» compaiono in Family Hub con l'avviso 
 
 ## Turni da foto
 
-*Beta (0.13.0b1, 0.13.0b2, 0.13.0b3).* Una persona scrive **una sola volta** come compare nella tabella dei turni; da quel momento ogni foto della tabella che arriva a Family Hub viene letta dalla **tua AI** e i suoi turni entrano nel calendario da soli, senza schermata di conferma. Funziona con qualsiasi tabella: mensile o settimanale, persone in righe o in colonne, in qualsiasi lingua.
+*Dalla versione 0.13.0.* Una persona scrive **una sola volta** come compare nella tabella dei turni; da quel momento ogni foto della tabella che arriva a Family Hub viene letta dalla **tua AI** e i suoi turni entrano nel calendario da soli, senza schermata di conferma. Funziona con qualsiasi tabella: mensile o settimanale, persone in righe o in colonne, in qualsiasi lingua.
 
-1. **Aggiungi un'AI a Home Assistant** (una volta): l'integrazione *Google Gemini*, *OpenAI* o *Ollama* (Impostazioni → Dispositivi e servizi). Family Hub usa la sua entità **AI Task**; sono proposte solo quelle che sanno leggere le immagini.
+1. **Aggiungi un'AI a Home Assistant** (una volta): la guida passo passo è in [Turni da foto: aggiungere l'AI](#turni-da-foto-ai). Family Hub usa la sua entità **AI Task**; sono proposte solo quelle che sanno leggere le immagini.
 2. In **☰ → Turni → Foto turni** (o, sul telefono di un ospite con i turni, **I miei turni → Foto turni**) scegli l'AI, scrivi **il nome come compare nella tabella** (e le altre grafie) e dai a ogni tipo di turno il suo **codice nella tabella** (F, S, N, «Früh», «6-14»…). Un tipo senza codice vale con il suo **nome**. Maiuscole, spazi, punti, trattini e barre non contano: «M.P», «MP» e «m-p» sono lo stesso codice. **Inserisci in automatico** è attivo di default.
 3. **Manda una foto**, nel modo più comodo:
    - **«Condividi» di Android**: con la web app installata, condividi l'immagine da WhatsApp, dalla galleria o dalla fotocamera con **Family Hub**. Senza internet resta sul telefono e parte appena torna la rete.
@@ -145,6 +145,24 @@ WhatsApp non ha un'interfaccia ufficiale, quindi Family Hub non si collega mai. 
 3. Avvia il flusso e lascialo libero di funzionare in background.
 
 ⚠️ **Ogni** immagine ricevuta su WhatsApp in quella cartella (foto di famiglia, meme, documenti…) viene poi mandata alla tua AI, non solo la tabella dei turni. Family Hub ignora ciò che non è una tabella, ma l'AI la vede comunque. Se non lo vuoi, condividi solo la tabella con **Condividi → Family Hub**.
+
+<a id="turni-da-foto-ai"></a>
+
+## Turni da foto: aggiungere l'AI
+
+Per leggere le foto dei turni serve un'AI in Home Assistant. Si aggiunge **una volta sola**, e con Google la chiave è gratuita.
+
+1. **Crea la chiave**: apri <https://aistudio.google.com/apikey> con il tuo account Google, crea una chiave gratuita e copiala.
+2. **Aggiungila a Home Assistant**: Impostazioni › Dispositivi e servizi › Aggiungi integrazione › **Google Gemini**, incolla la chiave e premi Invia. Nasce l'entità **Google AI Task** (`ai_task.…`).
+3. **Sceglila in Family Hub**: nel pannello, **☰ › Turni › Foto turni**, alla voce **AI che legge le foto**. Va scelta anche se è l'unica.
+4. **Sul telefono di chi riceve i turni**: **I miei turni › Foto turni**, scrivi come compari nella tabella e premi **Salva**.
+
+**Da sapere**
+
+- **Va bene anche un'altra AI** che supporta AI Task con allegati: OpenAI, Anthropic, oppure Ollama con un modello che legge le immagini. Family Hub propone solo quelle adatte.
+- **Privacy della chiave gratuita**: con il piano gratuito Google può usare i dati, quindi anche la foto con i nomi dei colleghi, per migliorare i suoi servizi. Attivando la fatturazione su AI Studio non li usa per questo, e una foto costa di solito meno di 1 centesimo.
+- **«Occupato»**: a volte la chiave gratuita risponde che c'è troppa richiesta. Family Hub riprova da solo.
+- **«Il modello non è più disponibile»**: in Google Gemini › **Google AI Task** › Riconfigura, togli **Impostazioni consigliate** e scegli un modello disponibile (per esempio `gemini-3.5-flash-lite`).
 
 ## Domande frequenti
 

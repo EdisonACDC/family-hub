@@ -259,3 +259,5 @@ html.mode-full { font-size: 16px; }
 .webcam-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .webcam-actions .btn { flex: 1 1 10rem; min-height: 52px; }
 .photo-buttons .btn[hidden], .photo-denied[hidden], .webcam-note[hidden] { display: none; }
+.photo-warn { margin: 8px 0; padding: 8px 10px; border: 1px solid #F59E0B; border-radius: 10px; overflow-wrap: anywhere; }
+.photo-guide { color: inherit; font-weight: 700; text-decoration: underline; }

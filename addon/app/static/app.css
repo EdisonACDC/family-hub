@@ -1845,3 +1845,4 @@ html, body { overflow-x: hidden; max-width: 100%; }
 .webcam-note { margin: 0; color: #fff; overflow-wrap: anywhere; }
 .webcam-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .webcam-actions .btn { flex: 1 1 10rem; min-height: 52px; }
+.photo-guide { color: inherit; font-weight: 700; text-decoration: underline; }

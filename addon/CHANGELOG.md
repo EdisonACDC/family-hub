@@ -1,5 +1,46 @@
 # Changelog: Family Hub UI (add-on)
 
+## 0.13.0
+
+### Italiano
+
+Stabile. Riassume le beta 0.13.0b1–b3; nessuna modifica incompatibile.
+
+- **Turni inseriti in automatico da una foto**: ogni persona scrive una volta il suo nome nella tabella dei turni; poi basta una foto della tabella e i suoi turni entrano nel calendario, senza conferma (si può disattivare). Va bene qualsiasi tabella, mensile o settimanale, in qualsiasi lingua. Entrano solo i turni certi, solo nei giorni della foto.
+- **La foto si manda da qualsiasi dispositivo**: **Condividi** da WhatsApp su Android (con la web app installata), i pulsanti **📸 Scatta foto** e **🖼️ Dalla galleria / file** su Android, iPhone e PC; al computer anche con la **webcam** (in `https`), **trascinando** la foto o **incollandola** con Ctrl+V. Su iPhone si usano i due pulsanti: iOS non permette «Condividi» verso le web app. Ci sono anche un indirizzo segreto per persona e l'azione `family_hub.import_shifts_from_image`.
+- **La legge l'AI Task che scegli tu** (Google Gemini, OpenAI, Anthropic, Ollama…). La guida passo passo, con la chiave gratuita di Google, è nel README: [Turni da foto: aggiungere l'AI](https://github.com/EdisonACDC/family-hub/blob/main/README.it.md#turni-da-foto-ai). Il link «Come si fa» compare anche nella web app e nel pannello finché manca l'AI.
+- **Codici sconosciuti**: arriva una domanda («che turno è?») e la risposta viene ricordata per le foto successive.
+- **Codici con il punto**: maiuscole, spazi, punti, trattini e barre non contano («M.P» = «MP»). Un tipo senza codice vale con il suo nome. Si riconoscono gli scambi 1/I/l e 0/O se va bene un solo tipo; due tipi uguali senza punti restano una domanda.
+- **Annulla per 7 giorni**: ripristina esattamente i turni di prima.
+- **AI occupata**: Family Hub riprova da solo dopo 1, 5 e 15 minuti e lo mostra in «Ultime foto». Se non riesce, o se l'AI scelta non si può usare, avvisa la persona e gli adulti con il motivo.
+- **Privacy**: la foto va solo all'AI scelta e non viene mai salvata: resta in memoria, con un file temporaneo privato solo durante la lettura. Prima dell'invio dall'app viene ridotta e ripulita della posizione GPS (tranne le HEIC che il browser non sa leggere, inviate così come sono). Il telefono di un ospite manda foto solo per la propria persona e solo con i turni attivi.
+
+### English
+
+Stable. Sums up the betas 0.13.0b1–b3; no breaking changes.
+
+- **Shifts put in the calendar automatically from a photo**: each person writes once her name in the shift table; then a photo of the table is enough and her shifts go into the calendar with no confirmation (this can be turned off). Any table works, monthly or weekly, in any language. Only certain shifts go in, only on the days in the photo.
+- **Send the photo from any device**: **Share** from WhatsApp on Android (with the web app installed), the **📸 Take a photo** and **🖼️ From gallery / file** buttons on Android, iPhone and PC; on a computer also with the **webcam** (over `https`), by **dropping** the photo or **pasting** it with Ctrl+V. On iPhone use the two buttons: iOS does not allow "Share" to web apps. There are also a secret address per person and the `family_hub.import_shifts_from_image` action.
+- **It is read by the AI Task you choose** (Google Gemini, OpenAI, Anthropic, Ollama…). The step-by-step guide, with Google's free key, is in the README: [Shifts from a photo: add the AI](https://github.com/EdisonACDC/family-hub/blob/main/README.md#shift-photos-ai). The "How to do it" link is also in the web app and the panel as long as the AI is missing.
+- **Unknown codes**: a question arrives ("which shift is that?") and the answer is remembered for the next photos.
+- **Codes with a dot**: capital letters, spaces, dots, dashes and slashes do not matter ("M.P" = "MP"). A type without a code goes by its name. Mixed-up 1/I/l and 0/O are recognised if only one type fits; two types equal without dots stay a question.
+- **Undo for 7 days**: puts back exactly the previous shifts.
+- **AI busy**: Family Hub tries again by itself after 1, 5 and 15 minutes and shows it in "Latest photos". If it cannot read the photo, or the chosen AI cannot be used, the person and the adults are told why.
+- **Privacy**: the photo goes only to the chosen AI and is never saved: it stays in memory, with a private temporary file only while it is read. Before the app sends it, it is made smaller and cleaned of its GPS position (except HEIC photos the browser cannot read, sent as they are). A guest's phone sends photos only for its own person and only with shifts on.
+
+### Deutsch
+
+Stabil. Fasst die Betas 0.13.0b1–b3 zusammen; keine inkompatiblen Änderungen.
+
+- **Schichten automatisch aus einem Foto**: Jede Person schreibt einmal ihren Namen im Schichtplan; danach genügt ein Foto des Plans und ihre Schichten kommen ohne Rückfrage in den Kalender (abschaltbar). Jeder Plan funktioniert, monatlich oder wöchentlich, in jeder Sprache. Eingetragen werden nur sichere Schichten, nur an den Tagen des Fotos.
+- **Foto von jedem Gerät senden**: **Teilen** aus WhatsApp unter Android (mit installierter Web-App), die Schaltflächen **📸 Foto aufnehmen** und **🖼️ Aus Galerie / Datei** auf Android, iPhone und PC; am Computer auch mit der **Webcam** (über `https`), durch **Hineinziehen** oder **Einfügen** mit Strg+V. Auf dem iPhone nutzt man die beiden Schaltflächen: iOS erlaubt kein „Teilen“ an Web-Apps. Dazu gibt es eine geheime Adresse pro Person und die Aktion `family_hub.import_shifts_from_image`.
+- **Gelesen wird es von der AI Task deiner Wahl** (Google Gemini, OpenAI, Anthropic, Ollama …). Die Anleitung Schritt für Schritt, mit dem kostenlosen Schlüssel von Google, steht in der README: [Schichten vom Foto: die KI hinzufügen](https://github.com/EdisonACDC/family-hub/blob/main/README.de.md#schichten-vom-foto-ki). Der Link „So geht es“ erscheint auch in der Web-App und im Panel, solange die KI fehlt.
+- **Unbekannte Kürzel**: Es kommt eine Frage („Welche Schicht ist das?“) und die Antwort wird für die nächsten Fotos gemerkt.
+- **Kürzel mit Punkt**: Großbuchstaben, Leerzeichen, Punkte, Striche und Schrägstriche zählen nicht („M.P“ = „MP“). Eine Schichtart ohne Kürzel gilt mit ihrem Namen. Verwechslungen von 1/I/l und 0/O werden erkannt, wenn nur eine Schichtart passt; zwei ohne Punkte gleiche Schichtarten bleiben eine Frage.
+- **7 Tage lang rückgängig**: stellt genau die vorherigen Schichten wieder her.
+- **KI ausgelastet**: Family Hub versucht es von selbst nach 1, 5 und 15 Minuten erneut und zeigt es in „Letzte Fotos“. Klappt es nicht oder ist die gewählte KI nicht nutzbar, erfahren die Person und die Erwachsenen den Grund.
+- **Datenschutz**: Das Foto geht nur an die gewählte KI und wird nie gespeichert: Es bleibt im Speicher, mit einer privaten temporären Datei nur während des Lesens. Vor dem Senden aus der App wird es verkleinert und von der GPS-Position befreit (außer HEIC-Fotos, die der Browser nicht lesen kann; sie werden unverändert gesendet). Das Handy eines Gastes sendet Fotos nur für die eigene Person und nur mit eingeschalteten Schichten.
+
 ## 0.13.0b3 (beta)
 
 ### Italiano

@@ -316,7 +316,30 @@
     });
   }
 
+  // ----- no AI yet ----------------------------------------------------------------------------
+
+  var README = "https://github.com/EdisonACDC/family-hub/blob/main/";
+  var GUIDES = { it: "README.it.md#turni-da-foto-ai", de: "README.de.md#schichten-vom-foto-ki",
+    en: "README.md#shift-photos-ai" };
+
+  // "Come si fa": the part of the README about adding the AI, in the language of the page.
+  function guideLink(t, lang) {
+    var link = node("a", "photo-guide", t("photoHowTo"));
+    link.href = README + (GUIDES[lang] || GUIDES.en);
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    return link;
+  }
+
+  function noAi(t, lang, text) {
+    var box = node("p", "photo-warn", text + " ");
+    box.id = "photo-noai";
+    box.appendChild(guideLink(t, lang));
+    return box;
+  }
+
   root.FHPhoto = {
+    guideLink: guideLink, noAi: noAi,
     prepare: prepare, buttons: buttons, dropAndPaste: dropAndPaste, webcam: webcam,
     platform: platform, isMobile: isMobile, canTake: canTake
   };

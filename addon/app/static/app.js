@@ -3861,7 +3861,6 @@
 
   // The connection of the panel takes 4 MB at most, and base64 makes a photo a third bigger.
   var PHOTO_BYTES = 2700000;
-  var AI_HELP = "https://www.home-assistant.io/integrations/ai_task/";
 
   function photoMonth(key) {
     var p = String(key).split("-");
@@ -3890,7 +3889,11 @@
 
   function photoFail(err) {
     var map = { no_name: "photoNoName", no_ai: "photoNoAi", too_large: "photoTooLarge", not_image: "photoNotImage", heic_large: "photoHeicLarge" };
-    $("shifts-error").textContent = I.f(map[err && err.code] || "photoError");
+    var key = map[err && err.code] || "photoError";
+    var missing = key === "photoNoAi";
+    if (missing && (state.role !== "adult" || invitedPanel())) key = "photoNoAiOther";
+    $("shifts-error").textContent = I.f(key) + (missing ? " " : "");
+    if (missing) $("shifts-error").appendChild(window.FHPhoto.guideLink(I.f, I.lang));
     $("shifts-error").hidden = false;
   }
 
@@ -3959,10 +3962,7 @@
     if (adult) {
       var entities = data.entities || [];
       if (!entities.length) {
-        var none = el("p", { class: "photo-warn", id: "photo-noai" }, f("photoNoEntity") + " ");
-        var link = el("a", { href: AI_HELP, target: "_blank", rel: "noopener noreferrer" }, f("photoNoEntityLink"));
-        none.appendChild(link);
-        box.appendChild(none);
+        box.appendChild(window.FHPhoto.noAi(f, I.lang, f("photoNoEntity")));
       } else {
         box.appendChild(el("label", { for: "photo-entity" }, f("photoEntity")));
         var options = [["", "—"]].concat(entities.map(function (e) { return [e.entity_id, e.name]; }));
@@ -3971,6 +3971,8 @@
         }, { id: "photo-entity" });
         box.appendChild(sel);
       }
+    } else if (mine.ready === "no_ai") {
+      box.appendChild(window.FHPhoto.noAi(f, I.lang, f("photoNoAiOther")));
     }
 
     // What is being written survives the list drawn again while the AI is reading.

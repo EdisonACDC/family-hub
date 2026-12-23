@@ -112,9 +112,9 @@ Termine, die bestätigt werden müssen, zeigt Family Hub mit **„1 Termin warte
 
 ## Schichten vom Foto
 
-*Beta (0.13.0b1, 0.13.0b2, 0.13.0b3).* Eine Person schreibt **einmal**, wie sie im Schichtplan steht; danach wird jedes Foto des Plans, das Family Hub erreicht, von **deiner eigenen KI** gelesen und ihre Schichten kommen von allein in den Kalender, ohne Bestätigungsbildschirm. Es funktioniert mit jedem Plan: monatlich oder wöchentlich, Personen in Zeilen oder Spalten, in jeder Sprache.
+*Seit 0.13.0.* Eine Person schreibt **einmal**, wie sie im Schichtplan steht; danach wird jedes Foto des Plans, das Family Hub erreicht, von **deiner eigenen KI** gelesen und ihre Schichten kommen von allein in den Kalender, ohne Bestätigungsbildschirm. Es funktioniert mit jedem Plan: monatlich oder wöchentlich, Personen in Zeilen oder Spalten, in jeder Sprache.
 
-1. **Füge Home Assistant eine KI hinzu** (einmalig): die Integration *Google Gemini*, *OpenAI* oder *Ollama* (Einstellungen → Geräte & Dienste). Family Hub nutzt deren **AI-Task**-Entität; angeboten werden nur Entitäten, die Bilder lesen können.
+1. **Füge Home Assistant eine KI hinzu** (einmalig): Die Anleitung Schritt für Schritt steht unter [Schichten vom Foto: die KI hinzufügen](#schichten-vom-foto-ki). Family Hub nutzt deren **AI-Task**-Entität; angeboten werden nur Entitäten, die Bilder lesen können.
 2. Unter **☰ → Schichten → Schicht-Foto** (oder auf dem Handy eines Gastes mit Schichten: **Meine Schichten → Schicht-Foto**) wähle die KI, schreibe **den Namen, wie er im Plan steht** (und andere Schreibweisen) und gib jeder Schichtart ihr **Kürzel im Plan** (F, S, N, „Früh“, „6-14“…). Eine Schichtart ohne Kürzel gilt mit ihrem **Namen**. Großbuchstaben, Leerzeichen, Punkte, Striche und Schrägstriche zählen nicht: „M.P“, „MP“ und „m-p“ sind dasselbe Kürzel. **Automatisch eintragen** ist standardmäßig an.
 3. **Foto senden**, wie es am bequemsten ist:
    - **Android „Teilen“**: mit installierter Web-App das Bild aus WhatsApp, Galerie oder Kamera mit **Family Hub** teilen. Ohne Internet bleibt es auf dem Handy und wird gesendet, sobald das Netz wieder da ist.
@@ -145,6 +145,24 @@ WhatsApp hat keine offizielle Schnittstelle, deshalb verbindet sich Family Hub n
 3. Starte den Ablauf und lass ihn im Hintergrund laufen.
 
 ⚠️ **Jedes** in WhatsApp empfangene Bild in diesem Ordner (Familienfotos, Memes, Dokumente …) wird dann an deine KI gesendet, nicht nur der Schichtplan. Family Hub ignoriert, was kein Plan ist, aber die KI sieht es trotzdem. Wenn du das nicht willst, teile nur den Schichtplan mit **Teilen → Family Hub**.
+
+<a id="schichten-vom-foto-ki"></a>
+
+## Schichten vom Foto: die KI hinzufügen
+
+Um Schicht-Fotos zu lesen, braucht Home Assistant eine KI. Du fügst sie **nur einmal** hinzu, und bei Google ist der Schlüssel kostenlos.
+
+1. **Schlüssel erstellen**: Öffne <https://aistudio.google.com/apikey> mit deinem Google-Konto, erstelle einen kostenlosen Schlüssel und kopiere ihn.
+2. **In Home Assistant hinzufügen**: Einstellungen › Geräte & Dienste › Integration hinzufügen › **Google Gemini**, Schlüssel einfügen und absenden. Dabei entsteht die Entität **Google AI Task** (`ai_task.…`).
+3. **In Family Hub wählen**: im Panel unter **☰ › Schichten › Schicht-Foto** bei **KI, die die Fotos liest**. Wähle sie auch dann, wenn es die einzige ist.
+4. **Auf dem Handy der Person, die die Schichten bekommt**: **Meine Schichten › Schicht-Foto**, schreibe, wie du im Plan stehst, und tippe auf **Speichern**.
+
+**Gut zu wissen**
+
+- **Auch eine andere KI geht**, wenn sie AI Task mit Anhängen unterstützt: OpenAI, Anthropic oder Ollama mit einem Modell, das Bilder liest. Family Hub bietet nur passende an.
+- **Datenschutz beim kostenlosen Schlüssel**: Im kostenlosen Tarif darf Google die Daten, also auch das Foto mit den Namen der Kollegen, zur Verbesserung seiner Dienste nutzen. Mit aktivierter Abrechnung in AI Studio geschieht das nicht, und ein Foto kostet meist weniger als 1 Cent.
+- **„Ausgelastet“**: Manchmal meldet der kostenlose Schlüssel zu hohe Nachfrage. Family Hub versucht es von selbst erneut.
+- **„Das Modell ist nicht mehr verfügbar“**: Schalte unter Google Gemini › **Google AI Task** › Neu konfigurieren die **empfohlenen Einstellungen** aus und wähle ein verfügbares Modell (zum Beispiel `gemini-3.5-flash-lite`).
 
 ## Häufige Fragen
 

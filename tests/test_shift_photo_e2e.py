@@ -42,6 +42,7 @@ ANDROID = (
     "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) "
     "Chrome/131.0.0.0 Mobile Safari/537.36"
 )
+GUIDE = "https://github.com/EdisonACDC/family-hub/blob/main/README.it.md#turni-da-foto-ai"
 CAMERA = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"]
 HEIC = b"\x00\x00\x00\x18ftypheic" + b"no browser here can read this" * 20
 
@@ -131,6 +132,15 @@ async def _panel(page: Any, hass: HomeAssistant, seen: list[int], idle: Any) -> 
         assert over <= 0, (width, over)
     await undo.first.click()
     assert await _wait(lambda: len(_shift_events(hass)) == 0)
+
+
+async def _no_ai(page: Any) -> None:
+    warn = page.locator("#photo-noai")
+    await warn.wait_for()
+    assert "Chi gestisce Family Hub deve ancora scegliere l'AI" in await warn.inner_text()
+    link = warn.locator("a", has_text="Come si fa")
+    assert await link.get_attribute("href") == GUIDE
+    assert await link.get_attribute("rel") == "noopener noreferrer"
 
 
 async def _buttons_everywhere(page: Any) -> None:
@@ -420,6 +430,11 @@ async def test_shifts_from_a_photo(
                     await page.click("#photo-button")
                 await page.wait_for_selector("#photo-name")
                 await (_on_a_pc if pc else _on_a_phone)(page, context, pictures, idle)
+                if mode == "full" and not pc:
+                    await _entry(hass).runtime_data.shift_photo.async_save_entity("")
+                    await page.click("#tab-models")
+                    await page.click("#tab-photo")
+                    await _no_ai(page)
                 assert problems == []
                 return
 
@@ -507,7 +522,19 @@ async def test_shifts_from_a_photo(
             )
             assert refused == {"error": "not_image"}
 
-            # ----- 6. layout, 320 to 1920 px -----
+            # ----- 6. no AI chosen: it says so, with the guide in the language of the page -----
+            await _entry(hass).runtime_data.shift_photo.async_save_entity("")
+            await page.click("#photo-button")
+            await _no_ai(page)
+            await page.set_input_files(
+                "#photo-file",
+                {"name": "x.jpg", "mimeType": "image/jpeg", "buffer": _photo(blue=90)},
+            )
+            await page.wait_for_selector("#toast:has-text('deve ancora scegliere')")
+            await _entry(hass).runtime_data.shift_photo.async_save_entity("ai_task.fake")
+            await hass.async_block_till_done()
+
+            # ----- 7. layout, 320 to 1920 px -----
             await page.reload()
             await page.wait_for_selector("#photo-button:not([hidden])")
             for width in WIDTHS:
@@ -529,7 +556,7 @@ async def test_shifts_from_a_photo(
                 assert box[0] >= -1 and box[1] <= box[2] + 1, (width, box)
             await page.set_viewport_size(PHONE)
 
-            # ----- 7. "Scatta foto" and "Galleria" on the phone -----
+            # ----- 8. "Scatta foto" and "Galleria" on the phone -----
             await _on_a_phone(page, context, pictures, idle)
             assert problems == []
         finally:
