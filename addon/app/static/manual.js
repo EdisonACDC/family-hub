@@ -6,6 +6,11 @@
  * project's GitHub Pages and nothing is asked of it until somebody opens a section's window:
  * then its picture, and the film only when "play" is pressed. No cookies, no other service.
  *
+ * GitHub is never told where Family Hub is opened from. The page sends no referrer, and the
+ * subtitles are not asked of GitHub: a file of theirs would need "crossorigin", and then the
+ * browser sends this page's address as Origin. They are the texts here, at the times that
+ * manual.json gives (the films are made to follow them); each language has its own film.
+ *
  * The page says who is looking: a child or an invited person sees only what they can use.
  */
 (function (root) {
@@ -154,17 +159,11 @@
     film.controls = true;
     film.setAttribute("playsinline", "");
     film.preload = "none";
-    film.crossOrigin = "anonymous";  // the subtitles come from there too; no cookies are sent
+    film.setAttribute("referrerpolicy", "no-referrer");  // as the whole page (index.html)
     film.setAttribute("aria-label", section.title[lang()]);
-    film.poster = DATA.base + section.id + ".jpg";
-    film.src = DATA.base + section.id + ".mp4";
-    var track = make("track");
-    track.kind = "subtitles";
-    track.srclang = lang();
-    track.label = NAMES[lang()];
-    track.src = DATA.base + section.id + "." + lang() + ".vtt";
-    track.default = true;
-    film.appendChild(track);
+    film.poster = DATA.base + lang() + "/" + section.id + ".jpg";
+    film.src = DATA.base + lang() + "/" + section.id + ".mp4";
+    subtitles(film, section);
     film.addEventListener("error", function () {
       if (!film.parentNode || !film.getAttribute("src")) return;
       holder.textContent = "";
@@ -173,9 +172,22 @@
       if (!offline) holder.appendChild(press(word("retry"), "btn", redrawVideo));
     });
     holder.appendChild(film);
-    // Some browsers leave the subtitles off until they are asked for.
-    if (film.textTracks && film.textTracks[0]) film.textTracks[0].mode = "showing";
     return holder;
+  }
+  // On from the start; the film's own button turns them off.
+  function subtitles(film, section) {
+    if (!film.addTextTrack || !root.VTTCue) return;
+    var track = film.addTextTrack("subtitles", NAMES[lang()], lang()), now = 0;
+    section.steps.forEach(function (step) {
+      now += step.lead;
+      track.addCue(new root.VTTCue(now, now + step.seconds, step[lang()]));
+      now += step.seconds;
+    });
+    track.mode = "showing";
+    // A newer film than this Family Hub: better no subtitles than wrong ones (the steps are below).
+    film.addEventListener("loadedmetadata", function () {
+      if (Math.abs(film.duration - now - DATA.end) > 0.5) track.mode = "disabled";
+    });
   }
   function message(text) {
     var line = make("p", "help-offline", text);

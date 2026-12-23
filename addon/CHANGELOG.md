@@ -1,5 +1,37 @@
 # Changelog: Family Hub UI (add-on)
 
+## 0.13.1b4
+
+### Italiano
+
+Beta. Nessuna modifica incompatibile. I video del manuale sono stati rifatti.
+
+- **Un video per lingua**: le schermate filmate ora sono in italiano, tedesco o inglese come i sottotitoli, con le date scritte come in quella lingua. Per le altre lingue, inglese.
+- **Sottotitoli a tempo**: ogni sottotitolo compare quando si vede ciò che descrive. Ora si vedono davvero il passo 7 della procedura guidata, il passo 6 con il tema, «Conferma» e la striscia delle notifiche sul telefono, la foto dei turni e i turni letti. Un controllo automatico guarda l'immagine a metà di ogni sottotitolo.
+- **Niente schermate sovrapposte**: tra una schermata e l'altra c'è un taglio netto.
+- **Privacy**: GitHub non riceve più l'indirizzo da cui è aperto Family Hub. Vede solo l'indirizzo IP di chi guarda, come ogni sito.
+- I sottotitoli sono accesi da subito; si spengono con il pulsante del video.
+
+### English
+
+Beta. No breaking changes. The manual's videos have been made again.
+
+- **One video for each language**: the filmed screens are now in English, German or Italian like the subtitles, with dates written as in that language. English for any other language.
+- **Subtitles in time**: each subtitle appears when what it describes is on screen. Step 7 of the setup guide, step 6 with the theme, "Confirm" and the notification strip on the phone, the shift photo and the shifts read from it are now really shown. An automatic check looks at the picture halfway through every subtitle.
+- **No more overlapping screens**: one screen follows another with a clean cut.
+- **Privacy**: GitHub no longer receives the address Family Hub is opened from. It only sees the viewer's IP address, like any site.
+- Subtitles are on from the start; the video's own button turns them off.
+
+### Deutsch
+
+Beta. Keine inkompatiblen Änderungen. Die Videos des Handbuchs wurden neu gemacht.
+
+- **Ein Video je Sprache**: Die gefilmten Bildschirme sind jetzt auf Deutsch, Englisch oder Italienisch wie die Untertitel, mit dem Datumsformat der Sprache. Für andere Sprachen auf Englisch.
+- **Untertitel zur richtigen Zeit**: Jeder Untertitel erscheint, wenn zu sehen ist, was er beschreibt. Schritt 7 der Anleitung, Schritt 6 mit dem Design, „Bestätigen“ und der Streifen für Mitteilungen auf dem Handy, das Schicht-Foto und die gelesenen Schichten sind jetzt wirklich zu sehen. Eine automatische Prüfung schaut sich das Bild in der Mitte jedes Untertitels an.
+- **Keine überlagerten Bildschirme mehr**: Zwischen zwei Bildschirmen liegt ein klarer Schnitt.
+- **Datenschutz**: GitHub erfährt nicht mehr, unter welcher Adresse Family Hub geöffnet ist. Es sieht nur die IP-Adresse, wie jede Website.
+- Die Untertitel sind von Anfang an eingeschaltet; der Knopf im Video schaltet sie aus.
+
 ## 0.13.1b3
 
 ### Italiano

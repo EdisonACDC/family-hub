@@ -3,7 +3,7 @@
  * notifications. Only the app's own files are kept; the API is never cached here. */
 "use strict";
 
-var CACHE = "family-hub-guest-v7";
+var CACHE = "family-hub-guest-v8";
 var BASE = "/api/family_hub/guest/";
 // The simple app and "Completa" (the panel and its bridge), with their icons.
 var SHELL = [

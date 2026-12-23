@@ -178,7 +178,7 @@ Reading the photos of the shifts needs an AI in Home Assistant. You add it **onl
 
 ## Manual and videos
 
-Every window of Family Hub has a button **▶ See how it works**: a short video of the real screens and, below it, the same steps in writing. The menu ☰ has the whole list under **Manual and videos**. The videos have no voice: the subtitles are in English, German and Italian (the filmed screens are in Italian, with an invented family). The text is part of the app and works without internet; the videos are on this project's GitHub Pages and load only when you press play. No cookies, no tracking.
+Every window of Family Hub has a button **▶ See how it works**: a short video of the real screens and, below it, the same steps in writing. The menu ☰ has the whole list under **Manual and videos**. The videos have no voice, and there is one for each language: screens and subtitles in English, German or Italian, with an invented family. The text is part of the app and works without internet; the videos are on this project's GitHub Pages and load only when you press play. No cookies, no tracking: GitHub only sees the viewer's IP address, not where Family Hub is opened from.
 
 1. [Guided setup](https://edisonacdc.github.io/family-hub/tutorials/?v=setup&l=en)
 2. [People, colours and roles](https://edisonacdc.github.io/family-hub/tutorials/?v=people&l=en)

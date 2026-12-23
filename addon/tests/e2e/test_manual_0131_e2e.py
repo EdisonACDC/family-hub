@@ -1,16 +1,23 @@
-"""0.13.1: "Manuale e video". The fourteen videos are played step by step (a step that no longer
-finds its button fails here), one is really filmed, and the panel and the guests' web app show
+"""0.13.1: "Manuale e video". The fourteen videos are played step by step in every language (a step
+that no longer finds its button, or a subtitle whose button is not in the picture, fails here), one
+is really filmed, and the panel and the guests' web app show
 "Guarda come si fa" with the right video, subtitles and text to the right person."""
 
 from __future__ import annotations
 
 import ast
+import contextlib
+import copy
+import functools
+import http.server
 import json
 import re
 import shutil
 import sys
+import threading
 from collections.abc import Iterator
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -20,8 +27,21 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))
 
+from app import server  # noqa: E402
+
 from tools.tutorials import build, world  # noqa: E402
-from tools.tutorials.studio import LANGS, SHAPES, read_vtt  # noqa: E402
+from tools.tutorials.scenes import SCENES  # noqa: E402
+from tools.tutorials.studio import (  # noqa: E402
+    END_SECONDS,
+    LANGS,
+    SHAPES,
+    NotShown,
+    Studio,
+    cues,
+    length,
+    named,
+    read_vtt,
+)
 
 SECTIONS = build.sections()
 IDS = [s["id"] for s in SECTIONS]
@@ -30,6 +50,25 @@ VIDEOS = f"{PAGES}/family-hub/tutorials/{build.minor()}/"
 STATIC = ROOT / "addon" / "app" / "static"
 WIDTHS = [320, 360, 390, 768, 1024, 1366, 1920]
 CUE = "WEBVTT\n\n1\n00:00:00.000 --> 00:00:03.000\nProva\n"
+
+
+@contextlib.contextmanager
+def _speaking(browser: Browser, lang: str) -> Iterator[Browser]:
+    """Another browser, in a language: the date fields follow the browser, not the page."""
+    speaker = build.launch(SimpleNamespace(chromium=browser.browser_type), lang)
+    try:
+        yield speaker
+    finally:
+        speaker.close()
+
+
+def _roomy(name: str) -> dict[str, Any]:
+    """With few frames a second every movement takes a little longer."""
+    section = copy.deepcopy(_section(name))
+    for step in section["steps"]:
+        step["lead"] += 1
+        step["seconds"] += 3
+    return section
 
 
 def _section(name: str) -> dict[str, Any]:
@@ -59,6 +98,16 @@ def _again(page: Page) -> None:
     expect(page.locator("#add-btn")).to_be_visible()
 
 
+def _subtitles(page: Page) -> Any:
+    """The subtitles of the film on screen: they are on from the start."""
+    return page.locator("#help-overlay video").evaluate(
+        """v => { const t = v.textTracks[0];
+              return { language: t.language, mode: t.mode,
+              cues: [...t.cues].map(c =>
+                [+c.startTime.toFixed(2), +c.endTime.toFixed(2), c.text]) }; }"""
+    )
+
+
 def _show(page: Page, name: str) -> None:
     page.evaluate("id => window.FHManual.open(id)", name)
     expect(page.locator("#help-overlay")).to_be_visible()
@@ -67,32 +116,128 @@ def _show(page: Page, name: str) -> None:
 # ----- the videos -----------------------------------------------------------------------------
 
 
+@pytest.mark.parametrize("lang", LANGS)
 @pytest.mark.parametrize("name", IDS)
-def test_every_step_of_a_video_finds_its_place(browser: Browser, name: str) -> None:
+def test_every_subtitle_shows_what_it_says(
+    browser: Browser, name: str, lang: str, tmp_path: Path
+) -> None:
+    """The whole scene, in time. Halfway through each subtitle a picture is taken, and what it
+    speaks of (the button, the field, the guide's step) must be in it."""
     section = _section(name)
-    film = build.perform(browser, section, None)
+    with _speaking(browser, lang) as speaker:
+        film = build.perform(speaker, section, None, lang=lang, looked=tmp_path)
+    assert len(list(tmp_path.glob("*.jpg"))) == len(section["steps"])
+    assert film.now == pytest.approx(length(section), abs=0.1)
     assert build.SHORTEST <= film.now <= build.LONGEST
-    assert set(film.subtitles()) == set(LANGS)
-    for lang, text in film.subtitles().items():
-        cues = read_vtt(text)
-        assert [c[2] for c in cues] == [step[lang] for step in section["steps"]]
-        assert cues[-1][1] <= film.now
+    shown = read_vtt(film.subtitles())
+    assert [c[2] for c in shown] == [step[lang] for step in section["steps"]]
+    # The app counts the same times by itself.
+    for (start, end, _text), cue in zip(shown, cues(section), strict=True):
+        assert (start, end) == pytest.approx((cue.start, cue.end), abs=0.05)
 
 
 @pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg is not installed")
 def test_a_video_is_really_made(browser: Browser, tmp_path: Path) -> None:
-    folder = tmp_path / build.minor()
-    folder.mkdir()
-    film = build.perform(browser, _section("lists"), folder, fps=3)
-    made = build.index(folder, build.minor())["lists"]
-    assert made["title"] == _section("lists")["title"]
-    assert made["duration"] == pytest.approx(film.now, abs=0.5)
+    folder = tmp_path / build.minor() / "it"
+    folder.mkdir(parents=True)
+    film = build.perform(browser, _roomy("lists"), folder, fps=5)
+    build.finish(tmp_path, build.minor())
+    listed = json.loads((tmp_path / "index.json").read_text("utf-8"))["sections"]
+    assert listed["lists"]["title"] == _section("lists")["title"]
+    made = listed["lists"]["films"]
+    assert list(made) == ["it"]  # only the language that was filmed
+    assert made["it"]["duration"] == pytest.approx(film.now, abs=0.5)
+    assert made["it"]["video"] == f"{build.minor()}/it/lists.mp4"
     info = build.probe(folder / "lists.mp4")["streams"]
     assert len(info) == 1 and info[0]["codec_name"] == "h264"  # a film and no sound
     assert (info[0]["width"], info[0]["height"]) == SHAPES["panel"].size
     assert (folder / "lists.jpg").read_bytes()[:2] == b"\xff\xd8"
-    for lang in LANGS:
-        assert read_vtt((folder / f"lists.{lang}.vtt").read_text("utf-8"))
+    assert read_vtt((folder / "lists.vtt").read_text("utf-8"))
+
+
+@pytest.mark.parametrize("name", ["reminders", "screen", "phone"])
+def test_no_picture_shows_two_screens(
+    browser: Browser, name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every frame is drawn from one photo of the page, never from two mixed together."""
+    photos: list[bytes] = []
+    drawn: set[bytes] = set()
+    photo, compose = Studio._photo, Studio._compose
+
+    def small(picture: Any) -> bytes:
+        return bytes(picture.resize((160, 90)).tobytes())
+
+    def take(film: Studio) -> Any:
+        picture = photo(film)
+        photos.append(small(picture))
+        return picture
+
+    def draw(film: Studio, *what: Any) -> Any:
+        drawn.add(small(film._picture))
+        return compose(film, *what)
+
+    monkeypatch.setattr(Studio, "_photo", take)
+    monkeypatch.setattr(Studio, "_compose", draw)
+    monkeypatch.setattr(Studio, "_write", lambda film, image: b"")
+    monkeypatch.setattr(Studio, "finish", Studio.between)
+    # The times are stretched here; what a subtitle shows is checked with the real ones, above.
+    monkeypatch.setattr(Studio, "_witness", lambda film: None)
+    monkeypatch.setattr(build, "end_card", lambda page, shape: None)
+    film = Studio(_roomy(name), browser.new_page(), tmp_path / "x.mp4", fps=5,
+                  words=world.ui_words(browser, "it"))  # fmt: skip
+    SCENES[name](film, browser)
+    film.finish()
+    assert len(drawn) > 10
+    assert drawn <= set(photos)
+
+
+def test_a_subtitle_about_something_else_is_found_out(browser: Browser) -> None:
+    """The check itself: it stops a film whose picture is not what the subtitle says."""
+    section = _section("lists")
+
+    def film_of(page: Page) -> Studio:
+        return Studio(_section("lists"), page, words=world.ui_words(browser, "it"))
+
+    assert named(section["steps"][0]["it"], "it") == ["Liste"]
+    with world.panel(browser) as (_home, page, _stack):
+        film = film_of(page)
+        film.step(page.locator("#todos-title"))  # its window is closed
+        with pytest.raises(NotShown, match="is not in the picture"):
+            film.middle()
+        film = film_of(page)
+        page.locator("#menu-btn").click()
+        page.locator("#menu-wizard").click()
+        film.step(page.locator("#wizard-title"))  # shown, but the button "Liste" is not
+        film.look(page.locator("#wizard-title"), 1.0)
+        with pytest.raises(NotShown, match="Liste"):
+            film.middle()
+        section = _section("setup")
+        film = Studio(section, page, words=world.ui_words(browser, "it"))
+        film.cues.extend(cues(section)[:2])
+        film.step(page.locator("#wizard-title"))  # "Passo 2", and the guide is at step 1
+        film.look(page.locator("#wizard-title"), 1.0)
+        with pytest.raises(NotShown, match="step 1"):
+            film.middle()
+
+
+@pytest.mark.parametrize(
+    ("lang", "order"),
+    [("it", "day/month/year"), ("de", "day.month.year"), ("en", "day/month/year")],
+)
+def test_the_dates_are_written_as_in_the_language(browser: Browser, lang: str, order: str) -> None:
+    with _speaking(browser, lang) as speaker, world.panel(speaker, lang=lang) as (_, page, _s):
+        page.locator("#menu-btn").click()
+        page.locator("#menu-ics").click()
+        page.locator("#ics-manual-open").click()
+        page.locator("#manual-body input[type=checkbox]").first.click()
+        expect(page.locator("#manual-body input[type=date]").first).to_be_visible()
+        found = Studio(_section("waste"), page, lang=lang).dates()
+        assert found and set(found) == {order}
+        zone, place = page.evaluate(
+            """() => { const o = Intl.DateTimeFormat().resolvedOptions();
+                return [o.timeZone, o.locale]; }"""
+        )
+        assert (zone, place) == ("Europe/Rome", world.LOCALES[lang])
 
 
 def test_the_manual_is_whole_and_names_real_buttons() -> None:
@@ -113,7 +258,7 @@ def test_the_manual_is_whole_and_names_real_buttons() -> None:
 def test_the_app_and_the_readme_carry_the_same_manual() -> None:
     script = (STATIC / "manual-data.js").read_text("utf-8")
     data = json.loads(script[script.index("{") : script.rindex("}") + 1])
-    assert data == {"base": VIDEOS, "sections": SECTIONS}
+    assert data == {"base": VIDEOS, "end": END_SECONDS, "sections": SECTIONS}
     for name, lang in (("README.md", "en"), ("README.it.md", "it"), ("README.de.md", "de")):
         text = (ROOT / name).read_text("utf-8")
         for section in SECTIONS:
@@ -232,10 +377,19 @@ def test_the_subtitles_are_in_the_language_of_family_hub(
             {"it": "Manuale e video", "de": "Handbuch und Videos", "en": "Manual and videos"}[used]
         )
         _show(page, "lists")
-        track = page.locator("#help-overlay track")
-        expect(track).to_have_count(1)
-        assert track.get_attribute("srclang") == used
-        assert track.get_attribute("src") == f"{VIDEOS}lists.{used}.vtt"
+        film = page.locator("#help-overlay video")
+        assert film.get_attribute("src") == f"{VIDEOS}{used}/lists.mp4"
+        assert film.get_attribute("poster") == f"{VIDEOS}{used}/lists.jpg"
+        assert _subtitles(page) == {
+            "language": used,
+            "mode": "showing",
+            "cues": [
+                [round(cue.start, 2), round(cue.end, 2), step[used]]
+                for cue, step in zip(
+                    cues(_section("lists")), _section("lists")["steps"], strict=True
+                )
+            ],
+        }
         expect(page.locator(".help-steps li").first).to_have_text(
             _section("lists")["steps"][0][used]
         )
@@ -247,7 +401,9 @@ def test_the_subtitles_are_in_the_language_of_family_hub(
 def test_a_language_without_subtitles_gets_english(panel: Page) -> None:
     panel.evaluate("window.FHManual.init({ lang: () => 'pt' })")
     _show(panel, "lists")
-    assert (panel.locator("#help-overlay track").get_attribute("src") or "").endswith(".en.vtt")
+    film = panel.locator("#help-overlay video")
+    assert film.get_attribute("src") == f"{VIDEOS}en/lists.mp4"
+    assert _subtitles(panel)["language"] == "en"
     expect(panel.locator("#help-title")).to_have_text(_section("lists")["title"]["en"])
 
 
@@ -258,13 +414,10 @@ def test_the_video_waits_for_play_and_comes_only_from_pages(panel: Page) -> None
     def answer(route: Route) -> None:
         url = route.request.url
         asked.append(url)
-        kind = "text/vtt" if url.endswith(".vtt") else "image/jpeg"
-        body = CUE if url.endswith(".vtt") else ""
-        headers = {"Access-Control-Allow-Origin": "*"}
         if url.endswith(".mp4"):
-            route.fulfill(status=404, headers=headers)
+            route.fulfill(status=404)
         else:
-            route.fulfill(body=body, content_type=kind, headers=headers)
+            route.fulfill(body="", content_type="image/jpeg")
 
     context = panel.context
     context.route(f"{PAGES}/**", answer)
@@ -282,7 +435,7 @@ def test_the_video_waits_for_play_and_comes_only_from_pages(panel: Page) -> None
         # It cannot be opened: said, with the steps still there and a button to try again.
         expect(panel.locator(".help-offline")).to_contain_text("Il video non si apre")
         expect(panel.locator(".help-steps li")).to_have_count(len(_section("lists")["steps"]))
-        assert f"{VIDEOS}lists.mp4" in asked
+        assert f"{VIDEOS}it/lists.mp4" in asked
         assert all(u.startswith(VIDEOS) for u in asked) and not refused
         panel.get_by_role("button", name="Riprova").click()
         expect(film).to_have_count(1)
@@ -301,6 +454,114 @@ def test_the_video_waits_for_play_and_comes_only_from_pages(panel: Page) -> None
         assert blocked == ["img-src", "media-src"]
     finally:
         context.unroute(f"{PAGES}/**")
+
+
+@contextlib.contextmanager
+def _site(folder: Path) -> Iterator[tuple[str, list[dict[str, str]]]]:
+    """Another site that keeps the headers it receives, as GitHub Pages could."""
+    asked: list[dict[str, str]] = []
+
+    class Handler(http.server.SimpleHTTPRequestHandler):
+        def do_GET(self) -> None:
+            asked.append({"path": self.path, **{k.lower(): v for k, v in self.headers.items()}})
+            super().do_GET()
+
+        def log_message(self, *_: Any) -> None:
+            pass
+
+    site = http.server.ThreadingHTTPServer(
+        ("127.0.0.1", 0), functools.partial(Handler, directory=str(folder))
+    )
+    threading.Thread(target=site.serve_forever, daemon=True).start()
+    try:
+        yield f"http://localhost:{site.server_port}/", asked
+    finally:
+        site.shutdown()
+        site.server_close()
+
+
+def _pretend_films(folder: Path, name: str) -> None:
+    folder.mkdir(parents=True)
+    for kind in ("jpg", "mp4"):
+        (folder / f"{name}.{kind}").write_bytes(b"not a film")
+    (folder / f"{name}.vtt").write_text(CUE, encoding="utf-8")
+
+
+def test_github_never_learns_where_family_hub_is(
+    browser: Browser, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The poster and the film are asked of another site with neither Referer nor Origin."""
+    _pretend_films(tmp_path / "it", "lists")
+    with _site(tmp_path) as (site, asked):
+        # The panel's own policy lets only GitHub Pages in: opened to this site instead.
+        monkeypatch.setattr(server, "CSP", server.CSP.replace(PAGES, site.rstrip("/")))
+        with world.panel(browser) as (_home, page, _stack):
+            page.context.unroute_all()
+            for private in (True, False):
+                _again(page)
+                meta = page.locator("meta[name=referrer]")
+                assert meta.get_attribute("content") == "no-referrer"
+                if not private:
+                    meta.evaluate("e => { e.content = 'unsafe-url'; }")
+                asked.clear()
+                page.evaluate("site => { window.FH_MANUAL.base = site; }", site)
+                _show(page, "lists")
+                film = page.locator("#help-overlay video")
+                assert film.get_attribute("referrerpolicy") == "no-referrer"
+                assert film.get_attribute("crossorigin") is None
+                film.evaluate("v => { v.play().catch(() => {}); }")
+                expect(page.locator(".help-offline")).to_be_visible()
+                assert {a["path"] for a in asked} >= {"/it/lists.mp4"}
+                assert not [a for a in asked if a["path"].endswith(".vtt")]
+                told = [a for a in asked if "referer" in a or "origin" in a]
+                # Without the page's policy the address does go out: this test would see it.
+                assert bool(told) is not private, told
+
+
+def test_a_film_of_another_length_has_no_subtitles(panel: Page) -> None:
+    """A newer film than this Family Hub: no subtitles, rather than the wrong ones."""
+    _show(panel, "lists")
+    mode = """(v, seconds) => { Object.defineProperty(v, 'duration', { value: seconds });
+        v.dispatchEvent(new Event('loadedmetadata')); return v.textTracks[0].mode; }"""
+    film = panel.locator("#help-overlay video")
+    assert film.evaluate(mode, length(_section("lists"))) == "showing"
+    _show(panel, "events")
+    assert film.evaluate(mode, length(_section("events")) + 3) == "disabled"
+
+
+@pytest.mark.parametrize("lang", [*LANGS, "fr"])
+def test_the_page_of_the_videos(browser: Browser, tmp_path: Path, lang: str) -> None:
+    used = lang if lang in LANGS else "en"
+    films = {
+        code: {"duration": 36.2, "video": f"0.13/{code}/lists.mp4",
+               "poster": f"0.13/{code}/lists.jpg", "subtitles": f"0.13/{code}/lists.vtt"}
+        for code in LANGS
+    }  # fmt: skip
+    for code in LANGS:
+        _pretend_films(tmp_path / "0.13" / code, "lists")
+    listed = {"lists": {"title": _section("lists")["title"], "size": [1280, 720], "films": films}}
+    (tmp_path / "index.json").write_text(json.dumps({"sections": listed}), encoding="utf-8")
+    shutil.copyfile(ROOT / "tools" / "tutorials" / "page.html", tmp_path / "index.html")
+    page = browser.new_page()
+    try:
+        with _site(tmp_path) as (site, _asked):
+            page.goto(f"{site}?v=lists&l={lang}")
+            film = page.locator("video")
+            assert film.get_attribute("src") == films[used]["video"]
+            assert film.get_attribute("referrerpolicy") == "no-referrer"
+            assert page.locator("track").get_attribute("srclang") == used
+            assert film.evaluate("v => v.textTracks[0].mode") == "showing"
+            assert page.locator("meta[name=referrer]").get_attribute("content") == "no-referrer"
+    finally:
+        page.close()
+
+
+def test_the_videos_and_the_zip_are_made_from_the_tag() -> None:
+    """A release made by a workflow sends no event "release": the tag always arrives."""
+    for name in ("tutorials", "release"):
+        text = (ROOT / ".github" / "workflows" / f"{name}.yml").read_text("utf-8")
+        push = text[text.index("  push:") : text.index("permissions:")]
+        assert 'tags: ["v*"]' in push, name
 
 
 def test_without_internet_the_text_stays(panel: Page) -> None:

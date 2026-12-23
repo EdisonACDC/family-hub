@@ -1,7 +1,9 @@
 """The invented family the videos show: "Famiglia Rossi", its Home Assistant and its phone.
 
-Nothing here comes from a real home. The panel is the add-on's real server talking to the fake
-Home Assistant of the tests; the phone is the real web app, with its answers written here.
+Nothing here comes from a real home. Each film has its own language: the page's words, the family's
+appointments (``WORDS``), the browser's dates and the time of Rome. The panel is the add-on's real
+server talking to the fake Home Assistant of the tests; the phone is the real web app, with its
+answers written here.
 """
 
 from __future__ import annotations
@@ -10,7 +12,9 @@ import contextlib
 import copy
 import json
 import mimetypes
+import os
 import sys
+import time as clock
 import uuid
 from collections.abc import Iterator
 from datetime import date, datetime, time, timedelta
@@ -19,9 +23,16 @@ from typing import Any
 
 from playwright.sync_api import Browser, BrowserContext, Page, Route, expect
 
+# The films show the time of Rome wherever they are made (a server of GitHub's is on UTC).
+ZONE = "Europe/Rome"
+if hasattr(clock, "tzset"):
+    os.environ["TZ"] = ZONE
+    clock.tzset()
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "addon"))
 
+from app.waste import default_waste_types  # noqa: E402
 from tests.e2e.conftest import Stack  # noqa: E402
 
 from tests import fake_ha  # noqa: E402
@@ -54,7 +65,87 @@ USERS = [
     {"id": "u-sofia", "name": "Sofia", "group_ids": ["system-users"]},
     {"id": "u-rosa", "name": "Rosa", "group_ids": ["system-users"]},
 ]
-ECHOS = ["media_player.cucina", "media_player.soggiorno"]
+LOCALES = {"it": "it-IT", "de": "de-DE", "en": "en-GB"}
+# What the family wrote, in the language of the film (Italian -> German, English).
+WORDS = {
+    "Famiglia Rossi": ("Familie Rossi", "The Rossi family"),
+    "Famiglia": ("Familie", "Family"),
+    "Scuola": ("Schule", "School"),
+    "Casa": ("Zuhause", "Home"),
+    "Spesa": ("Einkauf", "Shopping"),
+    "Rifiuti": ("Müll", "Rubbish"),
+    "Dentista": ("Zahnarzt", "Dentist"),
+    "Spesa grande": ("Großeinkauf", "Big shop"),
+    "Cena dai nonni": ("Essen bei Oma", "Dinner at Grandma's"),
+    "Calcio": ("Fußball", "Football"),
+    "Danza": ("Tanzen", "Dance"),
+    "Verifica di storia": ("Geschichtstest", "History test"),
+    "Gita al museo": ("Museumsausflug", "Museum trip"),
+    "Ritiro carta": ("Papier", "Paper"),
+    "Ritiro organico": ("Biomüll", "Food waste"),
+    "Ritiro plastica": ("Gelbe Tonne", "Recycling"),
+    "Organico": ("Biomüll", "Food waste"),
+    "Indifferenziato": ("Restmüll", "General waste"),
+    "Latte": ("Milch", "Milk"),
+    "Pane": ("Brot", "Bread"),
+    "Mele": ("Äpfel", "Apples"),
+    "Uova": ("Eier", "Eggs"),
+    "Vacanze scolastiche": ("Schulferien", "School holidays"),
+    "Compleanno di Luca": ("Lucas Geburtstag", "Luca's birthday"),
+    "Merenda con Sofia": ("Kuchen mit Sofia", "Snack with Sofia"),
+    "Nonna Rosa": ("Oma Rosa", "Grandma Rosa"),
+    "Pediatra": ("Kinderarzt", "Doctor"),
+    "Nuoto": ("Schwimmen", "Swimming"),
+    "Riunione a scuola": ("Elternabend", "Parents' evening"),
+    "Mattina": ("Frühschicht", "Early shift"),
+    "Notte": ("Nachtschicht", "Night shift"),
+    "cucina": ("kueche", "kitchen"),
+    "soggiorno": ("wohnzimmer", "living_room"),
+    "Turni": ("Schichtplan", "Shift table"),
+}
+
+
+def say(text: str, lang: str) -> str:
+    return text if lang == "it" else WORDS[text][0 if lang == "de" else 1]
+
+
+def strange(lang: str) -> list[str]:
+    """The family's Italian words, that a film in another language must not show."""
+    return [text for text in WORDS if say(text, lang) != text]
+
+
+_ui: dict[str, dict[str, list[str]]] = {}
+
+
+def ui_words(browser: Browser, lang: str) -> dict[str, list[str]]:
+    """The panel's Italian texts -> the same ones in a language (one text may have two)."""
+    if lang not in _ui:
+        page = browser.new_page()
+        page.add_script_tag(path=ROOT / "addon" / "app" / "static" / "i18n.js")
+        pairs = page.evaluate(
+            """lang => { const I = window.FH_I18N, all = [];
+                for (const [table, read] of [['ui', I.t], ['form', I.f]]) {
+                  I.setLang('it');
+                  const keys = I.keys(table), from = keys.map(read);
+                  I.setLang(lang);
+                  keys.forEach((key, i) => all.push([from[i], read(key)]));
+                }
+                return all.filter(p => p.every(t => typeof t === 'string')); }""",
+            lang,
+        )
+        page.close()
+        found: dict[str, list[str]] = {}
+        for italian, text in pairs:
+            if text not in found.setdefault(italian, []):
+                found[italian].append(text)
+        _ui[lang] = found
+    return _ui[lang]
+
+
+# What the photo of the shift table says: the days of this month, the hour it starts, the shift.
+SHIFTS = [(n, 6, "Mattina") for n in (1, 2, 3, 11, 12, 13, 21, 22, 23)] + [
+    (n, 22, "Notte") for n in (6, 7, 8, 16, 17, 18, 26, 27)
+]
 
 
 def day(offset: int) -> date:
@@ -72,23 +163,34 @@ def next_tuesday() -> date:
 class RossiHome(fake_ha.FakeHA):
     """The fake Home Assistant of the tests, with the Rossi family in it."""
 
-    def __init__(self) -> None:
+    def __init__(self, lang: str = "it") -> None:
         super().__init__(calendars=True)
+        self.lang = self.ha_language = lang
+
+        def w(text: str) -> str:
+            return say(text, lang)
+
         self.manual = {"rules": [], "extra": [], "skip": [], "moves": []}
         self.saved_manual = []
-        self.echos = list(ECHOS)
+        self.echos = [f"media_player.{w('cucina')}", f"media_player.{w('soggiorno')}"]
+        self.waste_types = [dict(t) for t in default_waste_types(lang)]
+        self.waste_styles = {t["id"]: t["color"] for t in self.waste_types}
         self.notify_services = ["mobile_app_giulia", "mobile_app_marco", "alexa_media"]
-        self.config["family"].update(family_name="Famiglia Rossi", language="it")
+        self.config["family"].update(family_name=w("Famiglia Rossi"), language=lang)
+        for category in self.config["categories"]:
+            category["name"] = w(category["name"])
         self.config["screen"] = {"theme": "light"}
         self.config["persons"] = copy.deepcopy(PEOPLE)
         self.config["persons"][0].update(phone_notify="mobile_app_giulia", alexa_notify="")
         for state in self.states:
+            name = state["attributes"]["friendly_name"]
+            state["attributes"]["friendly_name"] = w(name) if name in WORDS else name
             if "persons" in state["attributes"]:
                 state["attributes"]["persons"] = copy.deepcopy(PEOPLE)
         family, school = self.events[fake_ha.FAMILY], self.events[fake_ha.SCHOOL]
 
         def add(where: list[dict[str, Any]], title: str, start: str, end: str, who: str) -> None:
-            where.append(fake_ha.stored_event(title, start, end, who))
+            where.append(fake_ha.stored_event(w(title), start, end, who))
 
         add(family, "Dentista", at(0, 15), at(0, 16), "marco")
         add(family, "Spesa grande", at(1, 10), at(1, 11, 30), "giulia,marco")
@@ -98,7 +200,7 @@ class RossiHome(fake_ha.FakeHA):
         add(school, "Verifica di storia", at(1, 8), at(1, 9), "sofia")
         add(school, "Gita al museo", at(3, 8), at(3, 13), "luca")
         self.events[fake_ha.WASTE] = [
-            fake_ha.stored_event(title, day(n).isoformat(), day(n + 1).isoformat())
+            fake_ha.stored_event(w(title), day(n).isoformat(), day(n + 1).isoformat())
             for title, n in (("Ritiro carta", 1), ("Ritiro organico", 3), ("Ritiro plastica", 5))
         ]
         self.config["sources"]["calendar_styles"] = {
@@ -106,11 +208,66 @@ class RossiHome(fake_ha.FakeHA):
         }
         self.todo_items = {
             fake_ha.SHOP: [
-                {"uid": "latte", "summary": "Latte", "status": "needs_action"},
-                {"uid": "pane", "summary": "Pane", "status": "needs_action"},
-                {"uid": "mele", "summary": "Mele", "status": "completed"},
+                {"uid": "latte", "summary": w("Latte"), "status": "needs_action"},
+                {"uid": "pane", "summary": w("Pane"), "status": "needs_action"},
+                {"uid": "mele", "summary": w("Mele"), "status": "completed"},
             ]
         }
+
+    def shift_types(self) -> list[dict[str, str]]:
+        return [
+            {
+                "id": name.lower(),
+                "name": say(name, self.lang),
+                "start": start,
+                "end": end,
+                "category": "famiglia",
+            }
+            for name, start, end in (("Mattina", "06:00", "14:00"), ("Notte", "22:00", "06:00"))
+        ]
+
+    async def _save_config(self, ws: Any, msg: dict[str, Any]) -> None:
+        await super()._save_config(ws, msg)
+        # The calendars keep their entities whatever their name is, as in Home Assistant.
+        for state in self.states:
+            kept = {"famiglia": fake_ha.FAMILY, "scuola": fake_ha.SCHOOL}.get(
+                state["attributes"].get("category_id", "")
+            )
+            if kept is not None and state["entity_id"] != kept:
+                self.events.pop(state["entity_id"], None)
+                state["entity_id"] = kept
+
+    async def _reply(self, ws: Any, msg_id: int, success: bool, result: Any, *rest: Any) -> None:
+        # The table was photographed: Marco's shifts are read, and are in his calendar.
+        if (
+            self.photo_calls
+            and self.photo_calls[-1].get("op") == "import"
+            and not self.photo_history
+        ):
+            self.photo_history = [
+                {
+                    "id": "1",
+                    "at": at(0, 9),
+                    "status": "done",
+                    "person": "marco",
+                    "months": [date.today().strftime("%Y-%m")],
+                    "days": len(SHIFTS),
+                    "doubts": 0,
+                }
+            ]
+            for number, hour, name in SHIFTS:
+                start = datetime.combine(date.today().replace(day=number), time(hour)).astimezone()
+                end = start + timedelta(hours=8)
+                event = fake_ha.stored_event(
+                    say(name, self.lang), start.isoformat(), end.isoformat(), "marco"
+                )
+                self.events[fake_ha.FAMILY].append(event | {"shift_id": name.lower()})
+        if isinstance(result, dict) and {"schedule", "types"} <= set(
+            result
+        ):  # the pickups made by hand
+            types = [t | {"label": say(t["label"], self.lang)} for t in result["types"]]
+            result = result | {"types": types}
+        await super()._reply(ws, msg_id, success, result, *rest)
 
     async def _ics(self, ws: Any, msg: dict[str, Any]) -> None:
         await super()._ics(ws, msg)
@@ -119,24 +276,28 @@ class RossiHome(fake_ha.FakeHA):
         for source, calendar in self.ics.items():
             calendar.update(updated=at(0, 8), source="link")
             self.events[f"calendar.family_hub_ext_{source}"] = [
-                fake_ha.stored_event("Vacanze scolastiche", day(2).isoformat(), day(5).isoformat())
+                fake_ha.stored_event(
+                    say("Vacanze scolastiche", self.lang), day(2).isoformat(), day(5).isoformat()
+                )
             ]
 
 
 @contextlib.contextmanager
-def panel(browser: Browser, shape: str = "panel") -> Iterator[tuple[RossiHome, Page, Stack]]:
+def panel(
+    browser: Browser, shape: str = "panel", lang: str = "it"
+) -> Iterator[tuple[RossiHome, Page, Stack]]:
     """The panel of the Rossi family, open and ready."""
     users, fake_ha.USERS = fake_ha.USERS, USERS
     stack = Stack(calendars=True)
-    stack.fake = home = RossiHome()
+    stack.fake = home = RossiHome(lang)
     stack.start()
-    context = _context(browser, shape)
+    context = _context(browser, shape, lang)
     context.set_extra_http_headers({"X-Remote-User-Id": "u-mamma"})
     # Links out of the panel (Google, Home Assistant) are never followed while filming.
     context.route(lambda url: "127.0.0.1" not in url, lambda route: route.abort())
     page = context.new_page()
     try:
-        page.goto(f"{stack.url}/?lang=it")
+        page.goto(f"{stack.url}/?lang={lang}")
         expect(page.locator("body[data-ready='1']")).to_be_attached(timeout=10000)
         page.wait_for_timeout(700)
         yield home, page, stack
@@ -146,12 +307,13 @@ def panel(browser: Browser, shape: str = "panel") -> Iterator[tuple[RossiHome, P
         fake_ha.USERS = users
 
 
-def _context(browser: Browser, shape: str) -> BrowserContext:
+def _context(browser: Browser, shape: str, lang: str) -> BrowserContext:
     size = SHAPES[shape]
     context = browser.new_context(
         viewport={"width": size.css[0], "height": size.css[1]},
         device_scale_factor=size.dpr,
-        locale="it-IT",
+        locale=LOCALES[lang],
+        timezone_id=ZONE,
         color_scheme="light",
         reduced_motion="reduce",
         has_touch=True,
@@ -180,19 +342,58 @@ window.Notification.requestPermission = () => Promise.resolve(allowed = 'granted
 """
 
 
+# "Scatta foto" on a PC opens the webcam: here it looks at a printed shift table. Invented names.
+WEBCAM = """
+([title, month, rows]) => {
+  const table = document.createElement('canvas'); table.width = 1280; table.height = 720;
+  const pen = table.getContext('2d');
+  const draw = () => {
+    pen.fillStyle = '#7c6a58'; pen.fillRect(0, 0, 1280, 720);
+    pen.save(); pen.translate(640, 360); pen.rotate(-0.018); pen.translate(-640, -360);
+    pen.fillStyle = '#fbfbf7'; pen.fillRect(60, 40, 1160, 640);
+    pen.fillStyle = '#111827'; pen.textBaseline = 'middle';
+    pen.font = '700 38px sans-serif'; pen.textAlign = 'left';
+    pen.fillText(title + ' · ' + month, 100, 95);
+    pen.textAlign = 'center'; pen.strokeStyle = '#64748b'; pen.lineWidth = 2;
+    rows.forEach((row, r) => row.forEach((cell, c) => {
+      const x = c ? 330 + (c - 1) * 61 : 100, y = 150 + r * 84, w = c ? 61 : 230;
+      pen.fillStyle = r === 2 ? '#fef3c7' : r ? '#ffffff' : '#e2e8f0';
+      pen.fillRect(x, y, w, 84); pen.strokeRect(x, y, w, 84);
+      pen.fillStyle = '#111827'; pen.font = (r && c ? '' : '700 ') + '28px sans-serif';
+      pen.fillText(cell, x + w / 2, y + 44); }));
+    pen.restore(); };
+  draw(); setInterval(draw, 200);
+  Object.defineProperty(navigator, 'mediaDevices', { value: {
+    enumerateDevices: () => Promise.resolve([{ kind: 'videoinput' }]),
+    getUserMedia: () => Promise.resolve(table.captureStream(5)) } });
+}
+"""
+
+
+def set_webcam(page: Page, lang: str) -> None:
+    letters = {"it": "MN", "de": "FN", "en": "EN"}[lang]
+    marks = {n: letters[0 if name == "Mattina" else 1] for n, _hour, name in SHIFTS}
+    days = range(1, 15)
+    rows = [["", *(str(n) for n in days)]]
+    for move, name in ((4, "L. Verdi"), (0, "M. Rossi"), (7, "A. Bianchi"), (2, "P. Neri")):
+        rows.append([name, *(marks.get((n + move - 1) % 27 + 1, "–") for n in days)])
+    page.evaluate(WEBCAM, [say("Turni", lang), date.today().strftime("%m/%Y"), rows])
+
+
 class Phone:
     """The web app on grandma Rosa's phone. ``active``: an adult confirmed it already."""
 
-    def __init__(self, browser: Browser, active: bool) -> None:
+    def __init__(self, browser: Browser, active: bool, lang: str = "it") -> None:
+        self.lang = lang
         self.active = active
         self.offline = False
         self.push = active
         self.events: list[dict[str, Any]] = [
-            self.event("Danza", 1, 16, 17, "sofia"),
-            self.event("Compleanno di Luca", 2, 16, 19, "luca"),
-            self.event("Calcio", 4, 16, 18, "luca"),
+            self.event(say("Danza", lang), 1, 16, 17, "sofia"),
+            self.event(say("Compleanno di Luca", lang), 2, 16, 19, "luca"),
+            self.event(say("Calcio", lang), 4, 16, 18, "luca"),
         ]
-        self.context = _context(browser, "phone")
+        self.context = _context(browser, "phone", lang)
         self.context.add_init_script(PUSH)
         self.context.route("**/*", self._answer)
         self.page = self.context.new_page()
@@ -227,7 +428,7 @@ class Phone:
             return {"status": "pending"}
         return {
             "status": "active",
-            "name": "Nonna Rosa",
+            "name": say("Nonna Rosa", self.lang),
             "permission": "add",
             "approval": "direct",
             "notify": True,
@@ -237,14 +438,16 @@ class Phone:
             "lists": [],
             "features": {"calendar": True, "reminders": True},
             "externals": [],
-            "language": "it",
+            "language": self.lang,
             "theme": "light",
             "first_weekday": "monday",
             "time_format": "24h",
             "week_from_today": True,
             "has_shifts": False,
             "persons": [p for p in PEOPLE if p["role"] == "child"],
-            "categories": [{"id": "famiglia", "name": "Famiglia", "color": "#3B82F6"}],
+            "categories": [
+                {"id": "famiglia", "name": say("Famiglia", self.lang), "color": "#3B82F6"}
+            ],
         }
 
     def _answer(self, route: Route) -> None:

@@ -166,7 +166,7 @@ Um Schicht-Fotos zu lesen, braucht Home Assistant eine KI. Du fügst sie **nur e
 
 ## Handbuch und Videos
 
-Jedes Fenster von Family Hub hat den Knopf **▶ So geht's**: ein kurzes Video der echten Bildschirme und darunter dieselben Schritte als Text. Im Menü ☰ steht unter **Handbuch und Videos** die ganze Liste. Die Videos sind ohne Ton, mit Untertiteln auf Deutsch, Englisch und Italienisch (die gefilmten Bildschirme sind auf Italienisch, mit einer erfundenen Familie). Der Text ist Teil der App und auch ohne Internet lesbar; die Videos liegen auf den GitHub Pages dieses Projekts und laden erst, wenn du auf Wiedergabe tippst. Keine Cookies, kein Tracking.
+Jedes Fenster von Family Hub hat den Knopf **▶ So geht's**: ein kurzes Video der echten Bildschirme und darunter dieselben Schritte als Text. Im Menü ☰ steht unter **Handbuch und Videos** die ganze Liste. Die Videos sind ohne Ton, eines je Sprache: Bildschirme und Untertitel auf Deutsch, Englisch oder Italienisch, mit einer erfundenen Familie. Der Text ist Teil der App und auch ohne Internet lesbar; die Videos liegen auf den GitHub Pages dieses Projekts und laden erst, wenn du auf Wiedergabe tippst. Keine Cookies, kein Tracking: GitHub sieht nur die IP-Adresse, nicht, wo Family Hub geöffnet ist.
 
 1. [Anleitung in 7 Schritten](https://edisonacdc.github.io/family-hub/tutorials/?v=setup&l=de)
 2. [Personen, Farben und Rollen](https://edisonacdc.github.io/family-hub/tutorials/?v=people&l=de)

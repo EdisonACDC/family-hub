@@ -1,16 +1,16 @@
 name: Tutorials
 
 # The manual's videos (tools/tutorials): filmed again from the real screens at every release,
-# stable and beta, and when the script or its texts change on beta. They are published on GitHub
-# Pages, from the branch "gh-pages": one commit, replaced each time, that keeps the videos of the
-# older versions (tutorials/<minor>/).
+# stable and beta (its tag "v..."), and when the script or its texts change on beta. The tag and not
+# the event "release", which does not start a workflow when another workflow made the release.
+# They are published on GitHub Pages, from the branch "gh-pages": one commit, replaced each time,
+# that keeps the videos of the older versions (tutorials/<minor>/<language>/).
 
 on:
   push:
     branches: [beta]
+    tags: ["v*"]
     paths: ["tools/tutorials/**", ".github/workflows/tutorials.yml"]
-  release:
-    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -21,10 +21,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  tutorials:
-    name: Film and publish
+  film:
+    name: Film (${{ matrix.lang }})
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      matrix:
+        lang: [it, de, en]
     env:
       FH_E2E_CHANNEL: chromium
     steps:
@@ -38,9 +41,35 @@ jobs:
           playwright install --with-deps chromium
           sudo apt-get install -y ffmpeg fonts-noto-core fonts-noto-color-emoji
       - name: Film every section
-        run: python tools/tutorials/build.py --jobs 3 --out "$RUNNER_TEMP/tutorials"
-      - name: Check the videos
-        run: python tools/tutorials/build.py --check "$RUNNER_TEMP/tutorials"
+        run: python tools/tutorials/build.py --lang ${{ matrix.lang }} --jobs 3 --out "$RUNNER_TEMP/tutorials"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tutorials-${{ matrix.lang }}
+          path: ${{ runner.temp }}/tutorials
+          retention-days: 3
+
+  publish:
+    name: Check and publish
+    needs: film
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install the tools
+        run: |
+          pip install -r tools/tutorials/requirements.txt
+          sudo apt-get update -q
+          sudo apt-get install -y ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tutorials-*
+          path: ${{ runner.temp }}/tutorials
+          merge-multiple: true
+      - name: Check the videos of every language
+        run: python tools/tutorials/build.py --finish "$RUNNER_TEMP/tutorials"
       - name: Publish on GitHub Pages
         env:
           REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
@@ -51,7 +80,9 @@ jobs:
             rm -rf "$site/.git"
           fi
           mkdir -p "$site/tutorials"
-          for made in "$RUNNER_TEMP"/tutorials/*/; do rm -rf "$site/tutorials/$(basename "$made")"; done
+          for made in "$RUNNER_TEMP"/tutorials/*/*/; do
+            rm -rf "$site/tutorials/$(basename "$(dirname "$made")")/$(basename "$made")"
+          done
           cp -r "$RUNNER_TEMP"/tutorials/. "$site/tutorials/"
           touch "$site/.nojekyll"
           cd "$site"

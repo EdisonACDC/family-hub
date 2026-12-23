@@ -7,11 +7,19 @@ name: Release asset
 on:
   release:
     types: [published]
+  # The tag too: the event "release" does not come when another workflow made the release (and once
+  # it did not come at all). Whichever run is first attaches the zip.
+  push:
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
         description: Release tag to attach the zip to
         required: true
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -23,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.release.tag_name || inputs.tag }}
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
       - name: Build family_hub.zip
         run: |
           cd custom_components/family_hub
@@ -32,5 +40,11 @@ jobs:
       - name: Upload to the release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name || inputs.tag }}
-        run: gh release upload "$TAG" family_hub.zip --clobber --repo "$GITHUB_REPOSITORY"
+          TAG: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
+        run: |
+          # The tag may arrive a little before its release.
+          for _ in $(seq 24); do
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 && break
+            sleep 5
+          done
+          gh release upload "$TAG" family_hub.zip --clobber --repo "$GITHUB_REPOSITORY"

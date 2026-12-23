@@ -25,6 +25,8 @@ BASE = "/api/family_hub/guest/"
 # The manual's texts (the videos' subtitles are the same ones) and where the videos are.
 MANUAL = ROOT / "tools" / "tutorials" / "manual.json"
 VIDEOS = "https://edisonacdc.github.io/family-hub/tutorials/"
+# How long the last picture of every film stays (END_SECONDS in tools/tutorials/studio.py).
+END_CARD = 2
 
 # The panel's file -> its copy in the web app (unchanged, byte for byte).
 COPIES = {
@@ -77,7 +79,7 @@ def manual_data() -> bytes:
     data = json.loads(MANUAL.read_text("utf-8"))
     minor = ".".join(version().split(".")[:2])
     text = json.dumps(
-        {"base": f"{VIDEOS}{minor}/", "sections": data["sections"]},
+        {"base": f"{VIDEOS}{minor}/", "end": END_CARD, "sections": data["sections"]},
         ensure_ascii=False,
         separators=(",", ":"),
     )

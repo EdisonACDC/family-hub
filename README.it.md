@@ -166,7 +166,7 @@ Per leggere le foto dei turni serve un'AI in Home Assistant. Si aggiunge **una v
 
 ## Manuale e video
 
-Ogni finestra di Family Hub ha il pulsante **▶ Guarda come si fa**: un breve video delle schermate vere e, sotto, gli stessi passi scritti. Nel menu ☰ la voce **Manuale e video** ha l'elenco completo. I video sono senza voce, con i sottotitoli in italiano, tedesco e inglese (le schermate filmate sono in italiano, con una famiglia inventata). Il testo è dentro l'app e si legge anche senza internet; i video sono sulle GitHub Pages di questo progetto e si caricano solo quando premi play. Niente cookie, niente tracciamento.
+Ogni finestra di Family Hub ha il pulsante **▶ Guarda come si fa**: un breve video delle schermate vere e, sotto, gli stessi passi scritti. Nel menu ☰ la voce **Manuale e video** ha l'elenco completo. I video sono senza voce, uno per lingua: schermate e sottotitoli in italiano, tedesco o inglese, con una famiglia inventata. Il testo è dentro l'app e si legge anche senza internet; i video sono sulle GitHub Pages di questo progetto e si caricano solo quando premi play. Niente cookie, niente tracciamento: GitHub vede solo l'indirizzo IP di chi guarda, non da dove è aperto Family Hub.
 
 1. [Procedura guidata](https://edisonacdc.github.io/family-hub/tutorials/?v=setup&l=it)
 2. [Persone, colori e ruoli](https://edisonacdc.github.io/family-hub/tutorials/?v=people&l=it)

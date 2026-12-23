@@ -30,7 +30,7 @@ li span{color:var(--soft);white-space:nowrap}
 <main><div id="film"></div><ul id="list"></ul></main>
 <footer><a href="https://github.com/EdisonACDC/family-hub">github.com/EdisonACDC/family-hub</a> · <a href="https://ko-fi.com/edisonacdc">☕ ko-fi.com/edisonacdc</a></footer>
 <script>
-// ?v=<section>&l=<it|de|en>: one video with its subtitles. No cookies, nothing from elsewhere.
+// ?v=<section>&l=<it|de|en>: one video in that language, with its subtitles. No cookies, nothing from elsewhere.
 const NAMES = { it: "Italiano", de: "Deutsch", en: "English" };
 const TITLES = { it: "Family Hub: manuale e video", de: "Family Hub: Handbuch und Videos", en: "Family Hub: manual and videos" };
 const asked = new URLSearchParams(location.search);
@@ -49,21 +49,23 @@ fetch("index.json").then((answer) => answer.json()).then((data) => {
     document.getElementById("langs").append(link);
   }
   if (chosen) {
-    const section = data.sections[chosen], film = make("video"), track = make("track");
+    const section = data.sections[chosen], made = section.films[lang], film = make("video"), track = make("track");
     film.controls = film.playsInline = true;
     film.preload = "none";
-    film.poster = section.poster;
-    film.src = section.video;
+    film.setAttribute("referrerpolicy", "no-referrer");
+    film.poster = made.poster;
+    film.src = made.video;
     if (section.size[1] > section.size[0]) film.className = "phone";
-    Object.assign(track, { kind: "subtitles", srclang: lang, label: NAMES[lang], src: section.subtitles[lang], default: true });
+    Object.assign(track, { kind: "subtitles", srclang: lang, label: NAMES[lang], src: made.subtitles, default: true });
     film.append(track);
+    track.track.mode = "showing";
     document.getElementById("film").append(make("h2", section.title[lang]), film);
   }
   for (const [id, section] of Object.entries(data.sections)) {
     const item = make("li"), link = make("a", "▶ " + section.title[lang]);
     link.href = address(id, lang);
     if (id === chosen) link.setAttribute("aria-current", "true");
-    link.append(make("span", Math.round(section.duration) + " s"));
+    link.append(make("span", Math.round(section.films[lang].duration) + " s"));
     item.append(link);
     document.getElementById("list").append(item);
   }
