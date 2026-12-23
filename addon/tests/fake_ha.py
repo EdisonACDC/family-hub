@@ -209,7 +209,7 @@ WASTE_KINDS = {
 
 class FakeHA:
     # The integration version the fake answers with; a test changes it to make a mismatch.
-    integration_version = "0.13.0"
+    integration_version = "0.13.1b1"
     ha_language = "it"
     # Set to False to act as if the integration is not installed (the command is unknown).
     integration_installed = True
@@ -223,6 +223,8 @@ class FakeHA:
         self.photo_calls: list[dict[str, Any]] = []
         self.photo_history: list[dict[str, Any]] = []
         self.photo_entities = [{"entity_id": "ai_task.x", "name": "X"}]
+        self.photo_entity = "ai_task.x"
+        self.photo_default: dict[str, str] | None = None
         self.notify_saves: list[dict[str, Any]] = []
         self.notify_tests: list[dict[str, Any]] = []
         # External calendars (ICS): id -> the calendar as the integration keeps it.
@@ -594,7 +596,8 @@ class FakeHA:
                 msg_id,
                 True,
                 {
-                    "entity": "ai_task.x",
+                    "entity": self.photo_entity,
+                    "default": copy.deepcopy(self.photo_default),
                     "entities": copy.deepcopy(self.photo_entities),
                     "persons": {},
                     "history": copy.deepcopy(self.photo_history),

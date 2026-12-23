@@ -154,7 +154,7 @@ Per leggere le foto dei turni serve un'AI in Home Assistant. Si aggiunge **una v
 
 1. **Crea la chiave**: apri <https://aistudio.google.com/apikey> con il tuo account Google, crea una chiave gratuita e copiala.
 2. **Aggiungila a Home Assistant**: Impostazioni › Dispositivi e servizi › Aggiungi integrazione › **Google Gemini**, incolla la chiave e premi Invia. Nasce l'entità **Google AI Task** (`ai_task.…`).
-3. **Sceglila in Family Hub**: nel pannello, **☰ › Turni › Foto turni**, alla voce **AI che legge le foto**. Va scelta anche se è l'unica.
+3. **Sceglila in Family Hub**: nel pannello, **☰ › Turni › Foto turni**, alla voce **AI che legge le foto**. Se non scegli niente, Family Hub usa quella predefinita di Home Assistant (Impostazioni › Sistema › AI, generazione di dati), se sa leggere le immagini; in quel caso puoi saltare questo passo. Con **Nessuna** le foto non vengono lette.
 4. **Sul telefono di chi riceve i turni**: **I miei turni › Foto turni**, scrivi come compari nella tabella e premi **Salva**.
 
 **Da sapere**

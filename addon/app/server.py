@@ -552,7 +552,8 @@ class Hub:
         if kind == "state":
             result = await self.ha.call("family_hub/shift_photo", **payload)
             if child:
-                result.pop("entities", None)
+                for key in ("entity", "entities", "default"):
+                    result.pop(key, None)
             return result
         if kind == "token":
             if child:

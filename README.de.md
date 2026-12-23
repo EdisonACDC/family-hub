@@ -154,7 +154,7 @@ Um Schicht-Fotos zu lesen, braucht Home Assistant eine KI. Du fügst sie **nur e
 
 1. **Schlüssel erstellen**: Öffne <https://aistudio.google.com/apikey> mit deinem Google-Konto, erstelle einen kostenlosen Schlüssel und kopiere ihn.
 2. **In Home Assistant hinzufügen**: Einstellungen › Geräte & Dienste › Integration hinzufügen › **Google Gemini**, Schlüssel einfügen und absenden. Dabei entsteht die Entität **Google AI Task** (`ai_task.…`).
-3. **In Family Hub wählen**: im Panel unter **☰ › Schichten › Schicht-Foto** bei **KI, die die Fotos liest**. Wähle sie auch dann, wenn es die einzige ist.
+3. **In Family Hub wählen**: im Panel unter **☰ › Schichten › Schicht-Foto** bei **KI, die die Fotos liest**. Ohne Auswahl nutzt Family Hub die Standard-KI von Home Assistant (Einstellungen › System › KI, Datengenerierung), wenn sie Bilder lesen kann; dann kannst du diesen Schritt überspringen. Mit **Keine** werden die Fotos nicht gelesen.
 4. **Auf dem Handy der Person, die die Schichten bekommt**: **Meine Schichten › Schicht-Foto**, schreibe, wie du im Plan stehst, und tippe auf **Speichern**.
 
 **Gut zu wissen**

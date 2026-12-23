@@ -217,3 +217,40 @@ def test_without_an_ai_the_guide_is_one_tap_away(
     finally:
         fake.photo_entities = kept
         fake.config["family"] = spoken
+
+
+@pytest.mark.parametrize(
+    ("lang", "standard", "off"),
+    [
+        ("it", "Predefinita di Home Assistant (Casa $& AI)", "Nessuna: non leggere le foto"),
+        ("en", "Home Assistant's default (Casa $& AI)", "None: do not read the photos"),
+        ("de", "Standard von Home Assistant (Casa $& AI)", "Keine: Fotos nicht lesen"),
+    ],
+)
+def test_the_panel_names_the_default_ai_and_can_switch_it_off(
+    stack_full: Stack, tablet: Page, lang: str, standard: str, off: str
+) -> None:
+    fake = stack_full.fake
+    spoken = fake.config.get("family", {})
+    fake.config["family"] = {**spoken, "language": lang}
+    fake.photo_entity = ""
+    fake.photo_default = {"entity_id": "ai_task.x", "name": "Casa $& AI"}
+    try:
+        _open(tablet, stack_full, lang)
+        choice = tablet.locator("#photo-entity")
+        expect(choice).to_have_value("")
+        expect(choice.locator("option")).to_have_text([standard, "X", off])
+        before = len(fake.photo_calls)
+        choice.select_option("off")
+        deadline = time.monotonic() + 5
+        while len(fake.photo_calls) == before and time.monotonic() < deadline:
+            tablet.wait_for_timeout(50)
+        saved = [c for c in fake.photo_calls[before:] if c.get("op") == "save"]
+        assert saved and saved[0]["entity"] == "off"
+        # Without a default there is nothing to switch off.
+        fake.photo_default = None
+        _open(tablet, stack_full, lang)
+        expect(tablet.locator("#photo-entity option")).to_have_text(["—", "X"])
+    finally:
+        fake.photo_entity, fake.photo_default = "ai_task.x", None
+        fake.config["family"] = spoken

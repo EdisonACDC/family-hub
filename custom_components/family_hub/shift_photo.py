@@ -74,6 +74,10 @@ MAX_NAME = 60
 MEDIA_DIR = "family_hub_photos"
 # AI Task features: generate_data and attachments.
 AI_FEATURES = 1 | 2
+# The key under which Home Assistant keeps the AI Task entities it prefers (Settings > System > AI).
+AI_PREFERENCES = "ai_task_preferences"
+# The choice "no AI": nothing is read, not even by Home Assistant's default one.
+AI_OFF = "off"
 # How long the AI may take to read a table.
 READ_TIMEOUT = 180
 # When the AI does not answer (busy, a timeout, a passing error) the reading is tried again after
@@ -305,6 +309,12 @@ def ai_entities(hass: HomeAssistant) -> list[dict[str, str]]:
                 }
             )
     return sorted(found, key=lambda e: e["entity_id"])
+
+
+def default_ai(hass: HomeAssistant) -> dict[str, str] | None:
+    """The AI Task entity Home Assistant prefers for data, if it can read a picture."""
+    preferred = getattr(hass.data.get(AI_PREFERENCES), "gen_data_entity_id", None)
+    return next((e for e in ai_entities(hass) if e["entity_id"] == preferred), None)
 
 
 def read_structure() -> dict[str, Any]:
@@ -549,9 +559,12 @@ class ShiftPhotoManager:
         await self.async_save()
 
     async def async_save_entity(self, entity_id: Any) -> None:
-        """The AI Task entity the photos go to. Empty switches the reading off."""
+        """The AI Task entity the photos go to. Empty means Home Assistant's default one, "off"
+        that no photo is read."""
         if entity_id in (None, ""):
             self.data["entity"] = ""
+        elif entity_id == AI_OFF:
+            self.data["entity"] = AI_OFF
         elif isinstance(entity_id, str) and entity_id.startswith("ai_task."):
             self.data["entity"] = entity_id
         else:
@@ -583,9 +596,20 @@ class ShiftPhotoManager:
                 found = person_id
         return found
 
+    def ai_entity(self) -> str:
+        """The AI Task entity the photos go to now: the chosen one, else Home Assistant's default.
+        "" when there is none or the reading is off."""
+        chosen = str(self.data["entity"] or "")
+        if chosen == AI_OFF:
+            return ""
+        if chosen:
+            return chosen
+        default = default_ai(self.hass)
+        return default["entity_id"] if default else ""
+
     def ready(self, person_id: str) -> str | None:
         """None when a photo can be read for this person, else why not."""
-        if not self.data["entity"]:
+        if not self.ai_entity():
             return "no_ai"
         if not self.person_settings(person_id)["name"]:
             return "no_name"
@@ -629,6 +653,7 @@ class ShiftPhotoManager:
         return {
             "entity": self.data["entity"],
             "entities": ai_entities(self.hass),
+            "default": default_ai(self.hass),
             "persons": shown,
             "history": history,
             "questions": questions,
@@ -765,7 +790,7 @@ class ShiftPhotoManager:
             try:
                 return await self._read(person_id, image, mime, forced)
             except ShiftPhotoError as err:
-                if err.kind or attempt >= len(delays):
+                if err.kind or err.code == "no_ai" or attempt >= len(delays):
                     row["status"] = "failed"
                     row["reason"] = err.kind
                     row.pop("retry_at", None)
@@ -791,6 +816,10 @@ class ShiftPhotoManager:
     ) -> Any:
         """Ask the AI. The picture is in a private temporary file for the time of the call and
         the file is removed whatever happens."""
+        # Looked up at each try: the AI may have been changed or switched off in the meantime.
+        entity_id = self.ai_entity()
+        if not entity_id:
+            raise ShiftPhotoError("no_ai", 409)
         settings = self.person_settings(person_id)
         codes = [
             {"code": printed_code(t), "name": t["name"], "start": t["start"], "end": t["end"]}
@@ -810,7 +839,7 @@ class ShiftPhotoManager:
                     "ai_task",
                     "generate_data",
                     {
-                        "entity_id": self.data["entity"],
+                        "entity_id": entity_id,
                         "task_name": "Family Hub shifts",
                         "instructions": instructions,
                         "structure": read_structure(),

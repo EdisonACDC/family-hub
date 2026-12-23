@@ -166,7 +166,7 @@ Reading the photos of the shifts needs an AI in Home Assistant. You add it **onl
 
 1. **Create the key**: open <https://aistudio.google.com/apikey> with your Google account, create a free key and copy it.
 2. **Add it to Home Assistant**: Settings › Devices & services › Add integration › **Google Gemini**, paste the key and press Submit. This creates the **Google AI Task** entity (`ai_task.…`).
-3. **Choose it in Family Hub**: in the panel, **☰ › Shifts › Shift photo**, under **AI that reads the photos**. Choose it even if it is the only one.
+3. **Choose it in Family Hub**: in the panel, **☰ › Shifts › Shift photo**, under **AI that reads the photos**. If you choose nothing, Family Hub uses Home Assistant's default one (Settings › System › AI, **Data generation tasks**), if it can read pictures; in that case you can skip this step. With **None** the photos are not read.
 4. **On the phone of the person who gets the shifts**: **My shifts › Shift photo**, write how you appear in the table and press **Save**.
 
 **Good to know**

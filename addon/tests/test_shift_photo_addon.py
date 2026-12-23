@@ -55,7 +55,7 @@ def test_child_only_their_own_person_and_never_the_ai_or_the_address() -> None:
             assert fake.photo_calls == []
             own = await request(child, {"id": 4, "op": "shift_photo_state"})
             assert own["ok"] is True
-            assert "entities" not in own["result"]
+            assert not {"entity", "entities", "default"} & set(own["result"])
             assert fake.photo_calls[-1]["person"] == "sofia"
             saved = await request(
                 child,

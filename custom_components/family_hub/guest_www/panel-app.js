@@ -3965,7 +3965,10 @@
         box.appendChild(window.FHPhoto.noAi(f, I.lang, f("photoNoEntity")));
       } else {
         box.appendChild(el("label", { for: "photo-entity" }, f("photoEntity")));
-        var options = [["", "—"]].concat(entities.map(function (e) { return [e.entity_id, e.name]; }));
+        // Nothing chosen: Home Assistant's default AI, when it has one that reads pictures.
+        var standard = data.default ? f("photoDefaultAi").replace("{name}", function () { return data.default.name; }) : "—";
+        var options = [["", standard]].concat(entities.map(function (e) { return [e.entity_id, e.name]; }));
+        if (data.default || data.entity === "off") options.push(["off", f("photoAiOff")]);
         var sel = selectInput(options, data.entity || "", function (v) {
           request({ op: "shift_photo_save", person: state.shiftPerson, entity: v }).then(function () { data.entity = v; }).catch(photoFail);
         }, { id: "photo-entity" });

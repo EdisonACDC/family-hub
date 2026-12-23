@@ -11,6 +11,7 @@ import asyncio
 import json
 from datetime import date, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -813,6 +814,67 @@ async def test_only_ai_entities_that_read_pictures_are_offered(
     assert [e["entity_id"] for e in manager.state()["entities"]] == ["ai_task.with_pictures"]
     with pytest.raises(ShiftPhotoError):
         await manager.async_save_entity("light.not_ai")
+
+
+def _prefer(hass: HomeAssistant, entity_id: str | None) -> None:
+    """Home Assistant's own choice (Settings > System > AI)."""
+    hass.data["ai_task_preferences"] = SimpleNamespace(gen_data_entity_id=entity_id)
+
+
+async def test_without_a_choice_the_default_ai_of_home_assistant_reads(
+    hass: HomeAssistant,
+    family: MockConfigEntry,  # noqa: F811
+    ai: FakeAI,
+) -> None:
+    manager = await _setup(hass, family)
+    ai.answer = table([("2026-12-01", "F")])
+    hass.states.async_set(
+        "ai_task.house", "unknown", {"supported_features": 3, "friendly_name": "House AI"}
+    )
+    hass.states.async_set("ai_task.text_only", "unknown", {"supported_features": 1})
+
+    _prefer(hass, "ai_task.house")
+    await manager.async_import("mamma", JPEG, source="app")
+    assert ai.calls[-1]["entity_id"] == "ai_task.fake"  # the chosen one comes first
+
+    await manager.async_save_entity("")
+    assert manager.state()["default"] == {"entity_id": "ai_task.house", "name": "House AI"}
+    await manager.async_import("mamma", JPEG + b"2", source="app")
+    assert ai.calls[-1]["entity_id"] == "ai_task.house"
+
+    # No default, one that cannot read pictures, one that is gone: no AI, as before.
+    for preferred in (None, "ai_task.text_only", "ai_task.gone"):
+        _prefer(hass, preferred)
+        assert manager.state()["default"] is None
+        assert manager.ready("mamma") == "no_ai"
+
+    # Switched off: the default is not used either, also after a restart.
+    _prefer(hass, "ai_task.house")
+    await manager.async_save_entity("off")
+    restarted = ShiftPhotoManager(hass, family)
+    await restarted.async_load()
+    for each in (manager, restarted):
+        with pytest.raises(ShiftPhotoError) as err:
+            await each.async_import("mamma", JPEG + b"3", source="app")
+        assert err.value.code == "no_ai"
+    assert len(ai.calls) == 2
+
+
+async def test_a_photo_waiting_is_not_sent_once_the_ai_is_switched_off(
+    hass: HomeAssistant,
+    family: MockConfigEntry,  # noqa: F811
+    ai: FakeAI,
+    phone: list[ServiceCall],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("custom_components.family_hub.shift_photo.RETRY_DELAYS", (0.3, 60, 60))
+    manager = await _setup(hass, family)
+    ai.fail_times = 5
+    manager.submit("mamma", JPEG, source="app")
+    await _until(lambda: _last(manager)["status"] == "retry")
+    await manager.async_save_entity("off")
+    await _until(lambda: _last(manager)["status"] == "failed")  # at once, not after a minute
+    assert len(ai.calls) == 1
 
 
 async def test_settings_are_checked(

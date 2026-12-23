@@ -1,5 +1,28 @@
 # Changelog: Family Hub UI (add-on)
 
+## 0.13.1b1
+
+### Italiano
+
+Beta. Nessuna modifica incompatibile.
+
+- **Foto turni con l'AI predefinita**: se in «AI che legge le foto» non hai scelto niente, Family Hub usa l'AI predefinita di Home Assistant (Impostazioni › Sistema › AI, generazione di dati), purché sappia leggere le immagini. Il pannello mostra quale. Un'AI scelta in Family Hub ha sempre la precedenza.
+- **Da sapere**: chi non aveva scelto un'AI, ma ne ha una predefinita in Home Assistant, ora può mandare foto e queste vanno a quell'AI. Per non farlo scegli **Nessuna: non leggere le foto**.
+
+### English
+
+Beta. No breaking changes.
+
+- **Shift photos with the default AI**: if nothing is chosen under "AI that reads the photos", Family Hub uses Home Assistant's default AI (Settings › System › AI, data generation), as long as it can read pictures. The panel shows which one. An AI chosen in Family Hub always comes first.
+- **Good to know**: if you had not chosen an AI but have a default one in Home Assistant, photos can now be sent and go to that AI. To prevent it choose **None: do not read the photos**.
+
+### Deutsch
+
+Beta. Keine inkompatiblen Änderungen.
+
+- **Schicht-Fotos mit der Standard-KI**: Ist bei „KI, die die Fotos liest“ nichts gewählt, nutzt Family Hub die Standard-KI von Home Assistant (Einstellungen › System › KI, Datengenerierung), sofern sie Bilder lesen kann. Das Panel zeigt, welche. Eine in Family Hub gewählte KI hat immer Vorrang.
+- **Gut zu wissen**: Wer keine KI gewählt hatte, aber in Home Assistant eine Standard-KI hat, kann jetzt Fotos senden, und sie gehen an diese KI. Um das zu verhindern, wähle **Keine: Fotos nicht lesen**.
+
 ## 0.13.0
 
 ### Italiano
