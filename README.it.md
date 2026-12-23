@@ -112,10 +112,10 @@ Gli appuntamenti aggiunti «da approvare» compaiono in Family Hub con l'avviso 
 
 ## Turni da foto
 
-*Beta (0.13.0b1, 0.13.0b2).* Una persona scrive **una sola volta** come compare nella tabella dei turni; da quel momento ogni foto della tabella che arriva a Family Hub viene letta dalla **tua AI** e i suoi turni entrano nel calendario da soli, senza schermata di conferma. Funziona con qualsiasi tabella: mensile o settimanale, persone in righe o in colonne, in qualsiasi lingua.
+*Beta (0.13.0b1, 0.13.0b2, 0.13.0b3).* Una persona scrive **una sola volta** come compare nella tabella dei turni; da quel momento ogni foto della tabella che arriva a Family Hub viene letta dalla **tua AI** e i suoi turni entrano nel calendario da soli, senza schermata di conferma. Funziona con qualsiasi tabella: mensile o settimanale, persone in righe o in colonne, in qualsiasi lingua.
 
 1. **Aggiungi un'AI a Home Assistant** (una volta): l'integrazione *Google Gemini*, *OpenAI* o *Ollama* (Impostazioni → Dispositivi e servizi). Family Hub usa la sua entità **AI Task**; sono proposte solo quelle che sanno leggere le immagini.
-2. In **☰ → Turni → Foto turni** (o, sul telefono di un ospite con i turni, **I miei turni → Foto turni**) scegli l'AI, scrivi **il nome come compare nella tabella** (e le altre grafie) e dai a ogni tipo di turno il suo **codice nella tabella** (F, S, N, «Früh», «6-14»…). **Inserisci in automatico** è attivo di default.
+2. In **☰ → Turni → Foto turni** (o, sul telefono di un ospite con i turni, **I miei turni → Foto turni**) scegli l'AI, scrivi **il nome come compare nella tabella** (e le altre grafie) e dai a ogni tipo di turno il suo **codice nella tabella** (F, S, N, «Früh», «6-14»…). Un tipo senza codice vale con il suo **nome**. Maiuscole, spazi, punti, trattini e barre non contano: «M.P», «MP» e «m-p» sono lo stesso codice. **Inserisci in automatico** è attivo di default.
 3. **Manda una foto**, nel modo più comodo:
    - **«Condividi» di Android**: con la web app installata, condividi l'immagine da WhatsApp, dalla galleria o dalla fotocamera con **Family Hub**. Senza internet resta sul telefono e parte appena torna la rete.
    - il pulsante **📷 Foto turni** (web app Semplice e Completa, e pannello), con due scelte (vedi la tabella qui sotto).

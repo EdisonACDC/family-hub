@@ -30,6 +30,10 @@ _FULL = re.compile(r"^(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})\.?$")
 _DAY_MONTH = re.compile(r"^(\d{1,2})[./-](\d{1,2})[./-]?$")
 _DAY = re.compile(r"^(\d{1,2})\.?$")
 
+# What a reader of a small print loses or adds: dots, dashes (of any length) and slashes.
+_CODE_SIGNS = re.compile(r"[.\u00b7\u2022\u2024\-\u2010-\u2015\u2212/\\|\u2044]+")
+_LOOKALIKES = str.maketrans({"1": "i", "l": "i", "0": "o"})
+
 # The bytes a picture starts with. The type the sender declares is never trusted.
 _HEIC_BRANDS = (b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1", b"heim", b"heis")
 
@@ -48,9 +52,15 @@ def sniff_image(data: bytes) -> str | None:
 
 
 def norm_code(code: Any) -> str:
-    """A printed code compared without case, spaces or a closing dot: "F", " f." and "f" match."""
-    text = re.sub(r"\s+", " ", str(code or "").strip()).casefold()
-    return text.rstrip(".").strip()
+    """A printed code compared without case, spaces, dots, dashes or slashes: "M.P", "MP", "M P"
+    and "m-p" match. A code made only of those signs ("-", "/") stays as it is."""
+    text = re.sub(r"\s+", "", str(code or "")).casefold()
+    return _CODE_SIGNS.sub("", text) or text
+
+
+def lookalike_code(code: Any) -> str:
+    """The code with the characters a reader mixes up made equal: 1, I and l; 0 and O."""
+    return norm_code(code).translate(_LOOKALIKES)
 
 
 def norm_name(name: Any) -> str:

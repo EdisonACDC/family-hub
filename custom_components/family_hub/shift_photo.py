@@ -45,6 +45,7 @@ from .shift_photo_dates import (
     Reading,
     Row,
     in_range,
+    lookalike_code,
     norm_code,
     norm_name,
     read_rows,
@@ -355,6 +356,11 @@ def read_structure() -> dict[str, Any]:
     }
 
 
+def printed_code(shift: dict[str, Any]) -> str:
+    """The code of a shift type in the table: its own, or its name when it has none."""
+    return str(shift.get("code") or shift["name"])
+
+
 def read_instructions(
     name: str, aliases: list[str], codes: list[dict[str, str]], forced: tuple[int, int] | None
 ) -> str:
@@ -378,7 +384,9 @@ def read_instructions(
         "person and the days in rows. For every day of that person return: `date` exactly as "
         "printed (a day number like 14, or 14/01, or a whole date), `weekday` as 1 for Monday "
         "to 7 for Sunday if the table prints or implies it, `code` exactly as printed in the "
-        "cell (letters, numbers or hours, copied as is), `rest` true when the cell means a day "
+        "cell: copy the code exactly as printed, dots included (M.P is not MP; also dashes, "
+        "slashes, digits and capital letters; never correct or shorten it), "
+        "`rest` true when the cell means a day "
         "off (empty, a dash, free, R, frei, off and the like), and `certainty` high only if "
         "you read the day and the code clearly, otherwise medium or low. Return `month` and "
         "`year` only if the table prints them. Codes already known for this person: "
@@ -785,9 +793,8 @@ class ShiftPhotoManager:
         the file is removed whatever happens."""
         settings = self.person_settings(person_id)
         codes = [
-            {"code": t["code"], "name": t["name"], "start": t["start"], "end": t["end"]}
+            {"code": printed_code(t), "name": t["name"], "start": t["start"], "end": t["end"]}
             for t in self._types(person_id)
-            if t.get("code")
         ]
         instructions = read_instructions(settings["name"], settings["aliases"], codes, forced)
         folder = await self.hass.async_add_executor_job(tempfile.mkdtemp, "family_hub_photo_")
@@ -837,24 +844,48 @@ class ShiftPhotoManager:
 
     # ----- from the reading to the shifts ----------------------------------------------------
 
+    def _same_code(self, person_id: str, code: str) -> list[str]:
+        """The shift types whose code is this one. A type without a code goes by its name."""
+        wanted = norm_code(code)
+        return [
+            str(shift["id"])
+            for shift in self._types(person_id)
+            if wanted and norm_code(printed_code(shift)) == wanted
+        ]
+
     def _match(self, person_id: str, code: str) -> str | None:
-        """The shift type a printed code stands for ("" for a learned day off); None if unknown."""
+        """The shift type a printed code stands for ("" for a learned day off); None if unknown
+        or if it could be more than one."""
         wanted = norm_code(code)
         if not wanted:
             return None
-        types = self._types(person_id)
-        for shift in types:
-            if shift.get("code") and norm_code(shift["code"]) == wanted:
-                return str(shift["id"])
-        learned = self.data["learned"].get(person_id, {})
-        if wanted in learned:
-            target = learned[wanted]
-            if target == "" or any(t["id"] == target for t in types):
-                return str(target)
-        for shift in types:
-            if norm_name(shift["name"]) == wanted:
-                return str(shift["id"])
-        return None
+        types = {str(shift["id"]): shift for shift in self._types(person_id)}
+        same = self._same_code(person_id, code)
+        if len(same) > 1:
+            return None
+        if same and types[same[0]].get("code"):
+            return same[0]
+        # What the person answered, for the types that still exist.
+        learned = {
+            key: str(target)
+            for key, target in self.data["learned"].get(person_id, {}).items()
+            if target == "" or target in types
+        }
+        # An older version kept "m 1" and "m1" apart: they count only if they agree.
+        answers = {target for key, target in learned.items() if norm_code(key) == wanted}
+        if len(answers) == 1:
+            return answers.pop()
+        if same:
+            return same[0]
+        named = [sid for sid, shift in types.items() if norm_code(shift["name"]) == wanted]
+        if named:
+            return named[0] if len(named) == 1 else None
+        # Nothing has this code: perhaps 1 was read for I or l, or 0 for O. Only one type may fit.
+        alike = lookalike_code(code)
+        close = {
+            sid for sid, shift in types.items() if lookalike_code(printed_code(shift)) == alike
+        } | {target for key, target in learned.items() if lookalike_code(key) == alike}
+        return (close.pop() or None) if len(close) == 1 else None
 
     def _plan(
         self, person_id: str, reading: Reading, forced: tuple[int, int] | None
@@ -878,7 +909,8 @@ class ShiftPhotoManager:
                 continue
             key = day.isoformat()
             if key in seen:
-                if (seen[key].code, seen[key].rest) != (row.code, row.rest):
+                first = seen[key]
+                if (norm_code(first.code), first.rest) != (norm_code(row.code), row.rest):
                     conflicts.add(key)
                 continue
             seen[key] = row
@@ -890,7 +922,10 @@ class ShiftPhotoManager:
                 shift_id: str | None = ""
             else:
                 shift_id = self._match(person_id, row.code)
-            if shift_id is None:
+            if shift_id is None and len(self._same_code(person_id, row.code)) > 1:
+                # Two types differ only by a dot: each day is asked, and no answer is learned.
+                doubts.append({"kind": "read", "date": key, "code": row.code})
+            elif shift_id is None:
                 doubts.append({"kind": "code", "date": key, "code": row.code})
             elif not row.certain:
                 doubts.append({"kind": "read", "date": key, "code": row.code})
@@ -1105,10 +1140,11 @@ class ShiftPhotoManager:
             applied = 0
             if choice != CHOICE_IGNORE:
                 shift_id = "" if choice == CHOICE_REST else choice
-                if question["kind"] == "code" and norm_code(question["code"]):
-                    self.data["learned"].setdefault(person_id, {})[norm_code(question["code"])] = (
-                        shift_id
-                    )
+                code = norm_code(question["code"]) if question["kind"] == "code" else ""
+                if code:
+                    known = self.data["learned"].get(person_id, {})
+                    kept = {k: v for k, v in known.items() if norm_code(k) != code}
+                    self.data["learned"][person_id] = {**kept, code: shift_id}
                 if row is not None and row.get("status") in ("done", "pending"):
                     dates = {d: shift_id for d in question["dates"]}
                     if row["status"] == "pending":

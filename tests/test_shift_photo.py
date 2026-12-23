@@ -45,6 +45,7 @@ from custom_components.family_hub.shift_photo import (
 from custom_components.family_hub.shift_photo_dates import (
     Reading,
     Row,
+    lookalike_code,
     norm_code,
     read_rows,
     resolve_dates,
@@ -272,7 +273,12 @@ def test_only_pictures_are_pictures() -> None:
 
 def test_codes_are_compared_without_case_and_spaces() -> None:
     assert norm_code(" f. ") == norm_code("F") == "f"
-    assert norm_code("6 - 14") != norm_code("6-14")
+    assert norm_code("6 - 14") == norm_code("6-14") == norm_code("6/14")
+    assert {norm_code(c) for c in ("M.P", "MP", "M P", "m-p", "M/P", "M\u2013P.")} == {"mp"}
+    assert norm_code("") == norm_code(None) == "" and norm_code(" - ") == "-"
+    assert norm_code("M1P") != norm_code("MIP") and norm_code("N2") != norm_code("N")
+    assert len({lookalike_code(c) for c in ("M1.P", "MIP", "mlp")}) == 1
+    assert lookalike_code("N0") == lookalike_code("NO") != lookalike_code("N2")
 
 
 def test_the_code_of_a_shift_type() -> None:
@@ -392,6 +398,113 @@ async def test_an_unknown_code_is_asked_and_then_learned(
     ai.answer = table([("20/01/2027", "sp")])
     result = await manager.async_import("mamma", JPEG + b"x", source="app")
     assert result["doubts"] == 0 and _shifts(family)["2027-01-20"]["summary"] == "Pomeriggio"
+
+
+async def _named(
+    hass: HomeAssistant,
+    family: MockConfigEntry,  # noqa: F811
+    *names: str,
+    **codes: str,
+) -> ShiftPhotoManager:
+    """Mamma's shift types have these names; a code only where one is given (by name)."""
+    manager = await _setup(hass, family)
+    types = [
+        {"id": f"t{n}", "name": name, "start": "06:00", "end": "14:00", "category": "lavoro"}
+        | ({"code": codes[name]} if name in codes else {})
+        for n, name in enumerate(names)
+    ]
+    hass.config_entries.async_update_entry(
+        family, options={**family.options, OPT_SHIFTS: {"mamma": types}}
+    )
+    await hass.async_block_till_done()
+    manager = family.runtime_data.shift_photo
+    manager.today = TODAY
+    return manager
+
+
+async def test_types_without_a_code_go_by_their_name_dots_or_not(
+    hass: HomeAssistant,
+    family: MockConfigEntry,  # noqa: F811
+    ai: FakeAI,
+) -> None:
+    """Seen live: the table prints M.P, P.P, MC.P, MI.P and N2; the AI read MP, PP, MCP, M1P."""
+    manager = await _named(hass, family, "M.P", "P.P", "MC.P", "MI.P", "N2")
+    read = ["MP", "PP", "MCP", "M1P", "N2", "M.P", "m p", "MI.P"]
+    ai.answer = table([(f"{n + 11}/01/2027", code) for n, code in enumerate(read)])
+    result = await manager.async_import("mamma", JPEG, source="app")
+    assert result["doubts"] == 0 and manager.state()["questions"] == []
+    written = _shifts(family)
+    assert [written[f"2027-01-{n + 11}"]["summary"] for n in range(len(read))] == [
+        "M.P", "P.P", "MC.P", "MI.P", "N2", "M.P", "M.P", "MI.P",
+    ]  # fmt: skip
+    # The AI is told these codes, and to copy them with their dots.
+    asked = ai.calls[-1]["instructions"]
+    for name in ("M.P", "P.P", "MC.P", "MI.P", "N2"):
+        assert f'"{name}" = "{name}" (06:00-14:00)' in asked
+    assert "copy the code exactly as printed, dots included" in asked
+
+
+async def test_two_types_equal_without_dots_stay_a_question(
+    hass: HomeAssistant,
+    family: MockConfigEntry,  # noqa: F811
+    ai: FakeAI,
+) -> None:
+    manager = await _named(hass, family, "M.P", "MP", "N2")
+    ai.answer = table([("13/01/2027", "MP"), ("14/01/2027", "M.P"), ("15/01/2027", "N2")])
+    result = await manager.async_import("mamma", JPEG, source="app")
+    assert result["doubts"] == 2 and sorted(_shifts(family)) == ["2027-01-15"]
+    # Each day has its own question, and the answer to one decides nothing about the next.
+    first, second = manager.state()["questions"]
+    assert (first["dates"], second["dates"]) == (["2027-01-13"], ["2027-01-14"])
+    await manager.async_answer(first["id"], "t1")
+    assert _shifts(family)["2027-01-13"]["summary"] == "MP"
+    assert "2027-01-14" not in _shifts(family) and manager.data["learned"] == {}
+    ai.answer = table([("20/01/2027", "MP")])
+    result = await manager.async_import("mamma", JPEG + b"x", source="app")
+    assert result["doubts"] == 1 and "2027-01-20" not in _shifts(family)
+
+
+async def test_a_mixed_up_character_counts_only_when_one_type_fits(
+    hass: HomeAssistant,
+    family: MockConfigEntry,  # noqa: F811
+    ai: FakeAI,
+) -> None:
+    manager = await _named(hass, family, "MI.P", "ML.P", "N0", "Lunga", Lunga="G1")
+    ai.answer = table(
+        [
+            ("11/01/2027", "M1P"),  # MI.P or ML.P?
+            ("12/01/2027", "MIP"),  # is MI.P
+            ("13/01/2027", "NO"),
+            ("14/01/2027", "GI"),
+            ("15/01/2027", "lunga"),  # its name, though it has a code
+            ("16/01/2027", "N8"),
+        ]
+    )
+    result = await manager.async_import("mamma", JPEG, source="app")
+    assert {day[-2:]: r["summary"] for day, r in _shifts(family).items()} == {
+        "12": "MI.P",
+        "13": "N0",
+        "14": "Lunga",
+        "15": "Lunga",
+    }
+    assert result["doubts"] == 2
+    assert [q["code"] for q in manager.state()["questions"]] == ["M1P", "N8"]
+
+
+async def test_what_was_answered_still_counts(
+    hass: HomeAssistant,
+    family: MockConfigEntry,  # noqa: F811
+    ai: FakeAI,
+) -> None:
+    """Answers kept by an older version ("s 1", with its space), and one that a similar code
+    must not overrule."""
+    manager = await _named(hass, family, "M.P", "SI")
+    manager.data["learned"] = {"mamma": {"x 9": "t0", "s1": "", "gone": "deleted"}}
+    ai.answer = table([("13/01/2027", "X9"), ("14/01/2027", "S1"), ("15/01/2027", "SL")])
+    result = await manager.async_import("mamma", JPEG, source="app")
+    assert {d: r["summary"] for d, r in _shifts(family).items()} == {"2027-01-13": "M.P"}
+    # S1 is a learned day off; SL is like both S1 and SI, so it is asked.
+    assert result["doubts"] == 1 and manager.state()["questions"][0]["code"] == "SL"
 
 
 async def test_an_unknown_code_can_be_a_day_off_or_ignored(

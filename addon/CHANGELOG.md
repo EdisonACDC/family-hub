@@ -1,5 +1,37 @@
 # Changelog: Family Hub UI (add-on)
 
+## 0.13.0b3 (beta)
+
+### Italiano
+
+Beta. **Foto turni: codici con il punto**; nessuna modifica incompatibile.
+
+- Un tipo di turno senza «Codice nella tabella» vale con il suo **nome**: viene mandato all'AI nell'elenco dei codici e usato per il confronto.
+- Nel confronto non contano maiuscole, spazi, punti, trattini e barre: «M.P», «MP», «M P» e «m-p» sono lo stesso codice.
+- Se il codice letto non corrisponde a nessun tipo, si prova scambiando 1/I/l e 0/O («M1P» → «MI.P»), ma solo se va bene **un solo** tipo; altrimenti resta una domanda.
+- Due tipi che diventano uguali senza punti («M.P» e «MP») restano sempre una domanda, giorno per giorno: la risposta vale solo per quel giorno.
+- All'AI viene chiesto di copiare il codice esattamente come stampato, punti compresi.
+
+### English
+
+Beta. **Shift photos: codes with a dot**; no breaking changes.
+
+- A shift type without a "Code in the table" goes by its **name**: it is given to the AI in the list of codes and used for the comparison.
+- Capital letters, spaces, dots, dashes and slashes do not matter in the comparison: "M.P", "MP", "M P" and "m-p" are the same code.
+- If the code read matches no type, 1/I/l and 0/O are tried in each other's place ("M1P" → "MI.P"), but only if **one** type fits; otherwise it stays a question.
+- Two types that become equal without dots ("M.P" and "MP") always stay a question, day by day: the answer counts for that day only.
+- The AI is asked to copy the code exactly as printed, dots included.
+
+### Deutsch
+
+Beta. **Schicht-Fotos: Kürzel mit Punkt**; keine inkompatiblen Änderungen.
+
+- Eine Schichtart ohne „Kürzel im Plan“ gilt mit ihrem **Namen**: Er wird der KI in der Liste der Kürzel mitgegeben und für den Vergleich verwendet.
+- Beim Vergleich zählen Großbuchstaben, Leerzeichen, Punkte, Striche und Schrägstriche nicht: „M.P“, „MP“, „M P“ und „m-p“ sind dasselbe Kürzel.
+- Passt das gelesene Kürzel zu keiner Schichtart, werden 1/I/l und 0/O vertauscht probiert („M1P“ → „MI.P“), aber nur, wenn **genau eine** Schichtart passt; sonst bleibt es eine Frage.
+- Zwei Schichtarten, die ohne Punkte gleich werden („M.P“ und „MP“), bleiben immer eine Frage, Tag für Tag: Die Antwort gilt nur für diesen Tag.
+- Die KI soll das Kürzel genau wie gedruckt abschreiben, einschließlich der Punkte.
+
 ## 0.13.0b2 (beta)
 
 ### Italiano

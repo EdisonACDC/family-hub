@@ -112,10 +112,10 @@ Termine, die bestätigt werden müssen, zeigt Family Hub mit **„1 Termin warte
 
 ## Schichten vom Foto
 
-*Beta (0.13.0b1, 0.13.0b2).* Eine Person schreibt **einmal**, wie sie im Schichtplan steht; danach wird jedes Foto des Plans, das Family Hub erreicht, von **deiner eigenen KI** gelesen und ihre Schichten kommen von allein in den Kalender, ohne Bestätigungsbildschirm. Es funktioniert mit jedem Plan: monatlich oder wöchentlich, Personen in Zeilen oder Spalten, in jeder Sprache.
+*Beta (0.13.0b1, 0.13.0b2, 0.13.0b3).* Eine Person schreibt **einmal**, wie sie im Schichtplan steht; danach wird jedes Foto des Plans, das Family Hub erreicht, von **deiner eigenen KI** gelesen und ihre Schichten kommen von allein in den Kalender, ohne Bestätigungsbildschirm. Es funktioniert mit jedem Plan: monatlich oder wöchentlich, Personen in Zeilen oder Spalten, in jeder Sprache.
 
 1. **Füge Home Assistant eine KI hinzu** (einmalig): die Integration *Google Gemini*, *OpenAI* oder *Ollama* (Einstellungen → Geräte & Dienste). Family Hub nutzt deren **AI-Task**-Entität; angeboten werden nur Entitäten, die Bilder lesen können.
-2. Unter **☰ → Schichten → Schicht-Foto** (oder auf dem Handy eines Gastes mit Schichten: **Meine Schichten → Schicht-Foto**) wähle die KI, schreibe **den Namen, wie er im Plan steht** (und andere Schreibweisen) und gib jeder Schichtart ihr **Kürzel im Plan** (F, S, N, „Früh“, „6-14“…). **Automatisch eintragen** ist standardmäßig an.
+2. Unter **☰ → Schichten → Schicht-Foto** (oder auf dem Handy eines Gastes mit Schichten: **Meine Schichten → Schicht-Foto**) wähle die KI, schreibe **den Namen, wie er im Plan steht** (und andere Schreibweisen) und gib jeder Schichtart ihr **Kürzel im Plan** (F, S, N, „Früh“, „6-14“…). Eine Schichtart ohne Kürzel gilt mit ihrem **Namen**. Großbuchstaben, Leerzeichen, Punkte, Striche und Schrägstriche zählen nicht: „M.P“, „MP“ und „m-p“ sind dasselbe Kürzel. **Automatisch eintragen** ist standardmäßig an.
 3. **Foto senden**, wie es am bequemsten ist:
    - **Android „Teilen“**: mit installierter Web-App das Bild aus WhatsApp, Galerie oder Kamera mit **Family Hub** teilen. Ohne Internet bleibt es auf dem Handy und wird gesendet, sobald das Netz wieder da ist.
    - die Schaltfläche **📷 Schicht-Foto** (Web-App Einfach und Komplett, und Panel) mit zwei Möglichkeiten (siehe Tabelle unten).

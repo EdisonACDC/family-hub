@@ -124,10 +124,10 @@ Appointments that need approval show in Family Hub as **“1 appointment to appr
 
 ## Shifts from a photo
 
-*Beta (0.13.0b1, 0.13.0b2).* A person writes **once** how she appears in the shift table; from then on every photo of the table that reaches Family Hub is read by **your own AI** and her shifts go into the calendar by themselves, with no confirmation screen. It works for any table: monthly or weekly, persons in rows or in columns, in any language.
+*Beta (0.13.0b1, 0.13.0b2, 0.13.0b3).* A person writes **once** how she appears in the shift table; from then on every photo of the table that reaches Family Hub is read by **your own AI** and her shifts go into the calendar by themselves, with no confirmation screen. It works for any table: monthly or weekly, persons in rows or in columns, in any language.
 
 1. **Add an AI to Home Assistant** (once): the *Google Gemini*, *OpenAI* or *Ollama* integration (Settings → Devices & services). Family Hub uses its **AI Task** entity; only entities that can read pictures are offered.
-2. In **☰ → Shifts → Shift photo** (or, on the phone of a guest with shifts, **My shifts → Shift photo**) choose the AI, write **the name as it appears in the table** (and other spellings), and give each shift type its **code in the table** (F, S, N, “Früh”, “6-14”…). **Add them automatically** is on by default.
+2. In **☰ → Shifts → Shift photo** (or, on the phone of a guest with shifts, **My shifts → Shift photo**) choose the AI, write **the name as it appears in the table** (and other spellings), and give each shift type its **code in the table** (F, S, N, “Früh”, “6-14”…). A type without a code goes by its **name**. Capital letters, spaces, dots, dashes and slashes do not matter: “M.P”, “MP” and “m-p” are the same code. **Add them automatically** is on by default.
 3. **Send a photo**, whichever way is easiest:
    - **Android “Share”**: with the web app installed, share the picture from WhatsApp, the gallery or the camera to **Family Hub**. Without internet it waits on the phone and is sent when it is back.
    - the **📷 Shift photo** button (web app, Simple and Full, and the panel), with two choices (see the table below).
