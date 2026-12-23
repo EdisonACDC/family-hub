@@ -173,6 +173,10 @@ Object.defineProperty(navigator, 'serviceWorker', { value: {
   ready: Promise.resolve(registration), register: () => Promise.resolve(registration),
   getRegistration: () => Promise.resolve(registration),
   addEventListener() {}, controller: null } });
+// The headless Chromium of the workflow refuses notifications whatever the context grants.
+let allowed = 'default';
+Object.defineProperty(window.Notification, 'permission', { get: () => allowed });
+window.Notification.requestPermission = () => Promise.resolve(allowed = 'granted');
 """
 
 
@@ -189,7 +193,6 @@ class Phone:
             self.event("Calcio", 4, 16, 18, "luca"),
         ]
         self.context = _context(browser, "phone")
-        self.context.grant_permissions(["notifications"], origin=PHONE_HOST)
         self.context.add_init_script(PUSH)
         self.context.route("**/*", self._answer)
         self.page = self.context.new_page()
