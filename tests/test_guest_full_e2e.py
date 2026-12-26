@@ -6,9 +6,11 @@ that is not allowed, in the page or in what it receives. Names are invented."""
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import os
 from datetime import date, timedelta
+from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
@@ -28,6 +30,7 @@ from custom_components.family_hub.const import (
 )
 from custom_components.family_hub.guests import RateLimiter, guest_hub
 
+LISTS_JS = Path(__file__).with_name("select_contrast.js")
 playwright_api = pytest.importorskip("playwright.async_api")
 
 PHONE = {"width": 390, "height": 844}
@@ -328,6 +331,12 @@ async def test_full_mode_is_the_panel(
                 await page.click("#menu-btn")
                 await page.click("#add-btn")
                 await page.wait_for_selector("#event-overlay:not([hidden])")
+                # "Si ripete" and "Fine": readable open, whatever the theme of the phone.
+                drop_downs = await asyncio.to_thread(LISTS_JS.read_text, "utf-8")
+                for system in ("dark", "light"):
+                    await page.emulate_media(color_scheme=system)
+                    count, wrong = await page.evaluate(drop_downs, "")
+                    assert count >= 3 and wrong == [], system
                 assert await page.locator("#menu").is_hidden()
                 await page.click("#event-cancel")
                 # Views: Mese and Elenco, with the arrows.

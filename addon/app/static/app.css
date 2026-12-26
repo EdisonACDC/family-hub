@@ -477,6 +477,8 @@ button, input, select {
   --card-bg: rgba(40,30,20,.18);
   --menu-bg: rgba(70,50,30,.55);
   --solid: #6E5C4D;
+  --list-bg: #5C4C3E;
+  --list-on: #EFEBE7;
   --bar-ink: #2b1d12;
   --bar-shadow: rgba(255, 255, 255, 0.5);
   --band: linear-gradient(180deg, rgba(120,102,84,.92), rgba(120,102,84,.75));
@@ -503,6 +505,8 @@ button, input, select {
   --card-bg: rgba(2,6,23,.30);
   --menu-bg: rgba(15,23,42,.90);
   --solid: #1E293B;
+  --list-bg: #111A2E;
+  --list-on: #DDE1E8;
   --bar-ink: #FFFFFF;
   --bar-shadow: rgba(0, 0, 0, 0.35);
   --band: linear-gradient(180deg, rgba(15,23,42,.92), rgba(15,23,42,.78));
@@ -527,6 +531,8 @@ button, input, select {
   --card-bg: rgba(2,6,23,.30);
   --menu-bg: rgba(15,23,42,.90);
   --solid: #1E293B;
+  --list-bg: #111A2E;
+  --list-on: #DDE1E8;
   --bar-ink: #FFFFFF;
   --bar-shadow: rgba(0, 0, 0, 0.35);
   --band: linear-gradient(180deg, rgba(15,23,42,.92), rgba(15,23,42,.78));
@@ -1709,7 +1715,36 @@ html, body { overflow-x: hidden; max-width: 100%; }
 #event-form input[type='number'], #event-form input[type='text'], #event-form input[type='date'], #event-form select {
   color: #fff; background: var(--field-bg); border: none; border-radius: 18px; min-height: 50px; padding: 10px 16px; box-sizing: border-box; color-scheme: dark;
 }
-#event-form .repeat-fieldset select option { color: #111827; }
+/* 0.14.1b1: an open list looks like the window it belongs to: its colour, light text, and the chosen
+   entry as the chosen pills. Solid colours, because some browsers draw the list outside the page. */
+select { color-scheme: dark; }
+select option, select optgroup,
+#event-form select option, #event-form select optgroup { color: #fff; background-color: var(--list-bg); }
+select option:checked,
+#event-form select option:checked { color: #3B4A5E; background-color: var(--list-on); }
+/* Browsers that let the page draw the list (Chrome and Edge): rounded, with room for a finger.
+   The others keep their own list, in the same colours. */
+@supports (appearance: base-select) {
+  select, select::picker(select) { appearance: base-select; }
+  select { align-items: center; white-space: nowrap; overflow: hidden; }
+  select::picker-icon { flex: 0 0 auto; margin-left: auto; padding-left: 8px; }
+  select::picker(select) {
+    margin: 6px 0; padding: 6px; max-width: calc(100vw - 16px); max-height: min(60vh, 420px); overflow-y: auto;
+    border: 1px solid var(--glass-line); border-radius: 18px; background: var(--list-bg); color: #fff;
+    box-shadow: 0 18px 40px rgba(40,25,10,.35);
+  }
+  select option {
+    min-height: 44px; padding: 8px 14px; border-radius: 12px; font-weight: 600; white-space: normal;
+  }
+  select option::checkmark { display: none; }
+  select option:not(:checked):hover, select option:not(:checked):focus-visible { background-image: linear-gradient(rgba(255,255,255,.14), rgba(255,255,255,.14)); }
+  select option:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+}
+/* The one list on a light field: dark on light, open too. */
+.month-head select { color-scheme: light; }
+.month-head select option, .month-head select optgroup { color: #111827; background-color: #fff; }
+.month-head select::picker(select) { background: #fff; color: #111827; }
+.month-head select option:checked { background-color: #2563EB; color: #fff; }
 #event-form .repeat-day {
   display: inline-flex; flex-direction: row; align-items: center; min-height: 44px;
   padding: 6px 14px; margin: 0; border-radius: 999px; border: 2px solid var(--glass-line);

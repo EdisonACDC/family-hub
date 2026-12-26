@@ -146,6 +146,11 @@ input[type="text"], input[type="date"], input[type="time"], textarea, select {
   width: 100%; font: inherit; font-size: 1.05rem; color: var(--text); background: var(--card);
   border: 2px solid var(--line); border-radius: 12px; min-height: 56px; padding: 10px 12px;
 }
+/* An open list follows the phone's theme like its field: never dark on dark, nor light on light. */
+select { color-scheme: light; }
+select option, select optgroup { color: var(--text); background-color: var(--card); }
+select option:checked { color: var(--accent-text); background-color: var(--accent); }
+@media (prefers-color-scheme: dark) { select { color-scheme: dark; } }
 textarea { min-height: 96px; resize: vertical; }
 .row { display: flex; gap: 10px; }
 .row > * { flex: 1; min-width: 0; }

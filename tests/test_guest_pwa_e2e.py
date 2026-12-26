@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import os
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -31,6 +32,7 @@ from custom_components.family_hub.const import (
     OPT_PERSONS,
 )
 
+LISTS_JS = Path(__file__).with_name("select_contrast.js")
 playwright_api = pytest.importorskip("playwright.async_api")
 
 PHONE = {"width": 390, "height": 844}
@@ -754,6 +756,20 @@ async def test_my_shifts_in_the_web_app(
             await page.click("[data-pattern]:has-text('Notte')")
             await page.click("[data-pattern='']")
             await page.fill("#rotation-start", rotation_start)
+            # The open list can be read on a light and on a dark phone; so can the one that asks
+            # which shift a code of the photo is.
+            await page.evaluate(
+                "() => { const box = document.createElement('div');"
+                " box.className = 'photo-question';"
+                ' box.innerHTML = \'<select id="asked"><option>Notte</option>'
+                "<option>Riposo</option></select>';"
+                " document.querySelector('#rotation-weeks').closest('.field').after(box); }"
+            )
+            drop_downs = await asyncio.to_thread(LISTS_JS.read_text, "utf-8")
+            for system in ("dark", "light"):
+                await page.emulate_media(color_scheme=system)
+                assert await page.evaluate(drop_downs, "") == [2, []], system
+            await page.evaluate("() => document.querySelector('.photo-question').remove()")
             await page.select_option("#rotation-weeks", "1")
             await page.click("#apply-rotation")
             await page.wait_for_selector("text=Turni salvati.")

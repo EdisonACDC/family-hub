@@ -10,6 +10,7 @@ connection returns (once only, even when the answer is lost), a refusal leaves i
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import re
 from datetime import timedelta
@@ -421,7 +422,9 @@ async def test_the_web_app_works_without_internet(
             assert await page.evaluate("() => FHOffline.outbox().then(l => l.length)") >= 1
             await admin("device_disable", device_id=device["id"])
             await context.set_offline(False)
-            await page.evaluate("() => window.dispatchEvent(new Event('online'))")
+            # The browser may tell the page first, and the page may already be on its way out.
+            with contextlib.suppress(playwright_api.Error):
+                await page.evaluate("() => window.dispatchEvent(new Event('online'))")
             await page.wait_for_selector("text=Accesso disattivato", timeout=30_000)
             assert await page.evaluate(IDB_KEYS) == ["ended"]
             assert server_titles("Ultimo") == []

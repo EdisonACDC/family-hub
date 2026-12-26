@@ -1,5 +1,30 @@
 # Changelog: Family Hub UI (add-on)
 
+## 0.14.1b1
+
+### Italiano
+
+Beta. Nessuna modifica incompatibile.
+
+- **Correzione**: nel modulo dell'evento gli elenchi aperti di «Si ripete» e «Fine» erano illeggibili, scritti in nero su nero. Ora si leggono e hanno l'aspetto della finestra: stesso colore, angoli arrotondati, voce scelta in chiaro. (Su iPhone e Firefox l'elenco è quello del dispositivo.)
+- **Tutte le tendine controllate**: evento, turni, impostazioni, procedura guidata, condivisione, Spese di casa e web app (Completa e Semplice) hanno colori espliciti e si leggono con il tema chiaro e con quello scuro.
+
+### English
+
+Beta. No breaking changes.
+
+- **Fix**: in the event window the open lists of "Repeat" and "End" could not be read, black on black. They can now be read and look like the window: same colour, round corners, the chosen entry in light. (On iPhone and Firefox the list is the device's own.)
+- **Every drop-down list checked**: event, shifts, settings, setup guide, sharing, Household expenses and the web app (Full and Simple) have colours of their own and can be read with the light and the dark theme.
+
+### Deutsch
+
+Beta. Keine inkompatiblen Änderungen.
+
+- **Korrektur**: Im Terminfenster waren die geöffneten Listen „Wiederholen“ und „Ende“ nicht lesbar, Schwarz auf Schwarz. Jetzt sind sie lesbar und sehen aus wie das Fenster: gleiche Farbe, runde Ecken, der gewählte Eintrag hell. (Auf dem iPhone und in Firefox ist es die Liste des Geräts.)
+- **Alle Auswahllisten geprüft**: Termin, Schichten, Einstellungen, Einrichtungsassistent, Teilen, Haushaltskosten und die Web-App (vollständig und einfach) haben eigene Farben und sind mit hellem und dunklem Design lesbar.
+
+☕ Se Family Hub ti è utile, offrimi un caffè: https://ko-fi.com/edisonacdc
+
 ## 0.14.0
 
 ### Italiano

@@ -6610,7 +6610,26 @@
       if (e.target === $("wizard-overlay")) requestClose();
     });
 
+    keepWindowBehindList();
     connect();
+  }
+
+  // An open list drawn by the page: Escape, or a tap outside it, closes only the list, never the
+  // window behind it (as with the browser's own list).
+  function keepWindowBehindList() {
+    if (!window.CSS || !CSS.supports("appearance: base-select") || !CSS.supports("selector(:open)")) return;
+    var closing = false;
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && document.querySelector("select:open")) e.stopImmediatePropagation();
+    }, true);
+    document.addEventListener("pointerdown", function (e) {
+      var open = document.querySelector("select:open");
+      closing = !!open && !open.contains(e.target);
+    }, true);
+    document.addEventListener("click", function (e) {
+      if (closing) { e.stopImmediatePropagation(); e.preventDefault(); }
+      closing = false;
+    }, true);
   }
 
   document.addEventListener("DOMContentLoaded", init);
