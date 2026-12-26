@@ -1297,7 +1297,7 @@ async def test_the_share_target_without_a_service_worker_goes_to_the_app(
     target = manifest["share_target"]
     assert target["method"] == "POST" and target["enctype"] == "multipart/form-data"
     assert target["action"] == "/api/family_hub/guest/share"
-    assert target["params"]["files"][0]["accept"] == ["image/*"]
+    assert target["params"]["files"][0]["accept"] == ["image/*", "application/pdf"]
 
 
 # ----- the AI is busy: tried again, never in silence (0.13.0b2) --------------------------------

@@ -52,6 +52,8 @@
 - **Turni** per persona, inseriti su più giorni.
 - **Liste** della spesa dai to-do di Home Assistant.
 - **Ruoli**: l'adulto vede tutto, il bambino vede i propri eventi e avvisi, l'ospite può solo leggere.
+- **Spese di casa** (facoltativo): abbonamenti, contratti e assicurazioni, con l'ultimo giorno per disdire
+  calcolato da Family Hub, la lettera di disdetta pronta da stampare, lo storico e il riepilogo dell'anno. Solo adulti.
 - **Calendari esterni** (ICS): vacanze scolastiche, festività, rifiuti del comune. Sola lettura.
 
 ## Installazione
@@ -164,6 +166,30 @@ Per leggere le foto dei turni serve un'AI in Home Assistant. Si aggiunge **una v
 - **«Occupato»**: a volte la chiave gratuita risponde che c'è troppa richiesta. Family Hub riprova da solo.
 - **«Il modello non è più disponibile»**: in Google Gemini › **Google AI Task** › Riconfigura, togli **Impostazioni consigliate** e scegli un modello disponibile (per esempio `gemini-3.5-flash-lite`).
 
+## Spese di casa
+
+*Dalla 0.14.0.* Abbonamenti, contratti, assicurazioni e bollette in un posto solo. È **spento** finché un adulto non lo accende in **☰ → Impostazioni** (o nella procedura guidata, in *Famiglia*); chi non lo usa non vede niente.
+
+**Che cosa scrivi.** Nome, categoria (l'elenco si può cambiare), fornitore, importo e frequenza, giorno di addebito, contratto (inizio, durata minima, fine, se si rinnova e di quanto, preavviso), chi paga, chi riceve gli avvisi e gli allegati (foto o PDF). Ci sono modelli pronti per le voci più comuni. Il metodo di pagamento si scrive a parole («conto comune»): **numeri di carta e IBAN sono rifiutati**.
+
+**L'ultimo giorno per disdire** è calcolato dalla fine, dai rinnovi e dal preavviso. Ogni voce mette i suoi giorni nel calendario «Spese» del pannello (ultimo giorno per disdire, scadenza e, se vuoi, addebiti), e questi si spostano o spariscono con la voce. I promemoria arrivano **30 giorni prima, 7 giorni prima e il giorno stesso alle 9:00**, sul telefono di chi riceve gli avvisi della voce e sul suo Echo, rispettando gli orari di silenzio. Alexa e il tablet non dicono mai importi né numeri. Alexa si spegne per una voce o per tutte.
+
+**Carica un contratto.** Con un'AI in Home Assistant ([la stessa delle foto turni](#shift-photos-ai)) premi **📸 Carica contratto** e scegli foto o PDF, anche più pagine insieme: l'AI legge e la voce viene **salvata da sola**. Una notifica lo dice, con **Annulla** (7 giorni). Ciò che non è certo **non viene mai inventato**: la voce dice «Da completare» e ricevi una domanda con le risposte più probabili; finché mancano il preavviso o la fine, nessuna data di disdetta viene mostrata. Lo stesso fornitore con lo stesso numero di contratto aggiorna la voce che c'è; una bolletta entra nello storico della sua voce. Se l'AI è occupata si riprova dopo 1, 5 e 15 minuti, e il file resta. Se preferisci controllare prima, spegni **Salva in automatico i contratti caricati**. Con l'AI su **Nessuna** non viene mai inviato niente.
+
+**Prepara la disdetta.** Una lettera A4 con mittente, fornitore, numero di contratto e data di fine, nella lingua del tuo Paese (Italia: *disdetta / recesso*; Germania: *ordentliche Kündigung*; altrove un testo generico), per disdetta ordinaria, aumento di prezzo, trasloco o decesso. Puoi cambiare il testo, poi scaricare o stampare il PDF, aprirlo come email o aprire la pagina di disdetta online del fornitore. Con **Segna come spedita** la voce passa in «Disdetta in corso»: dopo 14 giorni senza conferma ricevi l'avviso di sollecitare, e alla data di fine la voce si chiude e non conta più. *Modello generico, non è una consulenza legale.*
+
+**Storico e riepilogo.** Gli importi fissi entrano da soli nello storico il giorno dell'addebito. Il riepilogo mostra mese, anno, media mensile, anno prima, grafici per mese e per categoria e le 5 voci più care. Il CSV si esporta, e si importa con un'anteprima (per esempio un estratto conto). Un prezzo che aumenta viene segnalato con la differenza in un anno. Quattro sensori facoltativi (spesa del mese, dell'anno, prossima scadenza, prossima disdetta) sono visibili a **tutti** gli utenti di Home Assistant.
+
+**Cerca alternative** apre i siti di confronto del tuo Paese; Family Hub non consiglia nessuno.
+
+**Sul telefono (web app).** In **Condivisione** ogni telefono ha «Spese di casa»: **Nessuno** (predefinito), **Vedere**, **Vedere e modificare**. Il modello **Familiare adulto** mette l'ultimo. Nonni, babysitter e telefoni dei bambini non possono mai averlo, e Home Assistant lo controlla ogni volta. Le spese si leggono senza internet; nuove voci, pagamenti e documenti aspettano sul telefono e partono da soli, poi il PDF viene cancellato dal telefono. Su Android **Condividi → Family Hub** accetta anche PDF e più file. Le notifiche sulla schermata bloccata non mostrano nomi né importi, se non lo permetti tu. Se il permesso viene tolto, la copia sul telefono viene cancellata.
+
+**Automazioni.** L'indirizzo segreto nelle impostazioni delle spese (`/api/family_hub/expenses_files/<segreto>`) riceve un documento con POST: fino a 10 file, 10 MB l'uno. Chi lo conosce può mandare documenti ma non leggere niente.
+
+**Privacy.** Voci, lettere e allegati restano in Home Assistant (storage dell'integrazione e una cartella privata, tutti e due nel backup). Bambini e invitati non vedono né il menu né i giorni. Nei log non ci sono importi, nomi, indirizzi o numeri. Un documento esce di casa solo verso l'AI che hai scelto.
+
+**Siti e lettere tuoi.** Metti nella cartella di configurazione di Home Assistant un file `family_hub/compare_sites.json` o `family_hub/letters.json` con le sole parti da cambiare; gli originali sono in [`custom_components/family_hub/expenses/data`](custom_components/family_hub/expenses/data).
+
 ## Manuale e video
 
 Ogni finestra di Family Hub ha il pulsante **▶ Guarda come si fa**: un breve video delle schermate vere e, sotto, gli stessi passi scritti. Nel menu ☰ la voce **Manuale e video** ha l'elenco completo. I video sono senza voce, uno per lingua: schermate e sottotitoli in italiano, tedesco o inglese, con una famiglia inventata. Il testo è dentro l'app e si legge anche senza internet; i video sono sulle GitHub Pages di questo progetto e si caricano solo quando premi play. Niente cookie, niente tracciamento: GitHub vede solo l'indirizzo IP di chi guarda, non da dove è aperto Family Hub.
@@ -178,10 +204,11 @@ Ogni finestra di Family Hub ha il pulsante **▶ Guarda come si fa**: un breve v
 8. [Liste: spesa e attività](https://edisonacdc.github.io/family-hub/tutorials/?v=lists&l=it)
 9. [Turni: tipi e inserimento](https://edisonacdc.github.io/family-hub/tutorials/?v=shifts&l=it)
 10. [Foto turni e AI in Home Assistant](https://edisonacdc.github.io/family-hub/tutorials/?v=shift-photo&l=it)
-11. [Web app per il telefono](https://edisonacdc.github.io/family-hub/tutorials/?v=phone&l=it)
-12. [Uso senza internet](https://edisonacdc.github.io/family-hub/tutorials/?v=offline&l=it)
-13. [Calendario esterno e link ICS](https://edisonacdc.github.io/family-hub/tutorials/?v=external&l=it)
-14. [Schermo, tema e lingua](https://edisonacdc.github.io/family-hub/tutorials/?v=screen&l=it)
+11. [Spese di casa, contratti e disdette](https://edisonacdc.github.io/family-hub/tutorials/?v=expenses&l=it)
+12. [Web app per il telefono](https://edisonacdc.github.io/family-hub/tutorials/?v=phone&l=it)
+13. [Uso senza internet](https://edisonacdc.github.io/family-hub/tutorials/?v=offline&l=it)
+14. [Calendario esterno e link ICS](https://edisonacdc.github.io/family-hub/tutorials/?v=external&l=it)
+15. [Schermo, tema e lingua](https://edisonacdc.github.io/family-hub/tutorials/?v=screen&l=it)
 
 ## Domande frequenti
 

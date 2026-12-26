@@ -102,6 +102,7 @@
       photoName: "Come compari nella tabella", photoAliases: "Altri modi in cui compari (separati da virgola)",
       photoAuto: "Inserisci in automatico", photoSave: "Salva", photoSaved: "Impostazioni salvate.",
       photoSending: "Invio la foto…", photoReceived: "Foto ricevuta, leggo i turni…",
+      expenses: "Spese di casa", expensesSent: "Spese di casa: inviato.",
       photoQueued: "Foto salvata: la invio appena c'è internet.", photoWaiting: "Foto in attesa di invio: {n}",
       photoNoName: "Prima scrivi come compari nella tabella (I miei turni › Foto turni).",
       photoNoAi: "Chi gestisce Family Hub deve ancora scegliere l'AI che legge le foto.",
@@ -249,6 +250,7 @@ month: "Mese", lists: "🛒 Liste", waste: "🗑️ Rifiuti", everyone: "Tutti",
       photoName: "How you appear in the table", photoAliases: "Other ways you appear (separated by commas)",
       photoAuto: "Add them automatically", photoSave: "Save", photoSaved: "Settings saved.",
       photoSending: "Sending the photo…", photoReceived: "Photo received, reading the shifts…",
+      expenses: "Household expenses", expensesSent: "Household expenses: sent.",
       photoQueued: "Photo saved: I send it as soon as there is internet.", photoWaiting: "Photos waiting to be sent: {n}",
       photoNoName: "First write how you appear in the table (My shifts › Shift photo).",
       photoNoAi: "Whoever manages Family Hub still has to choose the AI that reads the photos.",
@@ -396,6 +398,7 @@ month: "Month", lists: "🛒 Lists", waste: "🗑️ Rubbish", everyone: "Everyo
       photoName: "Wie du im Plan steht", photoAliases: "Andere Schreibweisen (mit Komma getrennt)",
       photoAuto: "Automatisch eintragen", photoSave: "Speichern", photoSaved: "Einstellungen gespeichert.",
       photoSending: "Foto wird gesendet…", photoReceived: "Foto erhalten, ich lese die Schichten…",
+      expenses: "Haushaltskosten", expensesSent: "Haushaltskosten: gesendet.",
       photoQueued: "Foto gespeichert: Ich sende es, sobald Internet da ist.", photoWaiting: "Fotos warten auf das Senden: {n}",
       photoNoName: "Schreibe zuerst, wie du im Plan steht (Meine Schichten › Schicht-Foto).",
       photoNoAi: "Wer Family Hub verwaltet, muss noch die KI wählen, die die Fotos liest.",
@@ -700,6 +703,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     if (!state.me.features) return name === "calendar";
     return !!state.me.features[name];
   }
+  function mayExpenses() { return !!(state.me && (state.me.expenses === "view" || state.me.expenses === "edit")); }
   function fullMode() { return !!(state.me && state.me.mode === "full"); }
 
   function canAdd() {
@@ -917,7 +921,8 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
   }
 
   function forgetInviteInUrl() {
-    if ((window.location.hash || window.location.search) && window.history && window.history.replaceState) {
+    // What was shared is told by openMain, which takes "?shared=1" away itself.
+    if ((window.location.hash || window.location.search) && !/[?&]shared=1/.test(window.location.search) && window.history && window.history.replaceState) {
       window.history.replaceState(null, "", BASE);
     }
   }
@@ -1057,6 +1062,8 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
       state.offRetries = 0;
       state.me = me;
       save("me", me);
+      // What this phone may no longer see of the expenses leaves it now.
+      if (me.expenses !== "edit") window.FHOffline.dropExpenses(me.expenses !== "view");
       // "Completa" with the calendar: the panel of Home Assistant (full.html). Only when
       // Family Hub answered: without network this page shows the copy the phone keeps.
       if (me.mode === "full" && me.features && me.features.calendar) {
@@ -1128,6 +1135,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     sharedPhotoResult();
     $("tool-lists").hidden = !feature("lists") || !(state.me.lists || []).length;
     $("tool-waste").hidden = !feature("waste");
+    $("tool-expenses").hidden = !mayExpenses();
     $("tab-month").hidden = !fullMode();
     renderFilter();
     loadWeather();
@@ -1139,6 +1147,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     if (!calendar) {
       $("week-nav").hidden = true;
       $("add-button").hidden = true;
+      if (mayExpenses()) startOutbox();
       return;
     }
     loadEvents();
@@ -1231,9 +1240,11 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
           toast(result.sent === 1 ? t("sentOne") : t("sentMany", { n: String(result.sent) }));
           state.offline = false;
           loadEvents();
-        } else if (!$("screen-main").hidden) {
+        } else if (!$("screen-main").hidden && feature("calendar")) {
           render();
         }
+        if (result.expenses) toast(t("expensesSent"));
+        if (result.refused) loadMe();
         // The server says no to this phone: the page asks Family Hub, which decides (a short
         // interruption is not the end of the access).
         if (result.auth) loadMe();
@@ -1269,6 +1280,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
         if (data.from === "sw" && data.sent) {
           toast(data.sent === 1 ? t("sentOne") : t("sentMany", { n: String(data.sent) }));
         }
+        if (data.from === "sw" && data.expenses) toast(t("expensesSent"));
         if (data.photos) {
           toast(t("photoReceived"));
           watchPhoto();
@@ -2511,6 +2523,11 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     try { window.history.replaceState(null, "", BASE); } catch (e) { /* the address stays */ }
     window.FHOffline.takeShareResult().then(function (saved) {
       var result = (saved && saved.result) || {};
+      if (result.doc && !result.error && mayExpenses()) {
+        // A contract or a bill: "Spese di casa" follows it.
+        window.FHOffline.setShareResult(saved).then(function () { window.location.replace(BASE + "full.html?shared=1#spese"); });
+        return;
+      }
       if (result.sent) { toast(t("photoReceived")); watchPhoto(); }
       else if (result.queued) toast(t("photoQueued"));
       else if (result.error) {
@@ -2652,6 +2669,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     $("tab-month").textContent = t("month");
     $("tool-lists").textContent = t("lists");
     $("tool-waste").textContent = t("waste");
+    $("tool-expenses").textContent = t("expenses");
     $("add-button").textContent = t("add");
     $("install-again").textContent = t("installAgain");
     $("shifts-button").textContent = t("myShifts");
@@ -2663,7 +2681,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
   function helpWho() {
     return { caps: {
       add: canAdd(), lists: feature("lists"), waste: feature("waste"),
-      shifts: !!(state.me && state.me.has_shifts)
+      shifts: !!(state.me && state.me.has_shifts), expenses: mayExpenses()
     } };
   }
   window.FHManual.init({ box: "sheet", lang: function () { return state.lang; }, who: helpWho });
@@ -2686,6 +2704,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
   $("week-next").addEventListener("click", function () { step(1); });
   $("tool-lists").addEventListener("click", openLists);
   $("tool-waste").addEventListener("click", openWaste);
+  $("tool-expenses").addEventListener("click", function () { window.location.href = BASE + "full.html#spese"; });
   $("add-button").addEventListener("click", function () { openForm(null); });
   $("install-button").addEventListener("click", install);
   $("install-again").addEventListener("click", function () { installScreen(openMain); });
@@ -2732,6 +2751,7 @@ month: "Monat", lists: "🛒 Listen", waste: "🗑️ Müll", everyone: "Alle",
     navigator.serviceWorker.addEventListener("message", function (event) {
       var data = event.data || {};
       if (data.type === "open") showEvent({ id: String(data.id), day: String(data.day) });
+      if (data.type === "expense") window.location.href = BASE + "full.html#" + String(data.kind) + "=" + String(data.id);
     });
   }
 

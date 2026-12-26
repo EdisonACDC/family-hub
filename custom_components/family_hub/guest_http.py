@@ -23,6 +23,10 @@ from aiohttp import web
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.http import HomeAssistantView
 
+from .expenses.book import ExpenseError
+from .expenses.desk import OUTSIDE_LOOK, OUTSIDE_READ, OUTSIDE_WRITE
+from .expenses_http import read_files
+from .guest_features import EXPENSES_EDIT, EXPENSES_NONE
 from .guests import MAX_RANGE_DAYS, GuestError, GuestHub, GuestManager, guest_hub
 from .shift_photo import ShiftPhotoError
 from .shift_photo_http import read_image
@@ -50,6 +54,9 @@ HIDE_INVITE = _HideInvite()
 WWW = Path(__file__).parent / "guest_www"
 BASE = "/api/family_hub/guest"
 MAX_BODY = 8192
+# An entry of the expenses with its notes is longer than an appointment.
+MAX_EXPENSE_BODY = 32768
+MAX_CSV_BODY = 3 * 1024 * 1024
 MAX_TOKEN = 128
 FILES: dict[str, str] = {
     "app.js": "text/javascript; charset=utf-8",
@@ -71,6 +78,7 @@ FILES: dict[str, str] = {
     "panel-i18n.js": "text/javascript; charset=utf-8",
     "panel-mdi.js": "text/javascript; charset=utf-8",
     "panel-photo.js": "text/javascript; charset=utf-8",
+    "panel-expenses.js": "text/javascript; charset=utf-8",
     "panel-manual.js": "text/javascript; charset=utf-8",
     "panel-manual-data.js": "text/javascript; charset=utf-8",
     "panel.css": "text/css; charset=utf-8",
@@ -122,13 +130,13 @@ def _address(request: web.Request) -> str:
     return str(request.remote or "?")
 
 
-async def _body(request: web.Request) -> Any:
+async def _body(request: web.Request, limit: int = MAX_BODY) -> Any:
     if request.content_type != "application/json":
         raise GuestError("invalid", HTTPStatus.UNSUPPORTED_MEDIA_TYPE)
-    if request.content_length is not None and request.content_length > MAX_BODY:
+    if request.content_length is not None and request.content_length > limit:
         raise GuestError("too_large", HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
-    raw = await request.content.read(MAX_BODY + 1)
-    if len(raw) > MAX_BODY:
+    raw = await request.content.read(limit + 1)
+    if len(raw) > limit:
         raise GuestError("too_large", HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
     try:
         return json.loads(raw.decode("utf-8"))
@@ -618,6 +626,81 @@ class GuestWeatherView(_GuestView):
         return _json(result)
 
 
+class GuestExpensesView(_GuestView):
+    """The household expenses, only for a phone an adult gave the permission to (403 for any
+    other). "Vedere": GET state, summary and history, POST what only reads. "Modificare": the rest
+    of what the adults do. Never the settings, nor the secret address. ``send`` takes a contract or
+    a bill to be read, ``upload`` a file for what is saved next, ``phone`` this phone's choice."""
+
+    url = BASE + "/api/expenses/{op}"
+    name = "api:family_hub:guest:expenses"
+
+    async def get(self, request: web.Request, op: str) -> web.Response:
+        hub = self._hub(request)
+        if hub is None or op not in ("state", "summary", "history"):
+            return _not_found()
+        try:
+            manager, device = self._device(hub, request)
+            data: dict[str, Any] = {}
+            if year := request.query.get("year"):
+                if not re.fullmatch(r"\d{4}", year):
+                    raise GuestError("invalid", 422)
+                data["year"] = int(year)
+            if item := request.query.get("item"):
+                data["item"] = item
+            result = await manager.async_expenses(device, op, data)
+        except GuestError as err:
+            return _fail(err)
+        return _json(result)
+
+    async def post(self, request: web.Request, op: str) -> web.Response:
+        hub = self._hub(request)
+        ops = (*OUTSIDE_READ, *OUTSIDE_WRITE, "send", "upload", "phone")
+        if hub is None or op not in ops:
+            return _not_found()
+        looks = op in OUTSIDE_READ or op in OUTSIDE_LOOK
+        try:
+            manager, device = self._device(hub, request, write=not looks)
+            # Refused before its body is read, when this phone may not do it.
+            level = manager.expenses_level(device)
+            if level != EXPENSES_EDIT and (
+                level == EXPENSES_NONE or (op not in OUTSIDE_READ and op != "phone")
+            ):
+                raise GuestError("forbidden", 403)
+            if op in ("send", "upload"):
+                return await self._files(request, manager, device, op)
+            limit = MAX_CSV_BODY if op.startswith("csv_") else MAX_EXPENSE_BODY
+            result = await manager.async_expenses(device, op, await _body(request, limit))
+        except GuestError as err:
+            return _fail(err)
+        return _json(result)
+
+    @staticmethod
+    async def _files(
+        request: web.Request, manager: GuestManager, device: dict[str, Any], op: str
+    ) -> web.Response:
+        # One document: all its pages in one form. Sent again (no answer came), it has the same id
+        # and is not read twice.
+        client_id = request.query.get("id", "")
+        if op == "send" and not re.fullmatch(r"[0-9a-f]{32}", client_id):
+            raise GuestError("invalid", 422)
+        try:
+            files = await read_files(request)
+            if op == "upload":
+                return _json(manager.hold_document(device, files))
+        except ExpenseError as err:
+            raise GuestError(err.code, err.status) from None
+        await manager.async_send_document(
+            device,
+            files,
+            client_id,
+            shared=request.query.get("from") == "share",
+            # "È un contratto": said by the person, not to be recognised.
+            by_name=request.query.get("what") == "document",
+        )
+        return _json({"status": "received", "id": client_id}, 202)
+
+
 def register_views(hass: HomeAssistant) -> None:
     """Called once, when the first invite or device exists (see GuestHub.ensure_views)."""
     access = logging.getLogger("aiohttp.access")
@@ -637,6 +720,7 @@ def register_views(hass: HomeAssistant) -> None:
         GuestListView(),
         GuestWasteView(),
         GuestWeatherView(),
+        GuestExpensesView(),
         GuestPageView(),
         GuestFileView(),
     ):

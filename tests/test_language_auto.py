@@ -57,9 +57,7 @@ def test_a_new_family_starts_with_come_home_assistant(hass: HomeAssistant) -> No
     assert _defaults(user_schema(hass).schema)[CONF_LANGUAGE] == LANGUAGE_AUTO
 
 
-async def test_the_profile_language_of_a_user_is_read(
-    hass: HomeAssistant, monkeypatch: Any
-) -> None:
+async def test_the_profilelanguage_of_a_user_is_read(hass: HomeAssistant, monkeypatch: Any) -> None:
     """A store object with .data, as the current Home Assistant returns it."""
 
     class FakeUserStore:
@@ -118,7 +116,7 @@ async def test_the_real_user_store_of_home_assistant_gives_the_profile_language(
     assert await user_language.user_profile_language(hass, "bob") is None
 
 
-async def test_the_page_asks_for_the_language_of_the_user_in_front_of_it(
+async def test_the_page_asks_for_thelanguage_of_the_user_in_front_of_it(
     hass: HomeAssistant, hass_ws_client: Any, monkeypatch: Any
 ) -> None:
     hass.config.language = "de"
@@ -174,5 +172,5 @@ async def test_a_persons_phone_text_follows_the_profile_of_their_user(hass: Home
         ha_user="ana",
     )
     unlinked = Target(name="Babbo", phone_notify=None, speaker=None, alexa_notify=None, quiet=False)
-    assert await manager._language_of(linked) == "de"
-    assert await manager._language_of(unlinked) == "en"
+    assert await manager.language_of(linked) == "de"
+    assert await manager.language_of(unlinked) == "en"

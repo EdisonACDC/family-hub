@@ -56,6 +56,8 @@
 - **Shifts** per person, entered across several days, or **read from a photo of the shift table** by your own AI.
 - **Shopping lists** from Home Assistant's to-do lists.
 - **Roles**: adults see everything, children see their own events and reminders, guests can only read.
+- **Household expenses** (optional): subscriptions, contracts and insurance, with the last day to cancel worked out for you,
+  the cancellation letter ready to print, a history and a yearly summary. Adults only.
 - **External calendars** (ICS): school holidays, public holidays, bins from your municipality. Read-only.
 
 ## Installation
@@ -176,6 +178,30 @@ Reading the photos of the shifts needs an AI in Home Assistant. You add it **onl
 - **"Busy"**: at times the free key answers that demand is too high. Family Hub tries again by itself.
 - **"The model is no longer available"**: in Google Gemini › **Google AI Task** › Reconfigure, turn off **Recommended model settings** and choose an available model (for example `gemini-3.5-flash-lite`).
 
+## Household expenses
+
+*Since 0.14.0.* Subscriptions, contracts, insurance and bills in one place. It is **off** until an adult turns it on in **☰ → Settings** (or in the guide, under *Family*); whoever does not use it sees nothing.
+
+**What you write.** Name, category (you can change the list), provider, amount and how often, the payment day, the contract (start, minimum length, end, whether it renews and for how long, the notice), who pays, who gets the notices, and files (photos or PDF). There are ready-made entries for the most common ones. The payment method is in words (“joint account”): **card numbers and IBANs are refused**.
+
+**The last day to cancel** is worked out from the end, the renewals and the notice. Every entry puts its days in the calendar *Expenses* of the panel (last day to cancel, end of the contract, payments if you want), and they move or go away with the entry. Reminders arrive **30 days before, 7 days before and on the day at 9:00**, on the phone of whoever gets the entry's notices and on their Echo, within the quiet hours. Alexa and the tablet never say amounts or numbers. Alexa can be turned off for one entry or for all.
+
+**Load a contract.** With an AI in Home Assistant ([the same as for the shift photos](#shift-photos-ai)) press **📸 Upload contract** and choose photos or a PDF, several pages together: the AI reads it and the entry is **saved by itself**. A notification says so, with **Undo** (7 days). What is not certain is **never made up**: the entry says “To be completed” and you get a question with the likely answers; until the notice or the end is known, no date to cancel is shown. The same provider and contract number updates the entry you have; a bill goes into the history of its entry. If the AI is busy it is tried again after 1, 5 and 15 minutes, and the file is kept. If you prefer to check first, turn off **Save uploaded contracts automatically**. With the AI on **None** nothing is ever sent.
+
+**Prepare the cancellation.** An A4 letter with the sender, the provider, the contract number and the end date, in the language of your country (Germany: *ordentliche Kündigung*; Italy: *disdetta / recesso*; elsewhere a general text), for an ordinary cancellation, a price increase, a move or a death. You can change the text, then download or print the PDF, open it as an e-mail, or open the provider's online cancellation page. After **Mark as sent** the entry is “being cancelled”: after 14 days without a confirmation you are reminded to chase it, and on the end date it is closed and no longer counted. *General template, not legal advice.*
+
+**History and summary.** Fixed amounts enter the history by themselves on the payment day. The summary shows the month, the year, the monthly average, the year before, charts by month and category and the 5 dearest entries. CSV can be exported, and imported with a preview (a bank statement, for example). A price that goes up is notified with the difference in a year. Four optional sensors (spent this month, this year, next end, next cancellation) are visible to **every** user of Home Assistant.
+
+**Find alternatives** opens the comparison sites of your country, with no recommendation by Family Hub.
+
+**On the phone (web app).** In **Sharing** each phone has “Household expenses”: **Nothing** (default), **See**, **See and change**. The template **Adult of the family** sets the last one. Grandparents, babysitters and the phones of children can never have it, and Home Assistant checks it every time. The expenses can be read without internet; new entries, payments and documents wait on the phone and are sent by themselves, and the PDF is then deleted from the phone. On Android, **Share → Family Hub** also takes PDFs and several files. Notifications on the locked screen show no names or amounts unless you allow it. If the permission is taken away, the copy on the phone is deleted.
+
+**Automations.** The secret address in the expenses' settings (`/api/family_hub/expenses_files/<secret>`) takes a document with POST: up to 10 files, 10 MB each. Whoever knows it can send documents but not read anything.
+
+**Privacy.** Entries, letters and files stay in Home Assistant (integration storage and a private folder, both in the backup). Children and invited people see neither the menu nor the days. Logs hold no amounts, names, addresses or numbers. A document leaves the house only for the AI you chose.
+
+**Your own sites and letters.** Put a file `family_hub/compare_sites.json` or `family_hub/letters.json` in the configuration folder of Home Assistant with only what you want to change; the originals are in [`custom_components/family_hub/expenses/data`](custom_components/family_hub/expenses/data).
+
 ## Manual and videos
 
 Every window of Family Hub has a button **▶ See how it works**: a short video of the real screens and, below it, the same steps in writing. The menu ☰ has the whole list under **Manual and videos**. The videos have no voice, and there is one for each language: screens and subtitles in English, German or Italian, with an invented family. The text is part of the app and works without internet; the videos are on this project's GitHub Pages and load only when you press play. No cookies, no tracking: GitHub only sees the viewer's IP address, not where Family Hub is opened from.
@@ -190,10 +216,11 @@ Every window of Family Hub has a button **▶ See how it works**: a short video 
 8. [Lists: shopping and to-dos](https://edisonacdc.github.io/family-hub/tutorials/?v=lists&l=en)
 9. [Shifts: types and entering them](https://edisonacdc.github.io/family-hub/tutorials/?v=shifts&l=en)
 10. [Shift photo and AI in Home Assistant](https://edisonacdc.github.io/family-hub/tutorials/?v=shift-photo&l=en)
-11. [Web app for the phone](https://edisonacdc.github.io/family-hub/tutorials/?v=phone&l=en)
-12. [Using it without internet](https://edisonacdc.github.io/family-hub/tutorials/?v=offline&l=en)
-13. [External calendar and ICS link](https://edisonacdc.github.io/family-hub/tutorials/?v=external&l=en)
-14. [Screen, theme and language](https://edisonacdc.github.io/family-hub/tutorials/?v=screen&l=en)
+11. [Household expenses, contracts and cancelling](https://edisonacdc.github.io/family-hub/tutorials/?v=expenses&l=en)
+12. [Web app for the phone](https://edisonacdc.github.io/family-hub/tutorials/?v=phone&l=en)
+13. [Using it without internet](https://edisonacdc.github.io/family-hub/tutorials/?v=offline&l=en)
+14. [External calendar and ICS link](https://edisonacdc.github.io/family-hub/tutorials/?v=external&l=en)
+15. [Screen, theme and language](https://edisonacdc.github.io/family-hub/tutorials/?v=screen&l=en)
 
 ## FAQ
 

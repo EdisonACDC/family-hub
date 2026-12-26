@@ -52,6 +52,8 @@
 - **Schichten** pro Person, über mehrere Tage eingetragen.
 - **Einkaufslisten** aus den To-do-Listen von Home Assistant.
 - **Rollen**: Erwachsene sehen alles, Kinder sehen ihre eigenen Termine und Erinnerungen, Gäste können nur lesen.
+- **Haushaltskosten** (freiwillig): Abos, Verträge und Versicherungen, mit dem ausgerechneten letzten Tag zum
+  Kündigen, dem druckfertigen Kündigungsschreiben, Verlauf und Jahresübersicht. Nur für Erwachsene.
 - **Externe Kalender** (ICS): Schulferien, Feiertage, Müllkalender der Gemeinde. Nur lesen.
 
 ## Installation
@@ -164,6 +166,30 @@ Um Schicht-Fotos zu lesen, braucht Home Assistant eine KI. Du fügst sie **nur e
 - **„Ausgelastet“**: Manchmal meldet der kostenlose Schlüssel zu hohe Nachfrage. Family Hub versucht es von selbst erneut.
 - **„Das Modell ist nicht mehr verfügbar“**: Schalte unter Google Gemini › **Google AI Task** › Neu konfigurieren die **empfohlenen Einstellungen** aus und wähle ein verfügbares Modell (zum Beispiel `gemini-3.5-flash-lite`).
 
+## Haushaltskosten
+
+*Seit 0.14.0.* Abos, Verträge, Versicherungen und Rechnungen an einem Ort. Die Funktion ist **aus**, bis ein Erwachsener sie unter **☰ → Einstellungen** (oder in der Anleitung unter *Familie*) einschaltet; wer sie nicht nutzt, sieht nichts davon.
+
+**Was du einträgst.** Name, Kategorie (die Liste ist änderbar), Anbieter, Betrag und Häufigkeit, Abbuchungstag, Vertrag (Beginn, Mindestlaufzeit, Ende, ob und um wie viel er sich verlängert, Kündigungsfrist), wer zahlt, wer die Hinweise bekommt, und Anhänge (Fotos oder PDF). Für die häufigsten Fälle gibt es Vorlagen. Die Zahlungsart steht in Worten („Gemeinschaftskonto“): **Kartennummern und IBAN werden abgelehnt**.
+
+**Der letzte Tag zum Kündigen** wird aus Ende, Verlängerungen und Frist berechnet. Jeder Eintrag setzt seine Tage in den Kalender „Kosten“ des Panels (letzter Kündigungstag, Vertragsende und auf Wunsch Abbuchungen); sie wandern oder verschwinden mit dem Eintrag. Erinnert wird **30 Tage vorher, 7 Tage vorher und am Tag selbst um 9:00**, auf dem Handy derer, die die Hinweise bekommen, und auf ihrem Echo, unter Beachtung der Ruhezeiten. Alexa und Tablet nennen nie Beträge oder Nummern. Alexa lässt sich für einen Eintrag oder für alle ausschalten.
+
+**Vertrag laden.** Mit einer KI in Home Assistant ([dieselbe wie für die Schicht-Fotos](#shift-photos-ai)) tippe auf **📸 Vertrag laden** und wähle Fotos oder PDF, auch mehrere Seiten: Die KI liest, und der Eintrag wird **von selbst gespeichert**. Eine Mitteilung sagt es, mit **Rückgängig** (7 Tage). Was nicht sicher ist, wird **nie erfunden**: Der Eintrag ist „Unvollständig“, und du bekommst eine Frage mit den wahrscheinlichsten Antworten; solange Frist oder Ende fehlen, wird kein Kündigungstag gezeigt. Gleicher Anbieter und gleiche Vertragsnummer aktualisieren den vorhandenen Eintrag; eine Rechnung kommt in den Verlauf ihres Eintrags. Ist die KI ausgelastet, wird nach 1, 5 und 15 Minuten neu versucht, und die Datei bleibt erhalten. Willst du lieber erst prüfen, schalte das automatische Speichern aus. Steht die KI auf **Keine**, wird nie etwas gesendet.
+
+**Kündigung vorbereiten.** Ein A4-Brief mit Absender, Anbieter, Vertragsnummer und Enddatum in der Sprache deines Landes (Deutschland: ordentliche Kündigung; Italien: *disdetta / recesso*; sonst ein allgemeiner Text), für die ordentliche Kündigung, bei Preiserhöhung, Umzug oder Todesfall. Du kannst den Text ändern und dann das PDF herunterladen oder drucken, ihn als E-Mail öffnen oder die Kündigungsschaltfläche des Anbieters öffnen. Nach **Als verschickt markieren** läuft die Kündigung: Nach 14 Tagen ohne Bestätigung wirst du ans Nachfassen erinnert, und am Enddatum wird der Eintrag geschlossen und nicht mehr mitgezählt. *Allgemeine Vorlage, keine Rechtsberatung.*
+
+**Verlauf und Übersicht.** Feste Beträge kommen am Abbuchungstag von selbst in den Verlauf. Die Übersicht zeigt Monat, Jahr, Monatsdurchschnitt, Vorjahr, Diagramme nach Monat und Kategorie und die 5 teuersten Einträge. CSV lässt sich exportieren und mit Vorschau importieren (zum Beispiel ein Kontoauszug). Eine Preiserhöhung wird mit dem Unterschied pro Jahr gemeldet. Vier freiwillige Sensoren (Kosten im Monat, im Jahr, nächstes Ende, nächste Kündigung) sehen **alle** Benutzer von Home Assistant.
+
+**Alternativen suchen** öffnet die Vergleichsseiten deines Landes; Family Hub empfiehlt niemanden.
+
+**Auf dem Handy (Web-App).** Unter **Freigabe** hat jedes Handy „Haushaltskosten“: **Nichts** (Standard), **Ansehen**, **Ansehen und ändern**. Die Vorlage **Erwachsenes Familienmitglied** setzt das Letzte. Großeltern, Babysitter und Handys von Kindern können es nie bekommen, und Home Assistant prüft das jedes Mal. Die Kosten sind ohne Internet lesbar; neue Einträge, Zahlungen und Dokumente warten auf dem Handy, werden von selbst gesendet, und das PDF wird danach vom Handy gelöscht. Unter Android nimmt **Teilen → Family Hub** auch PDFs und mehrere Dateien an. Mitteilungen auf dem Sperrbildschirm zeigen weder Namen noch Beträge, außer du erlaubst es. Wird die Erlaubnis entzogen, wird die Kopie auf dem Handy gelöscht.
+
+**Automationen.** Die geheime Adresse in den Einstellungen der Kosten (`/api/family_hub/expenses_files/<geheim>`) nimmt ein Dokument per POST an: bis zu 10 Dateien mit je 10 MB. Wer sie kennt, kann Dokumente senden, aber nichts lesen.
+
+**Datenschutz.** Einträge, Briefe und Anhänge bleiben in Home Assistant (Speicher der Integration und ein privater Ordner, beide im Backup). Kinder und Eingeladene sehen weder das Menü noch die Tage. In den Protokollen stehen keine Beträge, Namen, Adressen oder Nummern. Ein Dokument verlässt das Haus nur für die KI, die du gewählt hast.
+
+**Eigene Seiten und Briefe.** Lege im Konfigurationsordner von Home Assistant eine Datei `family_hub/compare_sites.json` oder `family_hub/letters.json` mit nur deinen Änderungen an; die Originale liegen in [`custom_components/family_hub/expenses/data`](custom_components/family_hub/expenses/data).
+
 ## Handbuch und Videos
 
 Jedes Fenster von Family Hub hat den Knopf **▶ So geht's**: ein kurzes Video der echten Bildschirme und darunter dieselben Schritte als Text. Im Menü ☰ steht unter **Handbuch und Videos** die ganze Liste. Die Videos sind ohne Ton, eines je Sprache: Bildschirme und Untertitel auf Deutsch, Englisch oder Italienisch, mit einer erfundenen Familie. Der Text ist Teil der App und auch ohne Internet lesbar; die Videos liegen auf den GitHub Pages dieses Projekts und laden erst, wenn du auf Wiedergabe tippst. Keine Cookies, kein Tracking: GitHub sieht nur die IP-Adresse, nicht, wo Family Hub geöffnet ist.
@@ -178,10 +204,11 @@ Jedes Fenster von Family Hub hat den Knopf **▶ So geht's**: ein kurzes Video d
 8. [Listen: Einkauf und Aufgaben](https://edisonacdc.github.io/family-hub/tutorials/?v=lists&l=de)
 9. [Schichten: Arten und Eintragen](https://edisonacdc.github.io/family-hub/tutorials/?v=shifts&l=de)
 10. [Schicht-Foto und KI in Home Assistant](https://edisonacdc.github.io/family-hub/tutorials/?v=shift-photo&l=de)
-11. [Web-App für das Handy](https://edisonacdc.github.io/family-hub/tutorials/?v=phone&l=de)
-12. [Ohne Internet nutzen](https://edisonacdc.github.io/family-hub/tutorials/?v=offline&l=de)
-13. [Externer Kalender und ICS-Link](https://edisonacdc.github.io/family-hub/tutorials/?v=external&l=de)
-14. [Bildschirm, Design und Sprache](https://edisonacdc.github.io/family-hub/tutorials/?v=screen&l=de)
+11. [Haushaltskosten, Verträge und Kündigungen](https://edisonacdc.github.io/family-hub/tutorials/?v=expenses&l=de)
+12. [Web-App für das Handy](https://edisonacdc.github.io/family-hub/tutorials/?v=phone&l=de)
+13. [Ohne Internet nutzen](https://edisonacdc.github.io/family-hub/tutorials/?v=offline&l=de)
+14. [Externer Kalender und ICS-Link](https://edisonacdc.github.io/family-hub/tutorials/?v=external&l=de)
+15. [Bildschirm, Design und Sprache](https://edisonacdc.github.io/family-hub/tutorials/?v=screen&l=de)
 
 ## Häufige Fragen
 

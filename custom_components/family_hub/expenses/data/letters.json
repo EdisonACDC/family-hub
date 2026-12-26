@@ -1,0 +1,250 @@
+{
+  "_about": "The cancellation letters. A key such as DE-de is a country's own letter, on top of the general one of that language (de). To change them, write only your changes in family_hub/letters.json in Home Assistant's configuration folder. The words in braces are filled in by Family Hub.",
+  "languages": {
+    "DE": [
+      "de"
+    ],
+    "AT": [
+      "de"
+    ],
+    "CH": [
+      "de",
+      "it"
+    ],
+    "LI": [
+      "de"
+    ],
+    "IT": [
+      "it"
+    ],
+    "SM": [
+      "it"
+    ]
+  },
+  "letters": {
+    "it": {
+      "place_date": "{place}, {date}",
+      "effect": "con effetto al {end} o alla prima data possibile",
+      "effect_unknown": "con effetto alla prima data possibile",
+      "greeting": "Spettabile Società,",
+      "closing": "Distinti saluti",
+      "contract_line": "Contratto n. {contract_number}",
+      "customer_line": "Codice cliente: {customer_number}",
+      "confirm": "Vi chiedo di confermarmi per iscritto il ricevimento della presente e la data di fine del contratto.",
+      "debit": "Con la stessa decorrenza revoco ogni autorizzazione di addebito diretto sul mio conto. Resta salvo quanto dovuto fino alla fine del contratto.",
+      "sending": "Controlla nel contratto come va inviata la disdetta e conserva la prova dell'invio.",
+      "variants": {
+        "ordinary": {
+          "subject": "Disdetta del contratto {name}",
+          "body": [
+            "con la presente comunico la disdetta del contratto indicato sopra, {effect}."
+          ]
+        },
+        "price": {
+          "subject": "Recesso dal contratto {name} per aumento di prezzo",
+          "body": [
+            "con la comunicazione del {increase_date} mi avete informato di un aumento del prezzo. Non accetto la modifica e comunico il recesso dal contratto indicato sopra, alla prima data possibile e comunque prima che il nuovo prezzo abbia effetto."
+          ]
+        },
+        "move": {
+          "subject": "Disdetta del contratto {name} per trasloco",
+          "body": [
+            "dal {move_date} mi trasferisco al seguente indirizzo: {new_address}.",
+            "Comunico quindi la disdetta del contratto indicato sopra a partire dalla data del trasloco o dalla prima data possibile. Se il servizio può essere trasferito, Vi chiedo di comunicarmene prima le condizioni."
+          ]
+        },
+        "death": {
+          "subject": "Disdetta del contratto {name} per decesso del titolare",
+          "body": [
+            "Vi informo che {deceased}, titolare del contratto indicato sopra, è venuto a mancare il {death_date}.",
+            "Chiedo la chiusura del contratto dalla data del decesso o dalla prima data possibile, e l'eventuale rimborso di quanto pagato in più. Su richiesta invio copia del certificato di morte."
+          ]
+        },
+        "chase": {
+          "subject": "Sollecito: conferma della disdetta del contratto {name}",
+          "body": [
+            "il {sent} Vi ho inviato la disdetta del contratto indicato sopra, {effect}. Finora non ho ricevuto una conferma.",
+            "Vi chiedo di confermarmi per iscritto, entro 14 giorni, il ricevimento della disdetta e la data di fine del contratto."
+          ],
+          "confirm": false
+        }
+      }
+    },
+    "de": {
+      "place_date": "{place}, {date}",
+      "effect": "zum {end}, ersatzweise zum nächstmöglichen Zeitpunkt",
+      "effect_unknown": "zum nächstmöglichen Zeitpunkt",
+      "greeting": "Sehr geehrte Damen und Herren,",
+      "closing": "Mit freundlichen Grüßen",
+      "contract_line": "Vertragsnummer: {contract_number}",
+      "customer_line": "Kundennummer: {customer_number}",
+      "confirm": "Bitte bestätigen Sie mir die Kündigung und das Vertragsende schriftlich.",
+      "debit": "Eine erteilte Einzugsermächtigung (SEPA-Lastschriftmandat) widerrufe ich zum Vertragsende.",
+      "sending": "Prüfe im Vertrag, wie die Kündigung geschickt werden muss, und bewahre den Nachweis auf.",
+      "variants": {
+        "ordinary": {
+          "subject": "Kündigung des Vertrags {name}",
+          "body": [
+            "hiermit kündige ich den oben genannten Vertrag {effect}."
+          ]
+        },
+        "price": {
+          "subject": "Kündigung des Vertrags {name} wegen Preiserhöhung",
+          "body": [
+            "mit Ihrer Mitteilung vom {increase_date} haben Sie eine Preiserhöhung angekündigt. Ich bin damit nicht einverstanden und kündige den oben genannten Vertrag außerordentlich zum Zeitpunkt, an dem die Erhöhung wirksam wird, ersatzweise zum nächstmöglichen Zeitpunkt."
+          ]
+        },
+        "move": {
+          "subject": "Kündigung des Vertrags {name} wegen Umzugs",
+          "body": [
+            "ich ziehe zum {move_date} um. Meine neue Adresse lautet: {new_address}.",
+            "Hiermit kündige ich den oben genannten Vertrag zum Umzugstermin, ersatzweise zum nächstmöglichen Zeitpunkt. Falls Sie die Leistung am neuen Wohnort anbieten können, teilen Sie mir bitte vorher die Bedingungen mit."
+          ]
+        },
+        "death": {
+          "subject": "Kündigung des Vertrags {name} wegen Todesfalls",
+          "body": [
+            "leider muss ich Ihnen mitteilen, dass {deceased}, Inhaber des oben genannten Vertrags, am {death_date} verstorben ist.",
+            "Ich kündige den oben genannten Vertrag zum Todestag, ersatzweise zum nächstmöglichen Zeitpunkt, und bitte um Erstattung zu viel gezahlter Beträge. Eine Kopie der Sterbeurkunde reiche ich auf Wunsch nach."
+          ]
+        },
+        "chase": {
+          "subject": "Erinnerung: Bestätigung der Kündigung des Vertrags {name}",
+          "body": [
+            "am {sent} habe ich Ihnen die Kündigung des oben genannten Vertrags {effect} geschickt. Bisher habe ich keine Bestätigung erhalten.",
+            "Bitte bestätigen Sie mir innerhalb von 14 Tagen schriftlich den Eingang der Kündigung und das Vertragsende."
+          ],
+          "confirm": false
+        }
+      }
+    },
+    "en": {
+      "place_date": "{place}, {date}",
+      "effect": "with effect from the end of {end} or the earliest possible date",
+      "effect_unknown": "with effect from the earliest possible date",
+      "greeting": "Dear Sir or Madam,",
+      "closing": "Yours faithfully",
+      "contract_line": "Contract number: {contract_number}",
+      "customer_line": "Customer number: {customer_number}",
+      "confirm": "Please confirm in writing that you have received this letter and the date on which the contract ends.",
+      "debit": "I also withdraw any direct debit authorisation from the end of the contract.",
+      "sending": "Check in the contract how the notice must be sent, and keep the proof that you sent it.",
+      "variants": {
+        "ordinary": {
+          "subject": "Cancellation of the contract {name}",
+          "body": [
+            "I hereby cancel the contract mentioned above, {effect}."
+          ]
+        },
+        "price": {
+          "subject": "Cancellation of the contract {name} because of a price increase",
+          "body": [
+            "In your notice of {increase_date} you announced a price increase. I do not accept it, and I cancel the contract mentioned above before the new price applies or on the earliest possible date."
+          ]
+        },
+        "move": {
+          "subject": "Cancellation of the contract {name} because of a move",
+          "body": [
+            "I am moving on {move_date}. My new address will be: {new_address}.",
+            "I therefore cancel the contract mentioned above from the day of the move or the earliest possible date. If the service can be moved, please tell me the conditions first."
+          ]
+        },
+        "death": {
+          "subject": "Cancellation of the contract {name} after a death",
+          "body": [
+            "I am sorry to inform you that {deceased}, the holder of the contract mentioned above, died on {death_date}.",
+            "Please close the contract from that day or the earliest possible date, and refund any amount paid in excess. I can send a copy of the death certificate on request."
+          ]
+        },
+        "chase": {
+          "subject": "Reminder: confirmation of the cancellation of the contract {name}",
+          "body": [
+            "On {sent} I sent you the cancellation of the contract mentioned above, {effect}. I have not received a confirmation yet.",
+            "Please confirm in writing, within 14 days, that you have received it and the date on which the contract ends."
+          ],
+          "confirm": false
+        }
+      }
+    },
+    "DE-de": {
+      "variants": {
+        "ordinary": {
+          "subject": "Kündigung des Vertrags {name}",
+          "body": [
+            "hiermit kündige ich den oben genannten Vertrag ordentlich {effect}."
+          ]
+        },
+        "price": {
+          "subject": "Kündigung des Vertrags {name} wegen Preiserhöhung",
+          "body": [
+            "mit Ihrer Mitteilung vom {increase_date} haben Sie eine Preiserhöhung angekündigt. Ich bin damit nicht einverstanden und kündige den oben genannten Vertrag außerordentlich zum Zeitpunkt, an dem die Erhöhung wirksam wird, ersatzweise zum nächstmöglichen Zeitpunkt."
+          ]
+        },
+        "move": {
+          "subject": "Kündigung des Vertrags {name} wegen Umzugs",
+          "body": [
+            "ich ziehe zum {move_date} um. Meine neue Adresse lautet: {new_address}.",
+            "Hiermit kündige ich den oben genannten Vertrag zum Umzugstermin, ersatzweise zum nächstmöglichen Zeitpunkt. Falls Sie die Leistung am neuen Wohnort anbieten können, teilen Sie mir bitte vorher die Bedingungen mit."
+          ]
+        },
+        "death": {
+          "subject": "Kündigung des Vertrags {name} wegen Todesfalls",
+          "body": [
+            "leider muss ich Ihnen mitteilen, dass {deceased}, Inhaber des oben genannten Vertrags, am {death_date} verstorben ist.",
+            "Ich kündige den oben genannten Vertrag zum Todestag, ersatzweise zum nächstmöglichen Zeitpunkt, und bitte um Erstattung zu viel gezahlter Beträge. Eine Kopie der Sterbeurkunde reiche ich auf Wunsch nach."
+          ]
+        },
+        "chase": {
+          "subject": "Erinnerung: Bestätigung der Kündigung des Vertrags {name}",
+          "body": [
+            "am {sent} habe ich Ihnen die Kündigung des oben genannten Vertrags {effect} geschickt. Bisher habe ich keine Bestätigung erhalten.",
+            "Bitte bestätigen Sie mir innerhalb von 14 Tagen schriftlich den Eingang der Kündigung und das Vertragsende."
+          ],
+          "confirm": false
+        }
+      },
+      "sending": "Bei vielen Verträgen reicht die Textform, zum Beispiel eine E-Mail. Online geschlossene Verträge müssen eine Kündigungsschaltfläche haben. Für den Nachweis: Einwurf-Einschreiben.",
+      "effect": "zum nächstmöglichen Zeitpunkt, nach meiner Berechnung zum {end}",
+      "effect_unknown": "zum nächstmöglichen Zeitpunkt"
+    },
+    "IT-it": {
+      "variants": {
+        "ordinary": {
+          "subject": "Disdetta / recesso dal contratto {name}",
+          "body": [
+            "con la presente comunico la disdetta e il recesso dal contratto indicato sopra, {effect}."
+          ]
+        },
+        "price": {
+          "subject": "Recesso dal contratto {name} per aumento di prezzo",
+          "body": [
+            "con la comunicazione del {increase_date} mi avete informato di un aumento del prezzo. Non accetto la modifica e comunico il recesso dal contratto indicato sopra, alla prima data possibile e comunque prima che il nuovo prezzo abbia effetto."
+          ]
+        },
+        "move": {
+          "subject": "Disdetta del contratto {name} per trasloco",
+          "body": [
+            "dal {move_date} mi trasferisco al seguente indirizzo: {new_address}.",
+            "Comunico quindi la disdetta del contratto indicato sopra a partire dalla data del trasloco o dalla prima data possibile. Se il servizio può essere trasferito, Vi chiedo di comunicarmene prima le condizioni."
+          ]
+        },
+        "death": {
+          "subject": "Disdetta del contratto {name} per decesso del titolare",
+          "body": [
+            "Vi informo che {deceased}, titolare del contratto indicato sopra, è venuto a mancare il {death_date}.",
+            "Chiedo la chiusura del contratto dalla data del decesso o dalla prima data possibile, e l'eventuale rimborso di quanto pagato in più. Su richiesta invio copia del certificato di morte."
+          ]
+        },
+        "chase": {
+          "subject": "Sollecito: conferma della disdetta del contratto {name}",
+          "body": [
+            "il {sent} Vi ho inviato la disdetta del contratto indicato sopra, {effect}. Finora non ho ricevuto una conferma.",
+            "Vi chiedo di confermarmi per iscritto, entro 14 giorni, il ricevimento della disdetta e la data di fine del contratto."
+          ],
+          "confirm": false
+        }
+      },
+      "sending": "Da spedire con raccomandata A/R oppure via PEC, se il contratto non prevede altro."
+    }
+  }
+}

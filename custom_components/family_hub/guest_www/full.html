@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>Family Hub</title>
-  <meta name="fh-version" content="0.13.1b4">
+  <meta name="fh-version" content="0.14.0b1">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#2563EB">
   <link rel="manifest" href="/api/family_hub/guest/manifest.json">
   <link rel="icon" href="/api/family_hub/guest/icon-192.png">
   <link rel="apple-touch-icon" href="/api/family_hub/guest/apple-touch-icon.png">
-  <link rel="stylesheet" href="/api/family_hub/guest/panel.css?v=0.13.1b4">
-  <link rel="stylesheet" href="/api/family_hub/guest/full.css?v=0.13.1b4">
+  <link rel="stylesheet" href="/api/family_hub/guest/panel.css?v=0.14.0b1">
+  <link rel="stylesheet" href="/api/family_hub/guest/full.css?v=0.14.0b1">
 </head>
 <body>
   <!-- Tablet and PC: one top bar (time | views, <- Oggi ->, period | weather, Liste, Menu, + Nuovo)
@@ -62,9 +62,11 @@
     <button type="button" class="btn" id="menu-calendars">Calendari</button>
     <button type="button" class="btn" id="menu-pickups">Prossimi ritiri</button>
     <button type="button" class="btn" id="menu-shifts">Turni</button>
+    <button type="button" class="btn" id="menu-expenses" hidden>Spese di casa</button>
     <button type="button" class="btn" id="menu-notify">Avvisi</button>
     <button type="button" class="btn" id="menu-share" hidden>Condivisione</button>
     <button type="button" class="btn" id="menu-ics" hidden>Calendari esterni</button>
+    <button type="button" class="btn" id="menu-settings" hidden>Impostazioni</button>
     <button type="button" class="btn" id="menu-wizard">Procedura guidata</button>
     <button type="button" class="btn" id="menu-help"></button>
     <label class="switch switch-row menu-switch">
@@ -366,13 +368,14 @@
     </section>
   </div>
 
-  <script src="/api/family_hub/guest/panel-i18n.js?v=0.13.1b4"></script>
-  <script src="/api/family_hub/guest/panel-mdi.js?v=0.13.1b4"></script>
-  <script src="/api/family_hub/guest/panel-photo.js?v=0.13.1b4"></script>
-  <script src="/api/family_hub/guest/panel-manual-data.js?v=0.13.1b4"></script>
-  <script src="/api/family_hub/guest/panel-manual.js?v=0.13.1b4"></script>
-  <script src="/api/family_hub/guest/offline.js?v=0.13.1b4"></script>
-  <script src="/api/family_hub/guest/bridge.js?v=0.13.1b4"></script>
-  <script src="/api/family_hub/guest/panel-app.js?v=0.13.1b4"></script>
+  <script src="/api/family_hub/guest/panel-i18n.js?v=0.14.0b1"></script>
+  <script src="/api/family_hub/guest/panel-mdi.js?v=0.14.0b1"></script>
+  <script src="/api/family_hub/guest/panel-photo.js?v=0.14.0b1"></script>
+  <script src="/api/family_hub/guest/panel-manual-data.js?v=0.14.0b1"></script>
+  <script src="/api/family_hub/guest/panel-manual.js?v=0.14.0b1"></script>
+  <script src="/api/family_hub/guest/panel-expenses.js?v=0.14.0b1"></script>
+  <script src="/api/family_hub/guest/offline.js?v=0.14.0b1"></script>
+  <script src="/api/family_hub/guest/bridge.js?v=0.14.0b1"></script>
+  <script src="/api/family_hub/guest/panel-app.js?v=0.14.0b1"></script>
 </body>
 </html>

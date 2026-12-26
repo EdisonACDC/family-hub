@@ -102,6 +102,11 @@ WORDS = {
     "cucina": ("kueche", "kitchen"),
     "soggiorno": ("wohnzimmer", "living_room"),
     "Turni": ("Schichtplan", "Shift table"),
+    "Palestra": ("Fitnessstudio", "Gym"),
+    "Assicurazione casa": ("Hausratversicherung", "Home insurance"),
+    "Telefoni Esempio": ("Telefon Beispiel", "Example Phones"),
+    "Via Esempio 1\n39100 Bolzano": ("Musterweg 1\n10115 Berlin", "1 Example Road\nLondon"),
+    "Via Prova 9\n20100 Milano": ("Beispielallee 9\n80331 München", "9 Sample Street\nLeeds"),
 }
 
 
@@ -121,7 +126,8 @@ def ui_words(browser: Browser, lang: str) -> dict[str, list[str]]:
     """The panel's Italian texts -> the same ones in a language (one text may have two)."""
     if lang not in _ui:
         page = browser.new_page()
-        page.add_script_tag(path=ROOT / "addon" / "app" / "static" / "i18n.js")
+        for script in ("i18n.js", "expenses.js"):
+            page.add_script_tag(path=ROOT / "addon" / "app" / "static" / script)
         pairs = page.evaluate(
             """lang => { const I = window.FH_I18N, all = [];
                 for (const [table, read] of [['ui', I.t], ['form', I.f]]) {
@@ -130,6 +136,8 @@ def ui_words(browser: Browser, lang: str) -> dict[str, list[str]]:
                   I.setLang(lang);
                   keys.forEach((key, i) => all.push([from[i], read(key)]));
                 }
+                const at = ['it', 'de', 'en'].indexOf(lang);
+                Object.values(FHExpenses.words()).forEach(w => all.push([w[0], w[at]]));
                 return all.filter(p => p.every(t => typeof t === 'string')); }""",
             lang,
         )
@@ -170,6 +178,9 @@ class RossiHome(fake_ha.FakeHA):
         def w(text: str) -> str:
             return say(text, lang)
 
+        assert self.expenses is not None
+        self.expenses.lang = lang
+        self.expenses.land = {"it": "IT", "de": "DE", "en": "GB"}[lang]
         self.manual = {"rules": [], "extra": [], "skip": [], "moves": []}
         self.saved_manual = []
         self.echos = [f"media_player.{w('cucina')}", f"media_player.{w('soggiorno')}"]

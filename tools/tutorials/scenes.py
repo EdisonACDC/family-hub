@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import re
 from collections.abc import Callable
+from datetime import date, timedelta
 
 from playwright.sync_api import Browser, Locator, Page
 
@@ -535,6 +536,120 @@ def shift_photo(film: Studio, browser: Browser) -> None:
         film.look(row, 1.6)
         film.tap(page.locator("#tab-calendar"), 0.9)
         film.hold(1.4)
+        film.between()
+
+
+@scene("expenses")
+def expenses(film: Studio, browser: Browser) -> None:
+    with world.panel(browser, lang=film.lang) as (home, page, stack):
+        film.page = page
+        desk, today = home.expenses, date.today()
+        assert desk is not None
+
+        def w(text: str) -> str:
+            return world.say(text, film.lang)
+
+        stack.run(desk.run("settings", {"enabled": True}))
+        start = today.replace(day=1) - timedelta(days=330)
+        for name, category, amount, end in (
+            ("Palestra", "health", 29.9, 75),
+            ("Assicurazione casa", "insurance", 18.5, 140),
+        ):
+            row = {
+                "name": w(name),
+                "category": category,
+                "amount": amount,
+                "charge_from": start.isoformat(),
+                "backfill": True,
+                "contract": {
+                    "end": (today + timedelta(days=end)).isoformat(),
+                    "renews": True,
+                    "notice": {"n": 1, "unit": "months"},
+                },
+            }
+            stack.run(desk.run("item_save", row))
+        stack.run(desk.run("settings", {"enabled": False}))
+        # What the AI reads in the contract: the notice is not written in it.
+        desk.ai = {
+            "is_document": True,
+            "kind": "contract",
+            "name": "Internet",
+            "provider": w("Telefoni Esempio"),
+            "category": "internet",
+            "amount": 39.95,
+            "frequency": "monthly",
+            "contract_number": "V-100 200",
+            "start": (today - timedelta(days=300)).isoformat(),
+            "minimum_months": 12,
+            "renews": True,
+            "renew_months": 12,
+            "cancel_address": w("Via Prova 9\n20100 Milano"),
+        }
+        body, foot = page.locator("#expenses-body"), page.locator("#expenses-foot")
+        use = body.locator(".switch-row").first
+        film.step(use, page.locator("#expenses-title"))
+        film.tap(page.locator("#menu-btn"))
+        film.tap(page.locator("#menu-settings"), 0.5, quick=True)
+        film.look(page.locator("#expenses-title"), 0.8)
+        film.middle()
+        film.tap(use.locator("input"))
+        film.look(use)
+        address = page.locator("#exp-address")
+        film.step(address)
+        film.write(address, w("Via Esempio 1\n39100 Bolzano"))
+        film.look(address)
+        film.middle()
+        film.tap(foot.locator(".btn-primary"), 0.5)
+        film.between()
+        film.tap(foot.locator(".btn").first, 0.4)
+        load = page.locator("#exp-load")
+        film.step(load, page.locator("#menu-expenses"))
+        film.tap(page.locator("#menu-btn"))
+        film.tap(page.locator("#menu-expenses"), 0.6)
+        film.look(load)
+        film.middle()
+        film.tap(load, 0.5, quick=True)
+        pick, send = page.locator("#exp-pick"), page.locator("#exp-send")
+        film.step(pick, send)
+        film.look(pick, 1.0)
+        pdf = {"name": "internet.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4 " * 9}
+        page.locator("#exp-files").set_input_files([pdf])
+        film.cut()
+        film.look(send, 1.0)
+        film.middle()
+        film.tap(send, 0.3, quick=True)
+        note, question = page.locator("#expenses-note"), page.locator(".exp-question")
+        question.wait_for(timeout=15000)
+        film.cut()
+        film.step(note)
+        film.look(note, 2.0)
+        film.step(question)
+        film.look(question, 1.2)
+        film.middle()
+        film.tap(question.locator(".btn").nth(1), 0.8, quick=True)
+        film.look(page.locator(".exp-facts"))
+        prepare, text = _button(film, body, "📄 Prepara la disdetta"), page.locator("#exp-l-body")
+        film.step(prepare, text)
+        film.look(prepare, 0.8)
+        film.middle()
+        film.tap(prepare, 0.8, quick=True)
+        film.look(text, 1.6)
+        pdf_button, mark = page.locator("#exp-pdf"), page.locator("#exp-mark")
+        film.step(pdf_button, mark)
+        film.look(pdf_button, 1.2)
+        film.middle()
+        film.tap(mark, 0.6, quick=True)
+        film.look(page.locator("#exp-sent-save"), 0.6)
+        film.between()
+        film.tap(page.locator("#expenses-back"), 0.4)
+        page.evaluate("() => FHExpenses.open()")
+        page.locator("#exp-load").wait_for()
+        film.cut()
+        summary = _button(film, body, "Riepilogo")
+        chart = page.locator(".exp-months")
+        film.step(chart)
+        film.tap(summary, 0.8)
+        film.look(chart, 1.8)
         film.between()
 
 

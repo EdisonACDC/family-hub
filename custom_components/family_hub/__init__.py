@@ -18,6 +18,10 @@ from .const import (
     CONF_LANGUAGE,
     DOMAIN,
 )
+from .expenses_api import async_register_expenses
+from .expenses_http import ensure_expenses_url
+from .expenses_manager import ACTION_PREFIX as EXPENSES_PREFIX
+from .expenses_manager import ExpensesManager
 from .external import ExternalManager, action_from, is_waste_uid
 from .guest_ws import async_register_guest_commands
 from .guests import ACTION_PREFIX as GUEST_ACTION_PREFIX
@@ -31,7 +35,7 @@ from .shift_photo_api import async_register_shift_photo
 from .shift_photo_http import ensure_url_view
 from .storage import EventStore
 
-PLATFORMS: list[Platform] = [Platform.CALENDAR]
+PLATFORMS: list[Platform] = [Platform.CALENDAR, Platform.SENSOR]
 # Set up only from the user interface (config entries); there is no YAML configuration.
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -42,6 +46,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_register_commands(hass)
     async_register_guest_commands(hass)
     async_register_shift_photo(hass)
+    async_register_expenses(hass)
     return True
 
 
@@ -65,12 +70,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: FamilyHubConfigEntry) ->
     external = ExternalManager(hass, entry)
     guests = GuestManager(hass, entry, store)
     shift_photo = ShiftPhotoManager(hass, entry)
+    expenses = ExpensesManager(hass, entry)
     entry.runtime_data = FamilyHubData(
         store=store,
         reminders=reminders,
         external=external,
         guests=guests,
         shift_photo=shift_photo,
+        expenses=expenses,
     )
     await shift_photo.async_load()
     # A photo that was waiting for the AI when Home Assistant stopped is told to be sent again.
@@ -82,6 +89,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: FamilyHubConfigEntry) ->
         async_at_started(hass, _tell_interrupted)
     ensure_url_view(hass, shift_photo)
     entry.async_on_unload(shift_photo.async_stop)
+    # Household expenses: nothing runs for them until the family turns them on.
+    await expenses.async_load()
+    ensure_expenses_url(hass, expenses)
+    entry.async_on_unload(expenses.async_stop)
     # Invites for the grandparents: nothing runs for them until an invite exists.
     await guests.async_load()
     hub = guest_hub(hass)
@@ -108,6 +119,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: FamilyHubConfigEntry) ->
         if isinstance(action, str) and action.startswith(SHIFT_PHOTO_PREFIX):
             hass.async_create_task(shift_photo.async_handle_action(action))
             return
+        if isinstance(action, str) and action.startswith(EXPENSES_PREFIX):
+            hass.async_create_task(expenses.async_handle_action(action))
+            return
         if isinstance(action, str) and action.startswith(GUEST_ACTION_PREFIX):
             hass.async_create_task(guests.async_handle_action(action))
             return
@@ -125,6 +139,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: FamilyHubConfigEntry) ->
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    async def _first_look(_hass: HomeAssistant) -> None:
+        expenses.resume()
+        await expenses.async_tick()
+
+    # Once the phones' services are there: the notices missed while Home Assistant was off.
+    if expenses.book.enabled:
+        async_at_started(hass, _first_look)
     return True
 
 

@@ -86,6 +86,8 @@ SHARE_OPS: dict[str, tuple[str, dict[str, type]]] = {
 }
 SUPERVISOR_SELF = "http://supervisor/addons/self/info"
 SYNC_SECONDS = 30
+# The calendar of "Spese di casa", which only this page has.
+EXPENSES_CALENDAR = "family_hub_expenses"
 LOOKUP_YEARS = 3
 # Shifts from a photo: what the screen may ask. The picture comes made smaller by the page, and
 # Home Assistant's websocket takes 4 MB at most: this is about 3 MB of picture.
@@ -890,6 +892,63 @@ class Hub:
                 result[entity_id] = []
         return result
 
+    async def _expenses(self, identity: Identity, start: str, end: str) -> dict[str, Any] | None:
+        """The dates of "Spese di casa", for an adult; None when the module is off or missing."""
+        if identity.role != ADULT:
+            return None
+        try:
+            found: dict[str, Any] = await self.ha.call(
+                "family_hub/expenses", op="events", data={"start": start[:10], "end": end[:10]}
+            )
+        except HAError:
+            return None
+        return found
+
+    async def expense_calendar(self, identity: Identity) -> list[dict[str, Any]]:
+        """The calendar of the expenses: made here for the adults, never an entity of Home
+        Assistant (which every user of it could read)."""
+        today = datetime.now().strftime("%Y-%m-%d")
+        found = await self._expenses(identity, today, today)
+        if found is None:
+            return []
+        return [
+            {
+                "entity_id": EXPENSES_CALENDAR,
+                "name": found["name"],
+                "category_id": "",
+                "external": True,
+                "type": "spese",
+                "persons": [],
+                "shared_users": [],
+            }
+        ]
+
+    async def expense_events(
+        self, identity: Identity, start: str, end: str
+    ) -> dict[str, list[dict[str, Any]]]:
+        found = await self._expenses(identity, start, end)
+        if found is None:
+            return {}
+        rows = []
+        for row in found["events"]:
+            day = datetime.strptime(row["date"], "%Y-%m-%d")
+            rows.append(
+                {
+                    "summary": row["title"],
+                    "start": row["date"],
+                    "end": (day + timedelta(days=1)).strftime("%Y-%m-%d"),
+                    "location": "",
+                    "record_id": "",
+                    "person_ids": [],
+                    "external": True,
+                    "calendar": found["name"],
+                    "expense": row["item"],
+                    "expense_kind": row["kind"],
+                    "reminders": row.get("reminders", ""),
+                }
+            )
+        return {EXPENSES_CALENDAR: rows}
+
     async def _calendar_events(
         self, calendar: dict[str, Any], start: str, end: str, identity: Identity
     ) -> list[dict[str, Any]]:
@@ -1004,7 +1063,8 @@ class Hub:
             if op == "identity":
                 return {"ok": True, "result": identity.as_dict()}
             if op == "calendars":
-                return {"ok": True, "result": await self.calendars()}
+                found = await self.calendars()
+                return {"ok": True, "result": [*found, *await self.expense_calendar(identity)]}
             if op == "status":
                 return {"ok": True, "result": await self.status()}
             if op == "chosen_dates":
@@ -1012,7 +1072,11 @@ class Hub:
                 return {"ok": True, "result": await self.chosen_dates(identity, uid)}
             if op == "events":
                 start, end = str(request["start"]), str(request["end"])
-                return {"ok": True, "result": await self.events(start, end, identity)}
+                events = await self.events(start, end, identity)
+                return {
+                    "ok": True,
+                    "result": events | await self.expense_events(identity, start, end),
+                }
             if op in ("manual_get", "manual_save"):
                 identity = await self.identity_for(user_id)
                 if identity.role != ADULT:
@@ -1039,6 +1103,14 @@ class Hub:
                 self.schedule_resync()
                 await self.broadcast_settings()
                 return {"ok": True}
+            if op == "expenses":
+                # "Spese di casa": the adults only. Home Assistant checks every value.
+                if identity.role != ADULT:
+                    raise PermissionError(op)
+                result = await self.ha.call(
+                    "family_hub/expenses", op=str(request["do"]), data=dict(request["data"])
+                )
+                return {"ok": True, "result": result}
             if op == "service":
                 await self.service(identity, str(request["service"]), request.get("data", {}))
                 return {"ok": True}

@@ -27,6 +27,10 @@
   var offline = false;  // the last try to reach Family Hub failed: the copy on the phone is shown
   var outboxList = [];  // appointments added without internet, not sent yet (offline.js)
 
+  // "Semplice" (or no calendar): only "Spese di casa" opens here, by itself, and closing it goes
+  // back to the simple web app.
+  var alone = false;
+
   html().classList.add("fh-invited");
 
   function html() { return document.documentElement; }
@@ -137,6 +141,11 @@
       if (result.busy) return;
       return refreshOutbox().then(function () {
         if (result.auth) { leave(); return; }  // the simple web app asks Family Hub and decides
+        if (result.refused) loadMe().then(tellPanel).catch(function () { /* at the next look */ });
+        if (result.expenses) {
+          toast(f("invitedSentExpenses"));
+          if (socket && socket.readyState === 1) socket.emit({ type: "state_changed" });
+        }
         if (result.sent) {
           sentToast(result.sent);
           forget();
@@ -153,6 +162,7 @@
       if (data.type !== "outbox") return;
       refreshOutbox().then(function () {
         if (data.from === "sw" && data.sent) sentToast(data.sent);
+        if (data.from === "sw" && data.expenses) toast(f("invitedSentExpenses"));
         forget();
         if (socket && socket.readyState === 1) socket.emit({ type: "state_changed" });
       });
@@ -249,7 +259,8 @@
       lists_edit: (me.lists || []).some(function (l) { return l.edit; }),
       waste: feature("waste"),
       weather: feature("weather"),
-      shifts: !!me.has_shifts
+      shifts: !!me.has_shifts,
+      expenses: mayExpenses(me) ? me.expenses : ""
     };
   }
 
@@ -264,19 +275,41 @@
       week_from_today: me.week_from_today !== false };
   }
 
-  // Only "Completa" with the calendar lives here; anything else is the simple web app.
+  function mayExpenses(data) { return !!data && (data.expenses === "view" || data.expenses === "edit"); }
+
+  // Only "Completa" with the calendar lives here, and "Spese di casa" for a phone that has it;
+  // anything else is the simple web app.
   function belongsHere(data) {
-    return data && data.status === "active" && data.mode === "full"
-      && !!(data.features && data.features.calendar);
+    if (!data || data.status !== "active") return false;
+    if (data.mode === "full" && data.features && data.features.calendar) return !alone || mayExpenses(data);
+    return alone && mayExpenses(data);
+  }
+
+  // What the address asks for: #spese, #expense=<id>, #letter=<id>, #load=<id>.
+  function wanted() {
+    var m = /^#(spese|expense|letter|load)(?:=([0-9a-f]{32}))?$/.exec(window.location.hash || "");
+    return m ? { kind: m[1], id: m[2] || "" } : null;
+  }
+  function openWanted(want) {
+    try { window.history.replaceState(null, "", window.location.pathname + (alone ? "#spese" : "")); } catch (e) { /* the address stays */ }
+    if (!want || !caps().expenses) return;
+    if (want.id) window.FHExpenses.openAt(want.id, want.kind); else window.FHExpenses.open();
+  }
+
+  // A phone that lost the permission (or may only read) keeps nothing of it.
+  function tidyExpenses(data) {
+    if (data.expenses === "edit") return;
+    window.FHOffline.dropExpenses(!mayExpenses(data)).then(refreshOutbox);
   }
 
   function loadMe() {
     return api("GET", "me").then(function (data) {
       if (data.token) { token = data.token; dbPut("token", token); }
+      tidyExpenses(data);
+      dbPut("me", data);
       if (!belongsHere(data)) { leave(); throw new Error("elsewhere"); }
       var before = me ? JSON.stringify(caps()) + me.theme + me.language : "";
       me = data;
-      dbPut("me", data);
       return before !== JSON.stringify(caps()) + me.theme + me.language;
     });
   }
@@ -614,8 +647,158 @@
     }
   }
 
+  // ----- "Spese di casa": only with the permission; Home Assistant checks it at every request ---
+
+  function expenseError(code) { return Promise.reject(Object.assign(new Error(code), { code: code })); }
+
+  // What waits on the phone, by kind and (for an entry) by what it does.
+  function waiting(kind, op) {
+    return outboxList.filter(function (e) { return e.kind === kind && (!op || e.op === op); });
+  }
+  function waitingFor(id) {
+    return outboxList.filter(function (e) { return e.client_id === id && window.FHOffline.isExpense(e); })[0] || null;
+  }
+
+  function withWaiting(found) {
+    if (!found.settings || !found.settings.enabled) return found;
+    var entries = waiting("expense", "item_save").map(function (e) {
+      return Object.assign({ id: "q-" + e.client_id, state: "active", missing: [], files: [], last: null, ends_days: null,
+        cancel_days: null }, e.payload, { queued: e.client_id, failed: e.state === "failed", reason: e.reason });
+    });
+    return Object.assign({}, found, { items: entries.concat(found.items || []),
+      loads: waiting("doc").reverse().map(localLoad).concat(found.loads || []) });
+  }
+  function localLoad(e) {
+    return { id: e.client_id, at: new Date(e.at).toISOString(), source: "app", who: "", kind: "", name: "", item: "", local: true,
+      status: e.state === "failed" ? "failed" : "queued", reason: e.reason || "", pages: e.files.length, can_undo: false };
+  }
+
+  // Once online, the other pages too: without internet everything can be read, not only what was
+  // opened. At most every two minutes.
+  var fullAt = 0;
+  function keepAll(state) {
+    if (!state.settings || !state.settings.enabled || Date.now() - fullAt < 120000) return;
+    fullAt = Date.now();
+    api("GET", "expenses/history").then(function (data) {
+      window.FHOffline.keep("expenses/history", data);
+      return api("GET", "expenses/summary");
+    }).then(function (sums) {
+      window.FHOffline.keep("expenses/summary", sums);
+      return (sums.years || []).slice(0, 4).reduce(function (before, year) {
+        return before.then(function () {
+          return api("GET", "expenses/summary?year=" + year).then(function (one) {
+            window.FHOffline.keep("expenses/summary?year=" + year, one);
+          });
+        });
+      }, Promise.resolve());
+    }).catch(function () { fullAt = 0; });
+  }
+
+  function expenseHistory(data) {
+    var query = data.item ? "?item=" + encodeURIComponent(data.item) : data.year ? "?year=" + data.year : "";
+    return api("GET", "expenses/history" + query).catch(function (err) {
+      if (!err.network) throw err;
+      setOffline(true);
+      return window.FHOffline.kept("expenses/history").then(function (saved) {
+        if (!saved) throw err;
+        var rows = saved.data.rows.filter(function (r) {
+          return (!data.item || r.item === data.item) && (!data.year || r.date.slice(0, 4) === String(data.year));
+        });
+        return { rows: rows, count: rows.length };
+      });
+    }).then(function (found) {
+      var mine = waiting("expense", "payment_save").filter(function (e) { return !data.item || e.payload.item === data.item; });
+      return { rows: mine.map(function (e) {
+        return { id: "q-" + e.client_id, item: e.payload.item, date: e.payload.date, amount: e.payload.amount, note: e.payload.note || "",
+          auto: false, queued: e.client_id, failed: e.state === "failed" };
+      }).concat(found.rows), count: found.count + mine.length };
+    });
+  }
+
+  function kept() { return refreshOutbox().then(function () { window.FHOffline.requestSync(); }); }
+
+  // New expenses and payments wait on the phone; whatever changes something that is there already
+  // needs Home Assistant.
+  function expenseWrite(op, data) {
+    var fresh = (op === "item_save" || op === "payment_save") && !data.id && !data.load && !data.upload && !(data.attach || []).length;
+    var clientId = window.FHOffline.newId();
+    var body = fresh ? Object.assign({}, data, { client_id: clientId }) : data;
+    return api("POST", "expenses/" + op, body).then(function (result) {
+      setOffline(false);
+      return result;
+    }, function (err) {
+      if (!err.network) throw err;
+      setOffline(true);
+      if (!fresh) throw err;
+      return window.FHOffline.enqueueExpense(op, data, clientId).then(kept).then(function () { return { queued: true }; });
+    });
+  }
+
+  function expenses(op, data) {
+    if (!caps().expenses) return refuse();
+    data = Object.assign({}, data);
+    var here = waitingFor(data.queued || data.id);
+    switch (op) {
+      case "state":
+        return refreshOutbox().then(function () { return readThrough("expenses/state"); }).then(function (found) {
+          if (!offline) keepAll(found);
+          return withWaiting(found);
+        });
+      case "summary": return readThrough("expenses/summary" + (data.year ? "?year=" + data.year : ""));
+      case "history": return expenseHistory(data);
+      case "queue_drop": return window.FHOffline.remove(data.id).then(kept).then(function () { return {}; });
+      case "item_save":
+        if (here) {
+          delete data.queued;
+          return window.FHOffline.update(here.client_id, data).then(kept).then(function () { flushOutbox(true); return { queued: true }; });
+        }
+        return expenseWrite(op, data);
+      case "load_get": return here ? Promise.resolve(localLoad(here)) : api("POST", "expenses/load_get", data);
+      case "load_drop":
+        return here ? window.FHOffline.remove(here.client_id).then(kept).then(function () { return {}; }) : expenseWrite(op, data);
+      case "load_retry":
+        return here ? window.FHOffline.retry(here.client_id).then(function () { return flushOutbox(true); }).then(function () { return { id: here.client_id }; })
+          : expenseWrite(op, data);
+      default: return expenseWrite(op, data);
+    }
+  }
+
+  // The files of the panel's "Spese di casa": as a form, never as text in a message.
+  window.FH_DOCS = {
+    upload: function (blob, name) {
+      return window.FHOffline.postFiles(token, "expenses/upload", [{ blob: blob, name: name }]).then(function (answer) {
+        if (answer.status === 200) return answer.data.id;
+        if (answer.status === 0) return expenseError("offline");
+        return expenseError(answer.status === 403 ? "forbidden" : answer.data.error || "unknown");
+      });
+    },
+    send: function (files) {
+      return window.FHOffline.sendDocument(files, false).then(function (result) {
+        if (result.error) return expenseError(result.error);
+        return refreshOutbox().then(function () { return { id: result.id, status: result.queued ? "queued" : "reading" }; });
+      });
+    }
+  };
+  window.FH_CLOSED = function () { if (alone) leave(); };
+
+  // Opened by "Condividi": what became of what was shared.
+  function sharedResult() {
+    if (!/[?&]shared=1/.test(window.location.search)) return false;
+    var hash = window.location.hash;
+    try { window.history.replaceState(null, "", window.location.pathname + hash); } catch (e) { /* the address stays */ }
+    window.FHOffline.takeShareResult().then(function (saved) {
+      var result = (saved && saved.result) || {};
+      if (result.doc && caps().expenses && !result.error) {
+        if (result.queued) window.FHExpenses.open(); else window.FHExpenses.followLoad(result.id);
+      } else if (result.error) { toast(reasonText(result.error)); if (alone) window.FHExpenses.open(); }
+      else if (result.sent || result.queued) toast(f(result.sent ? "photoReceived" : "photoQueued"));
+    });
+    return true;
+  }
+
   function answer(payload) {
     var op = payload.op;
+    if (op === "expenses") return expenses(String(payload["do"]), payload.data || {});
     if (/^shift_photo_/.test(op)) return caps().shifts ? photoOp(payload) : refuse();
     switch (op) {
       case "status": return Promise.resolve({});
@@ -665,6 +848,9 @@
     }).then(function (stored) {
       token = stored[0];
       if (!token) { leave(); return; }
+      var want = wanted();
+      alone = !!want && !belongsHere(stored[1]);
+      html().classList.toggle("fh-alone", alone);
       if (!belongsHere(stored[1])) { leave(); return; }
       me = stored[1];
       function ready() {
@@ -675,6 +861,7 @@
         addPushItem();
         pollTimer = window.setInterval(poll, POLL);
         flushOutbox(true);
+        if (!sharedResult()) openWanted(want || (alone ? { kind: "spese" } : null));
       }
       return refreshOutbox().then(loadMe).then(ready, function (err) {
         if (err && err.network) {
@@ -705,13 +892,24 @@
   };
   BridgeSocket.prototype.close = function () { /* the page lives as long as the bridge */ };
 
+  function tellPanel() { socket.emit(identity()); socket.emit(theme()); addPushItem(); }
+
+  // A tapped notification, or an address changed in the open page.
+  window.addEventListener("hashchange", function () { if (me && wanted()) openWanted(wanted()); });
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("message", function (event) {
+      var data = event.data || {};
+      if (data.type === "expense" && me) openWanted({ kind: String(data.kind), id: String(data.id) });
+    });
+  }
+
   // What changed in Home Assistant (or in this guest's permissions) is shown at the next look.
   function poll(force) {
     if ((document.hidden && force !== true) || !socket) return;
     loadMe().then(function (changed) {
       setOffline(false);
       forget();
-      if (changed) { socket.emit(identity()); socket.emit(theme()); addPushItem(); }
+      if (changed) tellPanel();
       socket.emit({ type: "state_changed" });
       return flushOutbox(force === true);
     }).catch(function (err) {

@@ -1,0 +1,275 @@
+{
+  "_about": "Comparison sites by country and category (home, energy, internet, insurance, subscriptions, car, health, school, loans, other; * is any other category). To change them, write only your changes in family_hub/compare_sites.json in Home Assistant's configuration folder. Addresses must begin with https://.",
+  "names": {
+    "DE": [
+      "germania",
+      "deutschland",
+      "germany",
+      "brd",
+      "allemagne"
+    ],
+    "IT": [
+      "italia",
+      "italien",
+      "italy",
+      "italie"
+    ],
+    "AT": [
+      "austria",
+      "österreich",
+      "oesterreich",
+      "autriche"
+    ],
+    "CH": [
+      "svizzera",
+      "schweiz",
+      "switzerland",
+      "suisse"
+    ],
+    "LI": [
+      "liechtenstein"
+    ],
+    "SM": [
+      "san marino"
+    ],
+    "FR": [
+      "francia",
+      "frankreich",
+      "france"
+    ],
+    "ES": [
+      "spagna",
+      "spanien",
+      "spain",
+      "españa"
+    ],
+    "GB": [
+      "regno unito",
+      "großbritannien",
+      "vereinigtes königreich",
+      "united kingdom",
+      "great britain",
+      "england"
+    ],
+    "IE": [
+      "irlanda",
+      "irland",
+      "ireland"
+    ],
+    "US": [
+      "stati uniti",
+      "usa",
+      "vereinigte staaten",
+      "united states"
+    ],
+    "RO": [
+      "romania",
+      "rumänien",
+      "românia"
+    ],
+    "PL": [
+      "polonia",
+      "polen",
+      "poland",
+      "polska"
+    ],
+    "NL": [
+      "paesi bassi",
+      "olanda",
+      "niederlande",
+      "netherlands",
+      "nederland"
+    ],
+    "BE": [
+      "belgio",
+      "belgien",
+      "belgium",
+      "belgique",
+      "belgië"
+    ],
+    "LU": [
+      "lussemburgo",
+      "luxemburg",
+      "luxembourg"
+    ],
+    "PT": [
+      "portogallo",
+      "portugal"
+    ],
+    "CA": [
+      "canada",
+      "kanada"
+    ],
+    "AU": [
+      "australia",
+      "australien"
+    ]
+  },
+  "countries": {
+    "DE": {
+      "energy": [
+        {
+          "name": "Check24",
+          "url": "https://www.check24.de/strom/"
+        },
+        {
+          "name": "Verivox",
+          "url": "https://www.verivox.de/strom/"
+        }
+      ],
+      "internet": [
+        {
+          "name": "Check24",
+          "url": "https://www.check24.de/dsl/"
+        },
+        {
+          "name": "Verivox",
+          "url": "https://www.verivox.de/internet/"
+        }
+      ],
+      "insurance": [
+        {
+          "name": "Check24",
+          "url": "https://www.check24.de/versicherungen/"
+        },
+        {
+          "name": "Verivox",
+          "url": "https://www.verivox.de/versicherungen/"
+        }
+      ],
+      "home": [
+        {
+          "name": "Check24",
+          "url": "https://www.check24.de/hausratversicherung/"
+        },
+        {
+          "name": "Verivox",
+          "url": "https://www.verivox.de/"
+        }
+      ],
+      "car": [
+        {
+          "name": "Check24",
+          "url": "https://www.check24.de/kfz-versicherung/"
+        },
+        {
+          "name": "Verivox",
+          "url": "https://www.verivox.de/kfz-versicherung/"
+        }
+      ],
+      "loans": [
+        {
+          "name": "Check24",
+          "url": "https://www.check24.de/kredit/"
+        },
+        {
+          "name": "Verivox",
+          "url": "https://www.verivox.de/kredit/"
+        }
+      ],
+      "subscriptions": [],
+      "school": [],
+      "*": [
+        {
+          "name": "Check24",
+          "url": "https://www.check24.de/"
+        },
+        {
+          "name": "Verivox",
+          "url": "https://www.verivox.de/"
+        }
+      ]
+    },
+    "IT": {
+      "subscriptions": [],
+      "school": [],
+      "*": [
+        {
+          "name": "Facile.it",
+          "url": "https://www.facile.it/"
+        },
+        {
+          "name": "SOStariffe",
+          "url": "https://www.sostariffe.it/"
+        }
+      ]
+    },
+    "AT": {
+      "energy": [
+        {
+          "name": "durchblicker",
+          "url": "https://durchblicker.at/strom"
+        }
+      ],
+      "loans": [
+        {
+          "name": "durchblicker",
+          "url": "https://durchblicker.at/kredit"
+        }
+      ],
+      "subscriptions": [],
+      "school": [],
+      "*": [
+        {
+          "name": "durchblicker",
+          "url": "https://durchblicker.at/"
+        }
+      ]
+    },
+    "CH": {
+      "subscriptions": [],
+      "school": [],
+      "*": [
+        {
+          "name": "comparis",
+          "url": "https://www.comparis.ch/"
+        }
+      ]
+    },
+    "LI": {
+      "subscriptions": [],
+      "school": [],
+      "*": [
+        {
+          "name": "comparis",
+          "url": "https://www.comparis.ch/"
+        }
+      ]
+    }
+  },
+  "fallback": [
+    {
+      "name": "DuckDuckGo",
+      "url": "https://duckduckgo.com/?q={query}"
+    }
+  ],
+  "searches": {
+    "it": {
+      "energy": "confronto offerte luce e gas",
+      "internet": "confronto offerte internet e telefono",
+      "insurance": "confronto assicurazioni",
+      "car": "confronto assicurazione auto",
+      "loans": "confronto prestiti e mutui",
+      "health": "confronto assicurazione salute",
+      "*": "alternative a {provider}"
+    },
+    "de": {
+      "energy": "Vergleich Strom und Gas Tarife",
+      "internet": "Vergleich Internet und Handy Tarife",
+      "insurance": "Vergleich Versicherungen",
+      "car": "Vergleich Kfz-Versicherung",
+      "loans": "Vergleich Kredite",
+      "health": "Vergleich Krankenversicherung",
+      "*": "Alternativen zu {provider}"
+    },
+    "en": {
+      "energy": "compare electricity and gas tariffs",
+      "internet": "compare broadband and phone deals",
+      "insurance": "compare insurance",
+      "car": "compare car insurance",
+      "loans": "compare loans",
+      "health": "compare health insurance",
+      "*": "alternatives to {provider}"
+    }
+  }
+}

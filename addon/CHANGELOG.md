@@ -1,5 +1,48 @@
 # Changelog: Family Hub UI (add-on)
 
+## 0.14.0b1
+
+### Italiano
+
+Beta. Nessuna modifica incompatibile. Il modulo nuovo è spento finché un adulto non lo accende.
+
+- **Spese di casa** (☰ › Impostazioni, o nella procedura guidata): abbonamenti, contratti, assicurazioni e bollette, solo per gli adulti. Family Hub calcola da solo l'ultimo giorno per disdire, anche con i rinnovi automatici. I numeri di carta e gli IBAN sono rifiutati.
+- **Carica contratto**: da foto o PDF, anche più pagine, l'AI già usata per i turni legge e la voce viene salvata da sola, con «Annulla» per 7 giorni. Ciò che non è certo non viene inventato: la voce è «Da completare» e arriva una domanda. Le bollette entrano nello storico della loro voce. L'opzione si può spegnere: allora controlli tu prima di salvare.
+- **Prepara la disdetta**: una lettera A4 in PDF, già compilata, nella lingua e secondo l'uso del Paese, con testo modificabile, email pronta, «Segna come spedita», sollecito dopo 14 giorni e chiusura alla data di fine.
+- **Scadenze nel calendario del pannello**, con promemoria 30 giorni prima, 7 giorni prima e il giorno stesso alle 9:00, sul telefono e su Alexa (che non dice mai importi). Valgono gli orari di silenzio.
+- **Storico, riepilogo con grafici, CSV** da esportare e importare, avviso di aumento di prezzo, quattro sensori facoltativi, «Cerca alternative» con i siti di confronto del tuo Paese.
+- **Web app**: permesso «Spese di casa» per ogni telefono (Nessuno, Vedere, Vedere e modificare) e modello «Familiare adulto». Mai per bambini, nonni e babysitter. Funziona senza internet, e «Condividi» su Android accetta PDF e più file.
+- **Correzione**: nella web app «Semplice», dopo «Condividi» di una foto dei turni ora compare davvero il messaggio che dice che cosa è successo.
+- **Manuale**: nuovo video «Spese di casa, contratti e disdette» (15 sezioni).
+
+### English
+
+Beta. No breaking changes. The new module is off until an adult turns it on.
+
+- **Household expenses** (☰ › Settings, or in the guide): subscriptions, contracts, insurance and bills, for adults only. Family Hub works out the last day to cancel by itself, automatic renewals included. Card numbers and IBANs are refused.
+- **Upload contract**: from photos or a PDF, several pages too, the AI already used for the shifts reads it and the entry is saved by itself, with "Undo" for 7 days. What is not certain is never made up: the entry is "To be completed" and you get a question. Bills go into the history of their entry. The option can be turned off: then you check before saving.
+- **Prepare the cancellation**: an A4 letter in PDF, already filled in, in the language and manner of your country, with a text you can change, an e-mail ready to send, "Mark as sent", a reminder to chase after 14 days, and closing on the end date.
+- **Deadlines in the panel's calendar**, with reminders 30 days before, 7 days before and on the day at 9:00, on the phone and on Alexa (which never says amounts). Quiet hours apply.
+- **History, summary with charts, CSV** export and import, a notice when a price goes up, four optional sensors, "Find alternatives" with the comparison sites of your country.
+- **Web app**: a "Household expenses" permission for each phone (Nothing, See, See and change) and an "Adult of the family" template. Never for children, grandparents and babysitters. It works without internet, and "Share" on Android takes PDFs and several files.
+- **Fix**: in the "Simple" web app, after sharing a shift photo the message that says what happened is now really shown.
+- **Manual**: a new video, "Household expenses, contracts and cancelling" (15 sections).
+
+### Deutsch
+
+Beta. Keine inkompatiblen Änderungen. Das neue Modul ist aus, bis ein Erwachsener es einschaltet.
+
+- **Haushaltskosten** (☰ › Einstellungen oder in der Anleitung): Abos, Verträge, Versicherungen und Rechnungen, nur für Erwachsene. Family Hub berechnet den letzten Tag zum Kündigen selbst, auch bei automatischer Verlängerung. Kartennummern und IBAN werden abgelehnt.
+- **Vertrag laden**: Aus Fotos oder PDF, auch mit mehreren Seiten, liest die KI, die schon die Schichten liest, und der Eintrag wird von selbst gespeichert, mit „Rückgängig“ für 7 Tage. Was nicht sicher ist, wird nie erfunden: Der Eintrag ist „Unvollständig“, und du bekommst eine Frage. Rechnungen kommen in den Verlauf ihres Eintrags. Die Option lässt sich ausschalten: Dann prüfst du vor dem Speichern.
+- **Kündigung vorbereiten**: ein fertig ausgefüllter A4-Brief als PDF in Sprache und Form deines Landes, mit änderbarem Text, fertiger E-Mail, „Als verschickt markieren“, Erinnerung ans Nachfassen nach 14 Tagen und Schließen am Enddatum.
+- **Fristen im Kalender des Panels**, mit Erinnerungen 30 Tage vorher, 7 Tage vorher und am Tag selbst um 9:00, auf dem Handy und über Alexa (die nie Beträge nennt). Ruhezeiten gelten.
+- **Verlauf, Übersicht mit Diagrammen, CSV** zum Exportieren und Importieren, Hinweis bei Preiserhöhung, vier freiwillige Sensoren, „Alternativen suchen“ mit den Vergleichsseiten deines Landes.
+- **Web-App**: Erlaubnis „Haushaltskosten“ für jedes Handy (Nichts, Ansehen, Ansehen und ändern) und die Vorlage „Erwachsenes Familienmitglied“. Nie für Kinder, Großeltern und Babysitter. Sie funktioniert ohne Internet, und „Teilen“ unter Android nimmt PDFs und mehrere Dateien an.
+- **Korrektur**: In der „einfachen“ Web-App erscheint nach dem Teilen eines Schicht-Fotos jetzt wirklich die Meldung, was passiert ist.
+- **Handbuch**: neues Video „Haushaltskosten, Verträge und Kündigungen“ (15 Abschnitte).
+
+☕ Se Family Hub ti è utile, offrimi un caffè: https://ko-fi.com/edisonacdc
+
 ## 0.13.1b4
 
 ### Italiano

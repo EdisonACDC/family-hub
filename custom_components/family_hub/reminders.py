@@ -247,7 +247,7 @@ class ReminderManager:
             )
         return targets
 
-    async def _language_of(self, target: Target) -> str:
+    async def language_of(self, target: Target) -> str:
         """The language of one person's phone notification: the profile language of their Home
         Assistant user when they have one and the family chose "Come Home Assistant", else the
         family's language."""
@@ -328,7 +328,7 @@ class ReminderManager:
         groups: dict[str, list[Target]] = {family: []}
         for target in targets:
             if not target.quiet:
-                groups.setdefault(await self._language_of(target), []).append(target)
+                groups.setdefault(await self.language_of(target), []).append(target)
         message = ""
         for language, group in groups.items():
             text = texts_for(language)

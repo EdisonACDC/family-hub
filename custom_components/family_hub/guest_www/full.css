@@ -12,6 +12,9 @@ html.fh-invited #shift-person {
   display: none !important;
 }
 
+/* "Semplice": only "Spese di casa" is opened here, over the family's background. */
+html.fh-alone body > :not(.overlay):not(#fh-toast):not(#fh-offline-strip):not(.webcam):not(script) { display: none !important; }
+
 /* "Completa" without internet: appointments added on the phone and not sent yet. */
 .event.queued, .week-ev.queued, .ev.queued { border: 1px dashed currentColor; background: transparent; opacity: 0.9; }
 #fh-offline-strip {

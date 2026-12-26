@@ -59,6 +59,7 @@ def test_page_loads_the_bridge_before_the_panel() -> None:
         "panel-photo.js",
         "panel-manual-data.js",
         "panel-manual.js",
+        "panel-expenses.js",
         "offline.js",
         "bridge.js",
         "panel-app.js",
@@ -78,7 +79,20 @@ def test_every_file_of_the_page_is_served() -> None:
 def test_bridge_never_relays_admin_requests() -> None:
     """The bridge answers a fixed list of the panel's requests; everything else is refused."""
     bridge = _text((WWW / "bridge.js").read_bytes())
-    cases = set(re.findall(r'case "([a-z_]+)"', bridge))
+    # "Spese di casa" has a list of its own; the server refuses the rest.
+    first, last = bridge.index("  function expenses(op, data)"), bridge.index("window.FH_DOCS")
+    asked = set(re.findall(r'case "([a-z_]+)"', bridge[first:last]))
+    assert asked == {
+        "state",
+        "summary",
+        "history",
+        "queue_drop",
+        "item_save",
+        "load_get",
+        "load_drop",
+        "load_retry",
+    }
+    cases = set(re.findall(r'case "([a-z_]+)"', bridge[:first] + bridge[last:]))
     assert cases == {
         "status",
         "calendars",

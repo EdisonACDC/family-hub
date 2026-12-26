@@ -11,6 +11,7 @@ from .storage import EventStore
 
 if TYPE_CHECKING:
     from .calendar import FamilyHubCalendar
+    from .expenses_manager import ExpensesManager
     from .external import ExternalManager
     from .guests import GuestManager
     from .reminders import ReminderManager
@@ -27,6 +28,7 @@ class FamilyHubData:
     external: ExternalManager | None = None
     guests: GuestManager | None = None
     shift_photo: ShiftPhotoManager | None = None
+    expenses: ExpensesManager | None = None
 
 
 FamilyHubConfigEntry = ConfigEntry[FamilyHubData]

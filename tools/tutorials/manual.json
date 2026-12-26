@@ -635,6 +635,82 @@
       ]
     },
     {
+      "id": "expenses",
+      "shape": "panel",
+      "title": {
+        "it": "Spese di casa, contratti e disdette",
+        "de": "Haushaltskosten, Verträge und Kündigungen",
+        "en": "Household expenses, contracts and cancelling"
+      },
+      "child": false,
+      "guest": "expenses",
+      "steps": [
+        {
+          "it": "Nel menu apri «Impostazioni» e accendi le Spese di casa.",
+          "de": "Öffne im Menü „Einstellungen“ und schalte die Haushaltskosten ein.",
+          "en": "In the menu open “Settings” and turn on household expenses.",
+          "lead": 0.5,
+          "seconds": 12.5
+        },
+        {
+          "it": "Scrivi l'«Indirizzo per le lettere» e premi «Salva».",
+          "de": "Trag die „Adresse für Briefe“ ein und tippe auf „Speichern“.",
+          "en": "Enter the “Address for letters” and press “Save”.",
+          "lead": 0.5,
+          "seconds": 6.6
+        },
+        {
+          "it": "Nel menu apri «Spese di casa» e premi «Carica contratto».",
+          "de": "Öffne im Menü „Haushaltskosten“ und tippe auf „Vertrag laden“.",
+          "en": "In the menu open “Household expenses” and press “Upload contract”.",
+          "lead": 1.6,
+          "seconds": 8.4
+        },
+        {
+          "it": "Scegli le foto o il PDF, anche più pagine, e premi «Invia».",
+          "de": "Wähle Fotos oder PDF, auch mehrere Seiten, und tippe auf „Senden“.",
+          "en": "Choose the photos or the PDF, even several pages, and press “Send”.",
+          "lead": 0.5,
+          "seconds": 5.5
+        },
+        {
+          "it": "L'AI legge il contratto e Family Hub lo salva da solo. «Annulla» toglie tutto.",
+          "de": "Die KI liest den Vertrag, und Family Hub speichert ihn selbst. „Rückgängig“ nimmt alles zurück.",
+          "en": "The AI reads the contract and Family Hub saves it by itself. “Undo” takes it all away.",
+          "lead": 0.5,
+          "seconds": 7.4
+        },
+        {
+          "it": "Se manca un dato te lo chiede: tocca la risposta giusta.",
+          "de": "Fehlt eine Angabe, wirst du gefragt: Tippe auf die richtige Antwort.",
+          "en": "If something is missing it asks you: tap the right answer.",
+          "lead": 0.5,
+          "seconds": 6.5
+        },
+        {
+          "it": "Per disdire premi «Prepara la disdetta»: la lettera è già scritta e puoi cambiarla.",
+          "de": "Zum Kündigen tippe auf „Kündigung vorbereiten“: Der Brief ist fertig, und du kannst ihn ändern.",
+          "en": "To cancel press “Prepare the cancellation”: the letter is written and you can change it.",
+          "lead": 0.5,
+          "seconds": 7.6
+        },
+        {
+          "it": "Premi «Scarica PDF», firma e spedisci la lettera, poi «Segna come spedita».",
+          "de": "Tippe auf „PDF herunterladen“, unterschreibe und verschicke den Brief, dann „Als verschickt markieren“.",
+          "en": "Press “Download PDF”, sign and send the letter, then “Mark as sent”.",
+          "lead": 0.5,
+          "seconds": 7.9
+        },
+        {
+          "it": "In «Riepilogo» vedi quanto spendi al mese e all'anno.",
+          "de": "Unter „Übersicht“ siehst du, was du im Monat und im Jahr ausgibst.",
+          "en": "In “Summary” you see what you spend each month and each year.",
+          "lead": 1.6,
+          "seconds": 5.4
+        }
+      ]
+    },
+    {
       "id": "phone",
       "shape": "phone",
       "title": {

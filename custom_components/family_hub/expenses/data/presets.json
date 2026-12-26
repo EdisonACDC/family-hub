@@ -1,0 +1,329 @@
+{
+  "presets": [
+    {
+      "id": "electricity",
+      "icon": "💡",
+      "category": "energy",
+      "frequency": "variable",
+      "name": {
+        "it": "Luce",
+        "de": "Strom",
+        "en": "Electricity"
+      },
+      "contract": {
+        "renews": true,
+        "renew_every": {
+          "n": 12,
+          "unit": "months"
+        },
+        "notice": {
+          "n": 1,
+          "unit": "months"
+        }
+      }
+    },
+    {
+      "id": "gas",
+      "icon": "🔥",
+      "category": "energy",
+      "frequency": "variable",
+      "name": {
+        "it": "Gas",
+        "de": "Gas",
+        "en": "Gas"
+      },
+      "contract": {
+        "renews": true,
+        "renew_every": {
+          "n": 12,
+          "unit": "months"
+        },
+        "notice": {
+          "n": 1,
+          "unit": "months"
+        }
+      }
+    },
+    {
+      "id": "water",
+      "icon": "💧",
+      "category": "home",
+      "frequency": "variable",
+      "name": {
+        "it": "Acqua",
+        "de": "Wasser",
+        "en": "Water"
+      },
+      "contract": {}
+    },
+    {
+      "id": "rent",
+      "icon": "🏠",
+      "category": "home",
+      "frequency": "monthly",
+      "name": {
+        "it": "Affitto",
+        "de": "Miete",
+        "en": "Rent"
+      },
+      "contract": {
+        "notice": {
+          "n": 3,
+          "unit": "months"
+        }
+      }
+    },
+    {
+      "id": "internet",
+      "icon": "📶",
+      "category": "internet",
+      "frequency": "monthly",
+      "name": {
+        "it": "Internet",
+        "de": "Internet",
+        "en": "Internet"
+      },
+      "contract": {
+        "minimum": {
+          "n": 24,
+          "unit": "months"
+        },
+        "renews": true,
+        "renew_every": {
+          "n": 1,
+          "unit": "months"
+        },
+        "notice": {
+          "n": 1,
+          "unit": "months"
+        }
+      }
+    },
+    {
+      "id": "mobile",
+      "icon": "📱",
+      "category": "internet",
+      "frequency": "monthly",
+      "name": {
+        "it": "Cellulare",
+        "de": "Handy",
+        "en": "Mobile phone"
+      },
+      "contract": {
+        "minimum": {
+          "n": 24,
+          "unit": "months"
+        },
+        "renews": true,
+        "renew_every": {
+          "n": 1,
+          "unit": "months"
+        },
+        "notice": {
+          "n": 1,
+          "unit": "months"
+        }
+      }
+    },
+    {
+      "id": "video",
+      "icon": "🎬",
+      "category": "subscriptions",
+      "frequency": "monthly",
+      "name": {
+        "it": "Streaming video",
+        "de": "Video-Streaming",
+        "en": "Video streaming"
+      },
+      "contract": {
+        "renews": true,
+        "renew_every": {
+          "n": 1,
+          "unit": "months"
+        }
+      }
+    },
+    {
+      "id": "music",
+      "icon": "🎵",
+      "category": "subscriptions",
+      "frequency": "monthly",
+      "name": {
+        "it": "Streaming musica",
+        "de": "Musik-Streaming",
+        "en": "Music streaming"
+      },
+      "contract": {
+        "renews": true,
+        "renew_every": {
+          "n": 1,
+          "unit": "months"
+        }
+      }
+    },
+    {
+      "id": "gym",
+      "icon": "🏋️",
+      "category": "health",
+      "frequency": "monthly",
+      "name": {
+        "it": "Palestra",
+        "de": "Fitnessstudio",
+        "en": "Gym"
+      },
+      "contract": {
+        "minimum": {
+          "n": 12,
+          "unit": "months"
+        },
+        "renews": true,
+        "renew_every": {
+          "n": 1,
+          "unit": "months"
+        },
+        "notice": {
+          "n": 1,
+          "unit": "months"
+        }
+      }
+    },
+    {
+      "id": "home_insurance",
+      "icon": "🛡️",
+      "category": "insurance",
+      "frequency": "yearly",
+      "name": {
+        "it": "Assicurazione casa",
+        "de": "Hausratversicherung",
+        "en": "Home insurance"
+      },
+      "contract": {
+        "minimum": {
+          "n": 12,
+          "unit": "months"
+        },
+        "renews": true,
+        "renew_every": {
+          "n": 1,
+          "unit": "years"
+        },
+        "notice": {
+          "n": 3,
+          "unit": "months"
+        }
+      }
+    },
+    {
+      "id": "liability",
+      "icon": "🤝",
+      "category": "insurance",
+      "frequency": "yearly",
+      "name": {
+        "it": "Responsabilità civile",
+        "de": "Haftpflichtversicherung",
+        "en": "Liability insurance"
+      },
+      "contract": {
+        "minimum": {
+          "n": 12,
+          "unit": "months"
+        },
+        "renews": true,
+        "renew_every": {
+          "n": 1,
+          "unit": "years"
+        },
+        "notice": {
+          "n": 3,
+          "unit": "months"
+        }
+      }
+    },
+    {
+      "id": "car_insurance",
+      "icon": "🚗",
+      "category": "car",
+      "frequency": "yearly",
+      "name": {
+        "it": "Assicurazione auto",
+        "de": "Kfz-Versicherung",
+        "en": "Car insurance"
+      },
+      "contract": {
+        "minimum": {
+          "n": 12,
+          "unit": "months"
+        },
+        "renews": true,
+        "renew_every": {
+          "n": 1,
+          "unit": "years"
+        },
+        "notice": {
+          "n": 1,
+          "unit": "months"
+        }
+      }
+    },
+    {
+      "id": "car_tax",
+      "icon": "🧾",
+      "category": "car",
+      "frequency": "yearly",
+      "name": {
+        "it": "Bollo auto",
+        "de": "Kfz-Steuer",
+        "en": "Car tax"
+      },
+      "contract": {}
+    },
+    {
+      "id": "inspection",
+      "icon": "🔧",
+      "category": "car",
+      "frequency": "once",
+      "name": {
+        "it": "Revisione auto",
+        "de": "Hauptuntersuchung (TÜV)",
+        "en": "Vehicle inspection"
+      },
+      "contract": {}
+    },
+    {
+      "id": "tv_licence",
+      "icon": "📺",
+      "category": "home",
+      "frequency": "quarterly",
+      "name": {
+        "it": "Canone TV",
+        "de": "Rundfunkbeitrag",
+        "en": "TV licence"
+      },
+      "contract": {}
+    },
+    {
+      "id": "school",
+      "icon": "🎒",
+      "category": "school",
+      "frequency": "monthly",
+      "name": {
+        "it": "Mensa scolastica",
+        "de": "Schulessen",
+        "en": "School meals"
+      },
+      "contract": {}
+    },
+    {
+      "id": "loan",
+      "icon": "🏦",
+      "category": "loans",
+      "frequency": "monthly",
+      "name": {
+        "it": "Prestito",
+        "de": "Kredit",
+        "en": "Loan"
+      },
+      "contract": {}
+    }
+  ]
+}

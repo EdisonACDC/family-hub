@@ -15,6 +15,8 @@ from typing import Any
 from aiohttp import WSMsgType, web
 from app.waste import default_waste_types
 
+from tests.fake_expenses import ExpenseError, FakeExpenses
+
 TOKEN = "test-token"
 # The config entry of the fake Family Hub: its calendars' unique ids start with it, as the
 # integration's do ("<entry>_<category>" and "<entry>_ext_<source>").
@@ -209,7 +211,7 @@ WASTE_KINDS = {
 
 class FakeHA:
     # The integration version the fake answers with; a test changes it to make a mismatch.
-    integration_version = "0.13.1b4"
+    integration_version = "0.14.0b1"
     ha_language = "it"
     # Set to False to act as if the integration is not installed (the command is unknown).
     integration_installed = True
@@ -221,6 +223,8 @@ class FakeHA:
     def __init__(self, calendars: bool = True) -> None:
         self.calls: list[dict[str, Any]] = []
         self.photo_calls: list[dict[str, Any]] = []
+        # "Spese di casa": the integration's own code. None: an integration without it.
+        self.expenses: FakeExpenses | None = FakeExpenses(lambda: self.config["persons"])
         self.photo_history: list[dict[str, Any]] = []
         self.photo_entities = [{"entity_id": "ai_task.x", "name": "X"}]
         self.photo_entity = "ai_task.x"
@@ -615,6 +619,13 @@ class FakeHA:
                     "questions": [],
                 },
             )
+        elif kind == "family_hub/expenses" and self.expenses is not None:
+            try:
+                found = await self.expenses.run(msg["op"], msg.get("data"))
+            except ExpenseError as err:
+                await self._reply(ws, msg_id, False, None, err.code, err.code)
+            else:
+                await self._reply(ws, msg_id, True, copy.deepcopy(found))
         elif kind == "family_hub/config/save":
             await self._save_config(ws, msg)
         elif kind == "family_hub/notify/save":

@@ -1,4 +1,4 @@
-"""0.13.1: "Manuale e video". The fourteen videos are played step by step in every language (a step
+"""0.13.1: "Manuale e video". The fifteen videos are played step by step in every language (a step
 that no longer finds its button, or a subtitle whose button is not in the picture, fails here), one
 is really filmed, and the panel and the guests' web app show
 "Guarda come si fa" with the right video, subtitles and text to the right person."""
@@ -241,10 +241,11 @@ def test_the_dates_are_written_as_in_the_language(browser: Browser, lang: str, o
 
 
 def test_the_manual_is_whole_and_names_real_buttons() -> None:
-    assert len(IDS) == len(set(IDS)) == 14
+    assert len(IDS) == len(set(IDS)) == 15
     words = (STATIC / "i18n.js").read_text("utf-8") + (world.GUEST_WWW / "app.js").read_text(
         "utf-8"
     )
+    words += (STATIC / "expenses.js").read_text("utf-8")
     quoted = {"it": r"«([^»]+)»", "de": r"„([^“]+)“", "en": r"“([^”]+)”"}
     for section in SECTIONS:
         assert set(section["title"]) == set(LANGS)
@@ -252,7 +253,9 @@ def test_the_manual_is_whole_and_names_real_buttons() -> None:
             for lang in LANGS:
                 assert step[lang].strip()
                 for label in re.findall(quoted[lang], step[lang]):
-                    assert f'"{label}"' in words, (section["id"], lang, label)
+                    # A button may begin with its picture: "📸 Carica contratto".
+                    found = re.search(rf'"(?:[^\w"]+ )?{re.escape(label)}"', words)
+                    assert found, (section["id"], lang, label)
 
 
 def test_the_app_and_the_readme_carry_the_same_manual() -> None:
@@ -353,7 +356,7 @@ def test_the_menu_lists_every_section(panel: Page) -> None:
     rows.nth(8).click()
     expect(panel.locator("#help-title")).to_have_text(_section(IDS[8])["title"]["it"])
     panel.get_by_role("button", name="Tutti i video").click()
-    expect(rows).to_have_count(14)
+    expect(rows).to_have_count(15)
 
 
 # ----- the video in the page --------------------------------------------------------------------

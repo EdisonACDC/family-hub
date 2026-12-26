@@ -1892,3 +1892,109 @@ html, body { overflow-x: hidden; max-width: 100%; }
 .help-steps { margin: 0; padding-left: 26px; display: grid; gap: 8px; line-height: 1.45; font-size: 17px; }
 .help-list { display: grid; gap: 8px; }
 .help-list .btn { width: 100%; text-align: left; justify-content: flex-start; white-space: normal; border-radius: 16px; }
+
+/* ---- 0.14: "Spese di casa" (expenses.js) ---- */
+.expenses { width: min(980px, 100%); }
+.expenses h3, .expenses p, .expenses dd, .expenses strong { overflow-wrap: anywhere; }
+.expenses .btn { white-space: normal; max-width: 100%; }
+.expenses a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.expenses [hidden] { display: none; }
+.expenses .btn:disabled { opacity: .55; }
+.expenses .switch-row span, .expenses .check span { white-space: normal; min-width: 0; }
+.dialog textarea, .dialog input[type="email"] {
+  border: none; background: var(--field-bg); color: #fff; border-radius: 18px; padding: 12px 16px; min-height: 50px;
+  width: 100%; box-sizing: border-box; font: inherit; font-weight: 400; color-scheme: dark;
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.18); }
+.dialog textarea { resize: vertical; line-height: 1.45; }
+.expenses input[type="color"] { width: 72px; height: 48px; border: none; border-radius: 12px; background: transparent; }
+.expenses input, .expenses select { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.expenses .segment { min-height: 44px; }
+.exp-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.notify-card > .exp-tools:last-child { margin-bottom: 0; }
+.exp-group { margin: 6px 0 10px; font-size: 19px; }
+.exp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 12px; margin: 0 0 16px; }
+.exp-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px 14px 14px 20px; text-align: left; color: var(--ink);
+  border: 1px solid var(--glass-line); border-radius: 22px; cursor: pointer;
+  background: linear-gradient(90deg, var(--ev) 0 7px, transparent 7px), var(--card-bg); }
+.exp-card:hover { border-color: rgba(255,255,255,.7); }
+.exp-card:disabled { cursor: default; opacity: .75; }
+.exp-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.exp-icon { flex: 0 0 auto; font-size: 26px; line-height: 1; }
+.exp-names { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.exp-names .hint { margin: 0; }
+.exp-price { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.exp-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.exp-badges:empty { display: none; }
+.exp-badge { padding: 3px 10px; border-radius: 999px; font-size: 14px; font-weight: 600; background: rgba(255,255,255,.18); color: #fff; }
+.exp-badge.bad { background: #B42318; }
+.exp-badge.warn { background: #FCD34D; color: #1F2937; }
+.exp-field { margin-bottom: 14px; }
+.exp-label { display: block; margin-bottom: 6px; font-weight: 600; }
+.exp-length { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(0, 2fr); gap: 8px; }
+.exp-facts { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 6px 14px; margin: 14px 0; }
+.exp-facts dt { color: var(--ink-soft); }
+.exp-facts dd { margin: 0; font-weight: 600; white-space: pre-line; }
+.exp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0; border-top: 1px solid var(--glass-line); }
+.exp-row-text { flex: 1 1 12rem; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.exp-row-text .hint { margin: 0; }
+.exp-thumb { flex: 0 0 56px; width: 56px; height: 56px; object-fit: cover; border-radius: 10px; background: var(--field); display: grid; place-items: center; font-size: 28px; }
+.exp-check, .exp-noai, .exp-missing, .exp-question, .exp-no-cancel { border: 1px solid #FCD34D; border-radius: 14px; padding: 10px 14px; }
+.exp-check, .exp-noai, .exp-no-cancel { margin: 12px 0 14px; }
+/* Dark boxes of their own: green and red words are not readable on the coloured glass. */
+#expenses-note:not(:empty), #expenses-error:not(:empty) {
+  margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: #1E293B; color: #F8FAFC;
+  text-align: left; border-left: 5px solid #22C55E;
+}
+#expenses-error:not(:empty) { margin-top: 12px; border-left-color: #EF4444; }
+#expenses-note .btn { margin: 4px 0 4px 12px; }
+.expenses .hint { margin-bottom: 10px; }
+.expenses .exp-names .hint, .expenses .exp-tile .hint, .expenses .exp-row-text .hint { margin: 0; }
+.exp-ask { font-size: 19px; font-weight: 700; margin: 0 0 12px; }
+.exp-wait { display: grid; justify-items: center; gap: 12px; padding: 30px 0; text-align: center; }
+.exp-unsure { outline: 2px solid #FCD34D; outline-offset: 6px; border-radius: 14px; }
+.exp-unsure-note { color: #FCD34D; font-size: 14px; }
+.exp-paper textarea { font-size: 16px; }
+.exp-missing ul { margin: 0 0 10px; padding-left: 22px; }
+.exp-sending { font-weight: 600; }
+.exp-advice ul { padding-left: 22px; }
+.exp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(125px, 100%), 1fr)); gap: 10px; margin: 0 0 14px; }
+.exp-tile { min-width: 0; padding: 12px 14px; border-radius: 16px; background: var(--field); display: flex; flex-direction: column; gap: 2px; }
+.exp-tile .hint { margin: 0; }
+.exp-tile strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+/* The charts: one blue for this year, a quiet grey for the year before, on their own dark ground. */
+.exp-chart { background: #1E293B; color: #F8FAFC; }
+.exp-chart .hint, .exp-month-name, .exp-table th { color: #CBD5E1; }
+.exp-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.exp-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+.exp-bar-name { overflow-wrap: anywhere; }
+.exp-bar-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+.exp-track { grid-column: 1 / -1; height: 10px; }
+.exp-fill { display: block; height: 100%; border-radius: 0 4px 4px 0; background: #3987E5; }
+.exp-legend { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 15px; }
+.exp-legend span + .exp-key { margin-left: 10px; }
+.exp-key { width: 12px; height: 12px; border-radius: 3px; }
+.exp-key.now, .exp-col.now { background: #3987E5; }
+.exp-key.then, .exp-col.then { background: #A9B4C4; }
+.exp-months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.exp-month { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; padding: 0; border: none; background: none; color: inherit; cursor: pointer; border-radius: 6px; }
+.exp-month:hover, .exp-month:focus-visible { background: rgba(255,255,255,.1); }
+.exp-pair { display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 150px; border-bottom: 1px solid #64748B; }
+.exp-col { flex: 0 1 12px; min-width: 0; border-radius: 4px 4px 0 0; }
+.exp-month-name { font-size: 14px; text-align: center; }
+.exp-tip { min-height: 1.4em; margin: 8px 0; font-weight: 600; }
+.exp-chart summary { cursor: pointer; padding: 10px 0; }
+.exp-table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.exp-table th, .exp-table td { padding: 6px 8px; text-align: right; border-top: 1px solid rgba(255,255,255,.18); }
+.exp-table th[scope="row"], .exp-scroll .exp-table th, .exp-scroll .exp-table td { text-align: left; }
+.exp-scroll { overflow: auto; max-width: 100%; margin: 10px 0; }
+.exp-scroll .exp-table td { white-space: nowrap; }
+.exp-category { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; }
+.exp-category input[type="text"] { flex: 1 1 10rem; }
+.exp-category input.exp-emoji[type="text"] { flex: 0 0 72px; width: 72px; text-align: center; padding: 10px 6px; }
+.expenses .photo-secret { font-family: monospace; font-size: 13px; overflow-wrap: anywhere; word-break: break-all; padding: 8px; border-radius: 8px; background: rgba(127,127,127,.15); }
+body.reduce-transparency .exp-card { background: linear-gradient(90deg, var(--ev) 0 7px, transparent 7px), rgba(0,0,0,.25); }
+@media (max-width: 480px) {
+  .expenses .exp-facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .expenses .exp-facts dd { margin-bottom: 8px; }
+  .expenses .exp-tools .btn { flex: 1 1 100%; }
+}

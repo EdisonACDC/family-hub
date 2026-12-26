@@ -3,7 +3,7 @@
  * notifications. Only the app's own files are kept; the API is never cached here. */
 "use strict";
 
-var CACHE = "family-hub-guest-v8";
+var CACHE = "family-hub-guest-v9";
 var BASE = "/api/family_hub/guest/";
 // The simple app and "Completa" (the panel and its bridge), with their icons.
 var SHELL = [
@@ -23,6 +23,7 @@ var SHELL = [
   BASE + "panel-i18n.js",
   BASE + "panel-mdi.js",
   BASE + "panel-photo.js",
+  BASE + "panel-expenses.js",
   BASE + "panel-manual.js",
   BASE + "panel-manual-data.js",
   BASE + "panel.css"
@@ -48,19 +49,35 @@ self.addEventListener("activate", function (event) {
   );
 });
 
-// "Condividi" -> Family Hub (a photo of the shift table, from WhatsApp for example): the browser
-// POSTs a form with the picture to the app's own address. The picture goes to Family Hub with
-// the phone's token, or into the outbox when there is no internet; the page that opens next
-// says what happened. The picture is never kept in the cache.
+// "Condividi" -> Family Hub: the browser POSTs a form with the pictures and PDFs to the app's own
+// address. A PDF, several pages, or anything from a phone without shifts is a contract or a bill;
+// one that may also be the shift table is recognised by Home Assistant, which asks when it is not
+// sure. They go with the phone's token, or into the outbox when there is no internet; the page that
+// opens next says what happened. Nothing of them is ever kept in the cache.
+function inOrder(files) {
+  return files.reduce(function (before, file) {
+    return before.then(function (last) {
+      return self.FHOffline.sendPhoto(file, file.type).then(function (now) { return last && last.error ? last : now; });
+    });
+  }, Promise.resolve(null));
+}
 function shared(request) {
   return request.formData().then(function (form) {
-    var file = null;
+    var pictures = [], pdfs = [];
     form.forEach(function (value) {
-      if (!file && typeof value === "object" && value && typeof value.size === "number" &&
-          /^image\//.test(value.type || "")) file = value;
+      if (typeof value !== "object" || !value || typeof value.size !== "number") return;
+      if (/^image\//.test(value.type || "")) pictures.push(value);
+      else if (value.type === "application/pdf" || /\.pdf$/i.test(value.name || "")) pdfs.push(value);
     });
-    if (!file) return { error: "not_image" };
-    return self.FHOffline.sendPhoto(file, file.type);
+    var files = pdfs.concat(pictures);
+    if (!files.length) return { error: "not_image" };
+    return self.FHOffline.get("me").then(function (me) {
+      if (me && me.expenses === "edit") {
+        return self.FHOffline.sendDocument(files.map(function (file) { return { blob: file, name: file.name || "" }; }), true)
+          .then(function (result) { result.doc = true; return result; });
+      }
+      return pictures.length ? inOrder(pictures) : { error: "not_image" };
+    });
   }).catch(function () { return { error: "invalid" }; }).then(function (result) {
     return self.FHOffline.setShareResult({ result: result, at: Date.now() });
   }).then(function () {
@@ -114,15 +131,55 @@ self.addEventListener("push", function (event) {
       // touched where the system allows it.
       vibrate: [300, 150, 300, 150, 600],
       requireInteraction: data.tag !== "test",
-      // What a tap opens: one appointment (new appointments).
-      data: { open: data.open ? String(data.open) : "", day: data.day ? String(data.day) : "" }
+      actions: (Array.isArray(data.actions) ? data.actions : []).slice(0, 2).map(function (one) {
+        return { action: String(one.action), title: String(one.title) };
+      }),
+      // What a tap opens: one appointment (new appointments), or an expense.
+      data: { open: data.open ? String(data.open) : "", day: data.day ? String(data.day) : "",
+        expense: data.expense ? String(data.expense) : "" }
     })
   );
 });
 
+// The page of "Spese di casa": in the window that is open, or in a new one.
+function openExpense(kind, id) {
+  return self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].url.indexOf(BASE) !== -1 && "focus" in list[i]) {
+        list[i].postMessage({ type: "expense", kind: kind, id: id });
+        return list[i].focus();
+      }
+    }
+    return self.clients.openWindow(BASE + "full.html#" + kind + "=" + id);
+  });
+}
+
+// "Annulla", "Ricordamelo dopo" and "È un contratto o i turni?", answered from the notification
+// itself. When it does not work (no internet), the page opens and it can be done there.
+function answerExpense(action, kind, id) {
+  var ask = action === "undo" ? ["load_undo", { id: id }]
+    : action === "later" ? ["later", { id: id, kind: kind }]
+      : ["load_which", { id: id, what: action }];
+  return self.FHOffline.get("token").then(function (token) {
+    if (!token) return { status: 0 };
+    return self.FHOffline.send(token, "expenses/" + ask[0], JSON.stringify(ask[1]), "application/json", 20000);
+  }).then(function (answer) {
+    if (answer.status === 200) { self.FHOffline.announce({ type: "outbox", expenses: 1 }); return null; }
+    return openExpense(action === "later" ? "expense" : "load", id);
+  });
+}
+
 self.addEventListener("notificationclick", function (event) {
   event.notification.close();
   var info = event.notification.data || {};
+  var about = /^(expense|letter|load)\.([0-9a-f]{32})$/.exec(info.expense || "");
+  if (about) {
+    var act = /^(letter|undo|document|shifts|later)\.(?:([a-z]+)\.)?([0-9a-f]{32})$/.exec(event.action || "");
+    if (!act) event.waitUntil(openExpense(about[1], about[2]));
+    else if (act[1] === "letter") event.waitUntil(openExpense("letter", act[3]));
+    else event.waitUntil(answerExpense(act[1], act[2], act[3]));
+    return;
+  }
   var open = /^[0-9a-f]{32}$/.test(info.open || "") && /^\d{4}-\d{2}-\d{2}$/.test(info.day || "")
     ? { type: "open", id: info.open, day: info.day } : null;
   event.waitUntil(

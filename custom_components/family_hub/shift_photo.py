@@ -909,42 +909,50 @@ class ShiftPhotoManager:
         image: bytes,
         mime: str,
         seconds: float,
+        task: str = "Family Hub shifts",
+        more: list[tuple[bytes, str]] | None = None,
     ) -> Any:
-        """One question about a picture. The picture is in a private temporary file for the time
-        of the call and the file is removed whatever happens."""
+        """One question about a picture (or a PDF, with ``more`` pages; none when ``image`` is
+        empty). They are in private temporary files for the time of the call and are removed
+        whatever happens."""
         folder = await self.hass.async_add_executor_job(tempfile.mkdtemp, "family_hub_photo_")
-        extension = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}.get(
-            mime, ".heic"
-        )
-        name = f"{secrets.token_hex(8)}{extension}"
+        extensions = {
+            "image/jpeg": ".jpg",
+            "image/png": ".png",
+            "image/webp": ".webp",
+            "application/pdf": ".pdf",
+        }
         # A folder of its own for each question: two at the same time do not get in the way.
         media_dir = f"{MEDIA_DIR}_{secrets.token_hex(4)}"
         self.hass.config.media_dirs[media_dir] = folder
         try:
-            await self.hass.async_add_executor_job(Path(folder, name).write_bytes, image)
+            question: dict[str, Any] = {
+                "entity_id": entity_id,
+                "task_name": task,
+                "instructions": instructions,
+                "structure": structure,
+            }
+            for page, kind in [(image, mime), *(more or [])] if image else []:
+                name = f"{secrets.token_hex(8)}{extensions.get(kind, '.heic')}"
+                await self.hass.async_add_executor_job(Path(folder, name).write_bytes, page)
+                question.setdefault("attachments", []).append(
+                    {
+                        "media_content_id": f"media-source://media_source/{media_dir}/{name}",
+                        "media_content_type": kind,
+                    }
+                )
             response = await asyncio.wait_for(
                 self.hass.services.async_call(
                     "ai_task",
                     "generate_data",
-                    {
-                        "entity_id": entity_id,
-                        "task_name": "Family Hub shifts",
-                        "instructions": instructions,
-                        "structure": structure,
-                        "attachments": [
-                            {
-                                "media_content_id": f"media-source://media_source/{media_dir}/{name}",
-                                "media_content_type": mime,
-                            }
-                        ],
-                    },
+                    question,
                     blocking=True,
                     return_response=True,
                 ),
                 seconds,
             )
         except (HomeAssistantError, TimeoutError, ValueError, KeyError) as err:
-            LOGGER.warning("Shift photo not read: the AI Task failed (%s)", type(err).__name__)
+            LOGGER.warning("%s: the AI Task failed (%s)", task, type(err).__name__)
             failure = ShiftPhotoError("read_failed", 502)
             failure.kind = final_error(err)
             raise failure from None
@@ -958,6 +966,24 @@ class ShiftPhotoManager:
             except ValueError:
                 data = None
         return data
+
+    async def async_ask(
+        self,
+        instructions: str,
+        structure: dict[str, Any],
+        files: list[tuple[bytes, str]],
+        seconds: float,
+        task: str,
+    ) -> Any:
+        """One question of another part of Family Hub (Spese di casa), to the same AI. Refused
+        when the AI is off or there is none: then nothing leaves Home Assistant."""
+        entity_id = self.ai_entity()
+        if not entity_id:
+            raise ShiftPhotoError("no_ai", 409)
+        first, *more = files or [(b"", "")]
+        return await self._ask_ai(
+            entity_id, instructions, structure, first[0], first[1], seconds, task, more
+        )
 
     # ----- from the reading to the shifts ----------------------------------------------------
 

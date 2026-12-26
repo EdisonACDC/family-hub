@@ -25,6 +25,7 @@
   var SEND_TIMEOUT_MS = 20000;
   var PHOTO_TIMEOUT_MS = 60000;
   var MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+  var MAX_DOC_BYTES = 40 * 1024 * 1024;   // all the pages of one document
   var MAX_READS = 40;
   var ID = /^[0-9a-f]{32}$/;
   var SYNC_TAG = "fh-outbox";
@@ -224,6 +225,23 @@
     }));
   }
 
+  // The expenses are no longer for this phone (or only to be read): their copy and what waits to be
+  // sent leave it at once, the documents too.
+  function dropExpenses(readsToo) {
+    var jobs = [change(function (all) {
+      for (var i = all.length - 1; i >= 0; i--) if (isExpense(all[i])) all.splice(i, 1);
+    })];
+    if (readsToo) {
+      jobs.push(mutate("reads", function (reads) {
+        if (!reads) return {};
+        Object.keys(reads).forEach(function (path) { if (path.indexOf("expenses/") === 0) delete reads[path]; });
+        return { write: reads };
+      }));
+    }
+    return Promise.all(jobs);
+  }
+  function isExpense(entry) { return entry.kind === "expense" || entry.kind === "doc"; }
+
   // ----- the outbox -------------------------------------------------------------------------
 
   function newId() {
@@ -296,7 +314,7 @@
   function items(entries) {
     var list = [];
     entries.forEach(function (entry) {
-      if (entry.kind === "photo") return;   // a photo of the shifts is not an appointment
+      if (entry.kind) return;   // a photo, an expense or a document is not an appointment
       var p = entry.payload || {};
       var dates = Array.isArray(p.dates) && p.dates.length ? p.dates : [p];
       dates.forEach(function (d, index) {
@@ -347,6 +365,36 @@
     });
   }
 
+  // One POST with the phone's token. Never throws: status 0 when Family Hub was not reached.
+  function send(token, path, body, type, ms) {
+    var controller = root.AbortController ? new root.AbortController() : null;
+    var timer = controller ? root.setTimeout(function () { controller.abort(); }, ms) : null;
+    var headers = { "Accept": "application/json", "Authorization": "Bearer " + token };
+    if (type) headers["Content-Type"] = type;
+    return root.fetch(API + path, {
+      method: "POST", headers: headers, body: body, cache: "no-store", credentials: "omit",
+      referrerPolicy: "no-referrer", signal: controller ? controller.signal : undefined
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        if (timer) root.clearTimeout(timer);
+        return { status: response.status, data: data || {} };
+      });
+    }, function () {
+      if (timer) root.clearTimeout(timer);
+      return { status: 0, data: {} };
+    });
+  }
+
+  // The pages of a contract or a bill, all in one form. files: [{ blob, name }].
+  function postFiles(token, path, files) {
+    var form = new root.FormData();
+    files.forEach(function (file) { form.append("file", file.blob, file.name || "document"); });
+    return send(token, path, form, "", PHOTO_TIMEOUT_MS * 2);
+  }
+  function docPath(entry) {
+    return "expenses/send?id=" + entry.client_id + (entry.shared ? "&from=share" : "");
+  }
+
   // A photo of the work table goes as the picture itself (never in a URL), with the phone's token.
   function postPhoto(token, entry) {
     var controller = root.AbortController ? new root.AbortController() : null;
@@ -373,6 +421,11 @@
 
   function post(token, entry) {
     if (entry.kind === "photo") return postPhoto(token, entry);
+    if (entry.kind === "doc") return postFiles(token, docPath(entry), entry.files);
+    if (entry.kind === "expense") {
+      return send(token, "expenses/" + entry.op, JSON.stringify(Object.assign({}, entry.payload, { client_id: entry.client_id })),
+        "application/json", SEND_TIMEOUT_MS);
+    }
     var controller = root.AbortController ? new root.AbortController() : null;
     var timer = controller ? root.setTimeout(function () { controller.abort(); }, SEND_TIMEOUT_MS) : null;
     var body = {};
@@ -422,7 +475,7 @@
     return withLock(function () {
       return Promise.all([get("token"), outbox()]).then(function (got) {
         var token = got[0];
-        var result = { sent: 0, photos: 0, failed: 0, remaining: 0, auth: false, retry: false, busy: false };
+        var result = { sent: 0, photos: 0, expenses: 0, failed: 0, remaining: 0, auth: false, retry: false, busy: false };
         var due = got[1].filter(function (e) {
           return e.state === "queued" && (force || (e.next_at || 0) <= Date.now());
         });
@@ -437,8 +490,10 @@
           var entry = due[index++];
           return post(token, entry).then(function (answer) {
             var status = answer.status;
-            if (status === 200 || status === 201 || (entry.kind === "photo" && status === 202)) {
-              if (entry.kind === "photo") result.photos += 1; else result.sent += 1;
+            if (status === 200 || status === 201 || (entry.kind && status === 202)) {
+              if (entry.kind === "photo") result.photos += 1;
+              else if (isExpense(entry)) result.expenses += 1;
+              else result.sent += 1;
               return remove(entry.client_id);
             }
             if (status === 401 || status === 404) { result.auth = true; return null; }
@@ -446,6 +501,8 @@
               result.auth = true;
               return null;
             }
+            // No permission any more: what was for the expenses does not stay on this phone.
+            if (status === 403 && isExpense(entry)) return dropExpenses(false).then(function () { result.refused = true; });
             if (status === 0 || status === 429 || status >= 500) {
               result.retry = true;
               return mark(entry.client_id, backoff(entry));
@@ -459,13 +516,15 @@
         return next().then(outbox).then(function (rest) {
           result.remaining = rest.filter(function (e) { return e.state === "queued"; }).length;
           result.failed = rest.filter(function (e) { return e.state === "failed"; }).length;
-          if (result.sent || result.photos) announce({ type: "outbox", sent: result.sent, photos: result.photos });
+          if (result.sent || result.photos || result.expenses || result.refused) {
+            announce({ type: "outbox", sent: result.sent, photos: result.photos, expenses: result.expenses });
+          }
           return result;
         });
       });
     }).then(function (result) {
       return result && result.sent !== undefined ? result
-        : { sent: 0, photos: 0, failed: 0, remaining: 0, auth: false, retry: false, busy: true };
+        : { sent: 0, photos: 0, expenses: 0, failed: 0, remaining: 0, auth: false, retry: false, busy: true };
     });
   }
 
@@ -504,6 +563,42 @@
     return outbox().then(function (list) { return list.filter(function (e) { return e.kind === "photo"; }); });
   }
 
+  // ----- the expenses -------------------------------------------------------------------------
+  // A new expense or a payment added without internet; a contract or a bill (photos, PDF), sent at
+  // once or kept here until the internet is back, and then gone from the phone.
+
+  function enqueueExpense(op, payload, clientId) {
+    var entry = { client_id: clientId && ID.test(clientId) ? clientId : newId(), kind: "expense", op: op, payload: payload,
+      at: Date.now(), state: "queued", tries: 0, next_at: 0, reason: "" };
+    return change(function (all) { all.push(entry); return entry; });
+  }
+
+  // Resolves { sent: true, id }, { queued: true, id } or { error, status }.
+  function sendDocument(files, shared) {
+    var total = files.reduce(function (sum, file) { return sum + file.blob.size; }, 0);
+    if (!files.length) return Promise.resolve({ error: "file_type" });
+    if (files.length > 10) return Promise.resolve({ error: "too_many" });
+    if (total > MAX_DOC_BYTES || files.some(function (file) { return file.blob.size > MAX_PHOTO_BYTES; })) {
+      return Promise.resolve({ error: "too_large" });
+    }
+    var entry = { client_id: newId(), kind: "doc", files: files, shared: !!shared, at: Date.now(), state: "queued",
+      tries: 0, next_at: 0, reason: "" };
+    return get("token").then(function (token) {
+      if (!token) return { error: "forbidden", status: 403 };
+      return postFiles(token, docPath(entry), files).then(function (answer) {
+        var status = answer.status;
+        if (status === 200 || status === 202) return { sent: true, id: entry.client_id };
+        if (status === 0 || status === 429 || status >= 500) {
+          return change(function (all) { all.push(entry); return entry; }).then(function () {
+            requestSync();
+            return { queued: true, id: entry.client_id };
+          });
+        }
+        return { error: status === 403 ? "forbidden" : String(answer.data.error || "invalid"), status: status };
+      });
+    });
+  }
+
   // What happened to the photo of "Condividi", for the page that opens next to say it.
   function setShareResult(result) { return put("share_result", result); }
   function takeShareResult() {
@@ -530,6 +625,8 @@
     outbox: outbox, enqueue: enqueue, update: update, remove: remove, retry: retry, mark: mark,
     items: items, flush: flush, requestSync: requestSync,
     enqueuePhoto: enqueuePhoto, sendPhoto: sendPhoto, photos: photos,
+    enqueueExpense: enqueueExpense, sendDocument: sendDocument, dropExpenses: dropExpenses, isExpense: isExpense,
+    postFiles: postFiles, send: send, announce: announce,
     setShareResult: setShareResult, takeShareResult: takeShareResult, MAX_PHOTO_BYTES: MAX_PHOTO_BYTES
   };
 })(typeof self !== "undefined" ? self : this);

@@ -6,7 +6,8 @@ may see and do. By default only the calendar, read only. Every request is checke
 
 * mode: "simple" (big letters, few items, for the grandparents) or "full" (like the panel).
 * template: the ready-made choice the adult started from ("grandparents", "babysitter",
-  "relative" or "custom"). Only a label: every field stays editable by hand.
+  "relative", "adult" or "custom"). Only a label: every field stays editable by hand.
+* expenses: "Spese di casa", nothing unless an adult gives it; never for a child's phone.
 * features: calendar, reminders, lists, waste (rubbish days), weather.
 * lists: the family's to-do lists the guest may open (none by default), and whether it may add
   and tick items.
@@ -43,11 +44,17 @@ FEATURES = (CALENDAR, REMINDERS, LISTS, WASTE, WEATHER)
 GRANDPARENTS = "grandparents"
 BABYSITTER = "babysitter"
 RELATIVE = "relative"
+ADULT = "adult"
 CUSTOM = "custom"
-TEMPLATES = (GRANDPARENTS, BABYSITTER, RELATIVE, CUSTOM)
+TEMPLATES = (GRANDPARENTS, BABYSITTER, RELATIVE, ADULT, CUSTOM)
 
 # The fields of an invite or a device that this module adds.
-KEYS = ("mode", "template", "features", "lists", "lists_edit", "externals")
+KEYS = ("mode", "template", "features", "lists", "lists_edit", "externals", "expenses")
+
+# "Spese di casa", for one phone at a time: nothing unless an adult gives it. Only the template of
+# an adult of the family begins with it.
+EXPENSES_NONE, EXPENSES_VIEW, EXPENSES_EDIT = "none", "view", "edit"
+EXPENSES_LEVELS = (EXPENSES_NONE, EXPENSES_VIEW, EXPENSES_EDIT)
 
 MAX_LISTS = 20
 MAX_EXTERNALS = 30
@@ -74,6 +81,7 @@ def base_scope() -> dict[str, Any]:
         "lists_edit": False,
         # The external calendars (school, Google, ICS...) the guest may see: none by default.
         "externals": [],
+        "expenses": EXPENSES_NONE,
     }
 
 
@@ -103,7 +111,33 @@ PRESETS: dict[str, dict[str, Any]] = {
         "notify": True,
         "features": _features(calendar=True, reminders=True, waste=True, weather=True),
     },
+    # Full; an adult of the family, with the household expenses.
+    ADULT: {
+        "mode": MODE_FULL,
+        "permission": "edit_own",
+        "approval": "direct",
+        "notify": True,
+        "features": _features(calendar=True, reminders=True, waste=True, weather=True),
+        "expenses": EXPENSES_EDIT,
+    },
 }
+
+
+def may_have_expenses(item: dict[str, Any], persons: dict[str, dict[str, Any]]) -> bool:
+    """Whether an adult may give this phone the expenses at all. Never the grandparents' and the
+    babysitter's, and never a child's: its own person is a child, or all it sees is one child
+    (unless it was made as an adult's phone)."""
+    template = item.get("template")
+    if template in (GRANDPARENTS, BABYSITTER):
+        return False
+
+    def child(person_id: Any) -> bool:
+        return bool(persons.get(str(person_id or ""), {}).get("role") == "child")
+
+    if child(item.get("shifts_person")) or child(item.get("person_id")):
+        return False
+    seen = item.get("persons") or []
+    return template == ADULT or not (len(seen) == 1 and child(seen[0]))
 
 
 def defaults_for(raw: dict[str, Any]) -> tuple[dict[str, Any], bool]:
@@ -155,9 +189,13 @@ def clean(
         or not all(isinstance(e, str) and e in (known_externals or []) for e in externals)
     ):
         return None
+    expenses = raw.get("expenses", defaults["expenses"])
+    if expenses not in EXPENSES_LEVELS:
+        return None
     return {
         "mode": mode,
         "template": template,
+        "expenses": expenses,
         "features": features,
         "lists": list(dict.fromkeys(lists)),
         "lists_edit": lists_edit,
@@ -206,6 +244,8 @@ def describe(item: dict[str, Any]) -> dict[str, Any]:
         "lists": list(item.get("lists") or []),
         "lists_edit": bool(item.get("lists_edit", False)),
         "externals": list(item.get("externals") or []),
+        "expenses": item.get("expenses") or EXPENSES_NONE,
+        "expenses_details": bool(item.get("expenses_details", False)),
     }
 
 

@@ -13,7 +13,7 @@
     "action": "/api/family_hub/guest/share",
     "method": "POST",
     "enctype": "multipart/form-data",
-    "params": { "files": [{ "name": "photo", "accept": ["image/*"] }] }
+    "params": { "files": [{ "name": "photo", "accept": ["image/*", "application/pdf"] }] }
   },
   "icons": [
     { "src": "/api/family_hub/guest/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

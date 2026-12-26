@@ -31,4 +31,7 @@ async def async_get_config_entry_diagnostics(
     if guests is not None and (guests.invites or guests.devices):
         # Counts only: tokens, keys and push subscriptions are never included.
         result["guests"] = guests.diagnostics()
+    expenses = entry.runtime_data.expenses
+    if expenses is not None and expenses.book.enabled:
+        result["expenses"] = expenses.diagnostics()
     return result

@@ -218,6 +218,8 @@
       $("menu-notify").hidden = limited;
       $("menu-ics").hidden = msg.role !== "adult";
       $("menu-share").hidden = msg.role !== "adult";
+      $("menu-settings").hidden = msg.role !== "adult";
+      showExpensesMenu();
       refreshGuestSummary();
       $("menu-btn").hidden = limited;
       paintHelp();
@@ -251,6 +253,7 @@
       scheduleRefresh();
       loadWeather();
       if (!$("todo-overlay").hidden) loadTodos();
+      window.FHExpenses.refresh();
     } else if (msg.type === "guest_changed") {
       refreshGuestSummary();
     } else if (msg.type === "event") {
@@ -262,7 +265,7 @@
   // The guests' web app in "Completa": the menu has only what this guest may use. Never
   // Condivisione, the guide, external calendars or the settings ("Avvisi").
   function applyInvited(caps) {
-    ["menu-wizard", "wizard-start", "menu-notify", "menu-ics", "menu-share", "menu-support"]
+    ["menu-wizard", "wizard-start", "menu-settings", "menu-notify", "menu-ics", "menu-share", "menu-support"]
       .forEach(function (id) { if ($(id)) $(id).hidden = true; });
     $("add-btn").hidden = !caps.add;
     $("menu-shifts").hidden = !caps.shifts;
@@ -274,7 +277,35 @@
     $("menu-calendars").hidden = !caps.calendar;
     $("menu-btn").hidden = false;
     $("guest-note").hidden = true;
+    showExpensesMenu();
+    if (!caps.expenses) window.FHExpenses.drop();
     paintHelp();
+  }
+
+  // "Spese di casa": only while the module is on, for the adults and the phones with the permission.
+  function showExpensesMenu() {
+    var there = invitedPanel() ? !!((state.me && state.me.caps) || {}).expenses
+      : state.role === "adult" && (state.calendars || []).some(isExpenses);
+    $("menu-expenses").hidden = !there;
+  }
+  function isExpenses(cal) { return cal.type === "spese"; }
+
+  function setupExpenses() {
+    window.FHExpenses.setup({
+      el: el, button: button, fieldRow: fieldRow, textInput: textInput, selectInput: selectInput,
+      switchRow: switchRow, segmented: segmented, checkRow: checkRow, confirm: askConfirm,
+      request: request, errorText: errorText, showDate: showDate, photoText: I.f,
+      docs: window.FH_DOCS || null,
+      lang: function () { return I.lang; },
+      h12: function () { return state.timeFormat === "12h"; },
+      persons: personList,
+      invited: invitedPanel,
+      level: function () { return ((state.me && state.me.caps) || {}).expenses || "none"; },
+      aiGuide: function () { openAiGuide(); },
+      changed: refreshEvents,
+      moduleChanged: refreshAll,
+      closed: function () { if (window.FH_CLOSED) window.FH_CLOSED(); }
+    });
   }
 
   function request(payload) {
@@ -383,11 +414,12 @@
     request({ op: "calendars" }).then(function (calendars) {
       state.calendars = calendars;
       calendars.forEach(function (cal, index) {
-        cal.color = cal.external ? "#64748B" : PALETTE[index % PALETTE.length];
+        cal.color = isExpenses(cal) ? "#0F766E" : cal.external ? "#64748B" : PALETTE[index % PALETTE.length];
       });
       renderFilters();
       fillCategorySelect();
-      if (calendars.length === 0) {
+      showExpensesMenu();
+      if (calendars.every(isExpenses)) {
         $("empty-note").textContent = t("noCalendars");
         $("empty-note").hidden = false;
         // The guide button is there for the adults; opening it by itself is decided by openGuideIfNeeded.
@@ -1006,6 +1038,10 @@
     if (!current) return;
     $("reminder-title").textContent = current.title || t("reminder");
     $("reminder-message").textContent = current.message || "";
+    // An expense is answered on its own page: here it can only be closed.
+    var expense = /^expense-/.test(current.uid);
+    overlay.querySelectorAll("[data-act='snooze'], [data-act='done']").forEach(function (b) { b.hidden = expense; });
+    if (expense) { overlay.querySelector("[data-act='close']").focus(); return; }
     overlay.querySelector("[data-act='done']").focus();
   }
 
@@ -2046,12 +2082,19 @@
         : ev.reminder_offsets.split(",").map(function (m) { return I.f("cardReminderMin").replace("{n}", m); }).join(", ");
       box.appendChild(el("p", { class: "hint" }, reminders));
     }
-    if (ev.external) box.appendChild(el("p", { class: "hint" }, I.f("cardExternal")));
+    if (ev.reminders) box.appendChild(el("p", { class: "hint card-reminders" }, "🔔 " + ev.reminders));
+    if (ev.external && !ev.expense) box.appendChild(el("p", { class: "hint" }, I.f("cardExternal")));
     if (ev.rrule) box.appendChild(el("p", { class: "hint card-repeat" }, repeatSummary(ev.rrule)));
     else if (ev.chosen) box.appendChild(chosenCardLine(item));
     else if (ev.shift_id) box.appendChild(el("p", { class: "hint" }, I.f("cardShift")));
     var foot = $("card-foot");
     foot.textContent = "";
+    if (ev.expense) {
+      foot.appendChild(button(I.f("cardExpense"), "btn btn-primary", function () {
+        $("card-overlay").hidden = true;
+        window.FHExpenses.openAt(ev.expense);
+      }));
+    }
     if (canChangeEvent(item)) {
       foot.appendChild(button(I.f("cardEdit"), "btn btn-primary", function () {
         $("card-overlay").hidden = true;
@@ -2171,6 +2214,48 @@
     box.appendChild(fieldRow(f("timeFormat"), selectInput([["24h", f("h24")], ["12h", f("h12")]], fam.time_format, function (v) { fam.time_format = v; })));
     box.appendChild(fieldRow(f("country"), textInput(fam.country, function (v) { fam.country = v; })));
     box.appendChild(fieldRow(f("region"), textInput(fam.region, function (v) { fam.region = v; })));
+    buildExpenseFields(box);
+  }
+
+  // The address for the letters, and "Spese di casa" on or off. They are kept with the expenses,
+  // not with the family: saved right after it. An integration without the module: nothing shown.
+  function buildExpenseFields(box) {
+    var mine = el("div", { id: "wizard-expenses" }), draft = state.draft, word = window.FHExpenses.word;
+    box.appendChild(mine);
+    function paint() {
+      if (state.draft !== draft || !draft.expenses) return;
+      var address = el("textarea", { rows: "3", maxlength: "300", id: "wizard-address" });
+      address.value = draft.expenses.address;
+      address.addEventListener("input", function () { draft.expenses.address = address.value; draft.expenses.changed = true; });
+      mine.appendChild(fieldRow(word("sAddress"), address));
+      mine.appendChild(el("p", { class: "hint" }, word("sAddressHint")));
+      var row = switchRow(word("title"), draft.expenses.enabled, function (on) { draft.expenses.enabled = on; draft.expenses.changed = true; });
+      row.querySelector("input").id = "wizard-expenses-on";
+      mine.appendChild(row);
+      mine.appendChild(el("p", { class: "hint" }, word("sOnHint")));
+    }
+    if (draft.expenses) { paint(); return; }
+    request({ op: "expenses", "do": "state", data: {} }).then(function (found) {
+      draft.expenses = { address: found.settings.address || "", enabled: !!found.settings.enabled, changed: false };
+      paint();
+    }).catch(function () { /* before the first save, or an older integration */ });
+  }
+
+  // Saving the family starts the integration again: tried until it is there.
+  function saveExpenseFields(draft) {
+    var wanted = draft.expenses, tries = 0;
+    if (!wanted || !wanted.changed) return Promise.resolve();
+    function same(found) { return found.settings.enabled === wanted.enabled && found.settings.address === wanted.address.trim(); }
+    function write() {
+      tries += 1;
+      return pause(tries === 1 ? 300 : 1000).then(function () {
+        return request({ op: "expenses", "do": "settings", data: { address: wanted.address, enabled: wanted.enabled } });
+      }).then(function () { return pause(700); }).then(function () {
+        return request({ op: "expenses", "do": "state", data: {} });
+      }).then(function (found) { if (!same(found)) throw new Error("expenses"); })
+        .catch(function (err) { if (tries >= 8) throw err; return write(); });
+    }
+    return write().then(refreshCalendars);
   }
 
   function buildPersonFields(box) {
@@ -2515,6 +2600,8 @@
       showStatusNote(I.f("saved"));
       saveTurns(draft, known).catch(function (err) {
         showStatusNote(I.f("turnsNotSaved") + errorText(err));
+      }).then(function () { return saveExpenseFields(draft); }).catch(function (err) {
+        showStatusNote(I.f("saveError") + errorText(err));
       });
       // The add-on subscribes to the new calendars a moment after the save.
       window.setTimeout(refreshCalendars, 2500);
@@ -2586,7 +2673,7 @@
     var search = "";
     try { search = window.top.location.search || ""; } catch (e) { search = ""; }
     if (search.indexOf("fh_open=") === -1) search = window.location.search || "";
-    var m = /[?&]fh_open=(device|pending|event)\.([0-9a-f]{32})(?:\.(\d{4}-\d{2}-\d{2}))?/.exec(search);
+    var m = /[?&]fh_open=(device|pending|event|expense|letter|load)\.([0-9a-f]{32})(?:\.(\d{4}-\d{2}-\d{2}))?/.exec(search);
     return m ? { kind: m[1], id: m[2], day: m[3] || "" } : null;
   }
 
@@ -2608,6 +2695,10 @@
     forgetOpenRequest();
     if (open.kind === "event") {
       openEventFromNotification(open.id, open.day);
+      return;
+    }
+    if (/^(expense|letter|load)$/.test(open.kind)) {
+      if (!$("menu-expenses").hidden) window.FHExpenses.openAt(open.id, open.kind);
       return;
     }
     if (state.role !== "adult") return;
@@ -2743,14 +2834,18 @@
       has_shifts: false, family_events: false,
       features: { calendar: true, reminders: true, waste: true, weather: true },
       categories: ["famiglia"] },
+    adult: { mode: "full", permission: "edit_own", approval: "direct", notify: true,
+      has_shifts: false, family_events: true, expenses: "edit",
+      features: { calendar: true, reminders: true, waste: true, weather: true },
+      categories: ["famiglia"] },
     custom: { mode: "simple", permission: "view", approval: "approve", notify: false,
       has_shifts: false, family_events: false, features: { calendar: true }, categories: [] }
   };
   var TEMPLATE_KEYS = { grandparents: "shareTplGrandparents", babysitter: "shareTplBabysitter",
-    relative: "shareTplRelative", custom: "shareTplCustom" };
+    relative: "shareTplRelative", adult: "shareTplAdult", custom: "shareTplCustom" };
 
   function shareExternals() {
-    return (state.calendars || []).filter(function (c) { return c.external && c.type !== "rifiuti"; });
+    return (state.calendars || []).filter(function (c) { return c.external && c.type !== "rifiuti" && !isExpenses(c); });
   }
 
   function guestFeatures(on) {
@@ -2766,6 +2861,7 @@
       draft[key] = preset[key];
     });
     draft.features = guestFeatures(preset.features);
+    draft.expenses = preset.expenses || "none";
     draft.lists = [];
     draft.lists_edit = false;
     // Family Hub's own calendars of the first install (their ids never change with the
@@ -2813,6 +2909,7 @@
         draft.persons = on ? draft.persons.concat([p.id]) : draft.persons.filter(function (x) { return x !== p.id; });
         if (draft.shifts_person && draft.persons.indexOf(draft.shifts_person) === -1) draft.shifts_person = "";
         fillShiftsPerson();
+        paintExpenses();
       }));
     });
     box.appendChild(persons);
@@ -2862,7 +2959,7 @@
       });
       whoseShifts.value = draft.shifts_person || "";
     }
-    whoseShifts.addEventListener("change", function () { draft.shifts_person = whoseShifts.value; });
+    whoseShifts.addEventListener("change", function () { draft.shifts_person = whoseShifts.value; paintExpenses(); });
     fillShiftsPerson();
     shiftsBox.appendChild(fieldRow(I.f("shareShiftsPerson"), whoseShifts));
     shiftsBox.appendChild(el("p", { class: "hint" }, I.f("shareShiftsPersonHint")));
@@ -2882,12 +2979,36 @@
     box.appendChild(switchRow(I.f("shareHasShifts"), !!draft.has_shifts, function (on) {
       draft.has_shifts = on;
       shiftsBox.hidden = !on;
+      paintExpenses();
     }));
     box.appendChild(shiftsBox);
     box.appendChild(featureFields(draft));
+    // "Spese di casa": never for the grandparents, the babysitter or a child's phone (the
+    // integration refuses it as well).
+    var expenses = el("div", { class: "share-expenses" });
+    function paintExpenses() {
+      var may = mayHaveExpenses(draft);
+      if (!may) draft.expenses = "none";
+      expenses.textContent = "";
+      var choice = selectInput([["none", I.f("shareExpNone")], ["view", I.f("shareExpView")], ["edit", I.f("shareExpEdit")]],
+        draft.expenses || "none", function (v) { draft.expenses = v; }, { "data-field": "expenses" });
+      choice.disabled = !may;
+      expenses.appendChild(fieldRow(window.FHExpenses.word("title"), choice));
+      expenses.appendChild(el("p", { class: "hint" }, I.f(may ? "shareExpHint" : "shareExpNever")));
+    }
+    paintExpenses();
+    box.appendChild(expenses);
     box.appendChild(switchRow(I.f("shareNotify"), draft.notify, function (on) { draft.notify = on; }));
     box.appendChild(el("p", { class: "hint" }, I.f("shareNever")));
     return box;
+  }
+
+  // The same rule as may_have_expenses in the integration (guest_features.py).
+  function mayHaveExpenses(draft) {
+    if (draft.template === "grandparents" || draft.template === "babysitter") return false;
+    function child(id) { return personList().some(function (p) { return p.id === id && p.role === "child"; }); }
+    if ((draft.has_shifts && child(draft.shifts_person)) || child(draft.person_id)) return false;
+    return draft.template === "adult" || !(draft.persons.length === 1 && child(draft.persons[0]));
   }
 
   // What the guest may use besides seeing: each one on or off for this guest only.
@@ -2929,7 +3050,8 @@
   function featurePayload(draft) {
     return { template: draft.template || "custom", mode: draft.mode || "simple",
       features: guestFeatures(draft.features), lists: (draft.lists || []).slice(),
-      lists_edit: !!draft.lists_edit, externals: (draft.externals || []).slice() };
+      lists_edit: !!draft.lists_edit, externals: (draft.externals || []).slice(),
+      expenses: draft.expenses || "none" };
   }
 
   // A part of the form still to fill in: outlined, with what to do next to it; the first one
@@ -2980,7 +3102,7 @@
       name: "", persons: [], categories: [], permission: "view", approval: "approve", notify: false,
       family_events: false, has_shifts: false, shift_color: "#8B5CF6", shifts_category: "",
       expires_days: 7, template: "custom", mode: "simple",
-      features: guestFeatures({ calendar: true }), lists: [], lists_edit: false, externals: []
+      features: guestFeatures({ calendar: true }), lists: [], lists_edit: false, externals: [], expenses: "none"
     };
     var form = el("div", { class: "share-card share-new", id: "share-new" });
     form.appendChild(el("h3", {}, I.f("shareNewInvite")));
@@ -3106,6 +3228,10 @@
     if (item.template) {
       var modeKey = item.mode === "full" ? "shareModeFullShort" : "shareModeSimpleShort";
       text += " · " + I.f(TEMPLATE_KEYS[item.template] || "shareTplCustom") + " (" + I.f(modeKey) + ")";
+    }
+    if (item.expenses && item.expenses !== "none") {
+      var level = item.expenses === "edit" ? "shareExpEdit" : "shareExpView";
+      text += " · " + window.FHExpenses.word("title") + ": " + I.f(level);
     }
     return text;
   }
@@ -3278,7 +3404,8 @@
       template: device.template || "custom", mode: device.mode || "simple",
       features: guestFeatures(device.features || { calendar: true }),
       lists: (device.lists || []).slice(), lists_edit: !!device.lists_edit,
-      externals: (device.externals || []).slice()
+      externals: (device.externals || []).slice(), expenses: device.expenses || "none",
+      person_id: device.person_id || ""
     };
     if (what === "name") {
       form.appendChild(fieldRow(I.f("shareName"), textInput(draft.name, function (v) { draft.name = v; },
@@ -4505,6 +4632,7 @@
   var ICS_TYPES = ["rifiuti", "vacanze_scuola", "vacanze_asilo", "festivita", "altro"];
   var ICS_MAX_BYTES = 5 * 1024 * 1024;
   var WASTE_PATHS = {
+    wallet: '<path d="M4 7a2 2 0 0 1 2-2h11v3M4 7v10a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6"/><path d="M16 13.5h.01"/>',
     calendar: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',
     beach: '<path d="M4 13a8 8 0 0 1 16 0z"/><path d="M12 13v7M12 5v0"/>',
     star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
@@ -4528,7 +4656,7 @@
 
   // The icon of an external calendar, by its type.
   function typeIcon(type) {
-    var names = { rifiuti: "trash", vacanze_scuola: "beach", vacanze_asilo: "beach", festivita: "star", altro: "calendar" };
+    var names = { rifiuti: "trash", vacanze_scuola: "beach", vacanze_asilo: "beach", festivita: "star", spese: "wallet", altro: "calendar" };
     return iconSvg(names[type] || "calendar");
   }
 
@@ -5189,7 +5317,7 @@
   }
 
   // Events with this person, events without persons (the family's), and every external event.
-  var NOT_BUSY = ["rifiuti", "vacanze_scuola", "vacanze_asilo", "festivita"];
+  var NOT_BUSY = ["rifiuti", "vacanze_scuola", "vacanze_asilo", "festivita", "spese"];
 
   function notBusyType(it) {
     return NOT_BUSY.indexOf(it.type || "") !== -1;
@@ -6143,6 +6271,8 @@
     $("menu-wizard").textContent = t("wizardStart");
     $("menu-shifts").textContent = I.f("menuShifts");
     $("menu-notify").textContent = I.f("menuNotify");
+    $("menu-expenses").textContent = window.FHExpenses.word("title");
+    $("menu-settings").textContent = window.FHExpenses.word("settings");
     $("menu-transparency-label").textContent = I.f("reduceTransparency");
     $("notify-title").textContent = I.f("menuNotify");
     $("notify-close").textContent = I.f("closeLists");
@@ -6226,6 +6356,7 @@
     var hidden = [];
     if ($("menu-shifts").hidden) hidden.push("shifts", "shift-photo");
     if ($("menu-notify").hidden) hidden.push("reminders");
+    hidden.push("expenses");
     return { hidden: hidden };
   }
 
@@ -6248,6 +6379,7 @@
   }
 
   function init() {
+    setupExpenses();
     placeHelp();
     applyTexts();
     // Hyphenation (hyphens: auto in the CSS) follows the page language.
@@ -6347,6 +6479,8 @@
       toggleMenu(false);
       openShifts();
     });
+    $("menu-expenses").addEventListener("click", function () { toggleMenu(false); window.FHExpenses.open(); });
+    $("menu-settings").addEventListener("click", function () { toggleMenu(false); window.FHExpenses.settings(); });
     // On the phone the lists are in the menu (the top bar has no room for their button).
     $("menu-lists").addEventListener("click", function () {
       toggleMenu(false);

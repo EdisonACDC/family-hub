@@ -54,6 +54,7 @@ from .const import (
     OPT_SHIFTS,
     family_language,
 )
+from .expenses.book import ExpenseError
 from .shifts import ShiftError, clean_shifts
 from .storage import event_version
 
@@ -820,6 +821,9 @@ class GuestManager:
         extra = gf.clean(raw, gf.family_lists(self.entry.options), list(self.externals()))
         if extra is None:
             raise GuestError("invalid", 422)
+        chosen = {**raw, **extra, "persons": persons, "shifts_person": shifts_person}
+        if not gf.may_have_expenses(chosen, known_persons):
+            extra["expenses"] = gf.EXPENSES_NONE
         return {
             **extra,
             "persons": list(dict.fromkeys(persons)),
@@ -1755,6 +1759,7 @@ class GuestManager:
                 },
                 # The external calendars it may see: name, type and colour, never entity ids.
                 "externals": self.guest_externals(device),
+                "expenses": self.expenses_level(device),
                 "language": self.device_language(device),
                 "theme": str(options.get(CONF_THEME) or "auto"),
                 "first_weekday": str(options.get(CONF_FIRST_WEEKDAY) or "monday"),
@@ -1789,6 +1794,44 @@ class GuestManager:
             }
         )
         return result
+
+    def expenses_level(self, device: dict[str, Any]) -> str:
+        """What this phone may do with the expenses now: "none" unless an adult gave it the
+        permission, the module is on and it is not a child's phone. Asked at every request."""
+        expenses = self.entry.runtime_data.expenses
+        if (
+            expenses is None
+            or not expenses.book.enabled
+            or not gf.may_have_expenses(device, self._persons())
+        ):
+            return gf.EXPENSES_NONE
+        return str(device.get("expenses") or gf.EXPENSES_NONE)
+
+    async def async_expenses(self, device: dict[str, Any], op: str, data: Any) -> Any:
+        """A request of a phone about the expenses, checked and without the adults' fields."""
+        self.check_active(device)
+        level = self.expenses_level(device)
+        expenses = self.entry.runtime_data.expenses
+        if level == gf.EXPENSES_NONE or expenses is None:
+            raise GuestError("forbidden", 403)
+        known = {*device["persons"], str(device.get("person_id") or "")} & set(self._persons())
+        if op == "phone":
+            # On this phone only: whether its notices show names and amounts.
+            details = data.get("details") if isinstance(data, dict) else None
+            if not isinstance(details, bool):
+                raise GuestError("invalid", 422)
+            device["expenses_details"] = details
+            await self.async_save()
+            return {"details": details}
+        try:
+            result = await expenses.run_outside(
+                op, data, level == gf.EXPENSES_EDIT, known, str(device["id"])
+            )
+            if op == "state":
+                result["details"] = bool(device.get("expenses_details", False))
+            return result
+        except ExpenseError as err:
+            raise GuestError(err.code, err.status) from None
 
     def check_feature(self, device: dict[str, Any], feature: str) -> None:
         """403 for a function the adult did not turn on for this phone."""
@@ -2505,7 +2548,8 @@ class GuestManager:
 
     def open_url(self, what: str) -> str:
         """The address a tapped notification opens: Family Hub's page in Home Assistant, with
-        what to show (fh_open=device.<id> / pending.<id> / event.<uid>.<date>)."""
+        what to show (fh_open=device.<id> / pending.<id> / event.<uid>.<date> / expense.<id> /
+        letter.<id> / load.<id>)."""
         return f"{self.panel}?fh_open={what}" if self.panel else ""
 
     async def _clear_on_phones(self, notification_id: str, from_phone: bool = False) -> None:
@@ -2610,6 +2654,92 @@ class GuestManager:
             if device.get("status") == ACTIVE and device.get("person_id") == person_id:
                 await self._push(device, payload)
 
+    def expenses_phones(self) -> list[dict[str, Any]]:
+        """The phones that may see the expenses now and take notifications: id, level, language,
+        quiet hours, and whether names and amounts may be on the lock screen."""
+        return [
+            {
+                "id": device["id"],
+                "level": level,
+                "quiet": self._quiet_for(device),
+                "language": self.device_language(device),
+                "details": bool(device.get("expenses_details", False)),
+            }
+            for device in self.devices.values()
+            if device.get("status") == ACTIVE
+            and device.get("push")
+            and (level := self.expenses_level(device)) != gf.EXPENSES_NONE
+        ]
+
+    async def async_push_expenses(self, device_id: str, payload: dict[str, Any]) -> None:
+        """A notice about the expenses, for a phone that may still see them."""
+        device = self.devices.get(device_id)
+        if (
+            device is not None
+            and device.get("status") == ACTIVE
+            and self.expenses_level(device) != gf.EXPENSES_NONE
+        ):
+            await self._push(device, payload)
+
+    async def async_shifts_from_expenses(
+        self, device_id: str, files: list[tuple[bytes, str]]
+    ) -> bool:
+        """A picture shared by a phone was its shift table: it goes on as "Foto turni" does."""
+        device = self.devices.get(device_id)
+        if device is None or not files:
+            return False
+        from .shift_photo import ShiftPhotoError  # noqa: PLC0415 - import cycle
+
+        try:
+            self.check_active(device)
+            photos, person_id = self.shift_photo(device)
+            for data, _mime in files:
+                photos.submit(person_id, data, source="guest", who=str(device["name"]))
+        except (GuestError, ShiftPhotoError):
+            return False
+        return True
+
+    def hold_document(
+        self, device: dict[str, Any], files: list[tuple[bytes, str]]
+    ) -> dict[str, Any]:
+        """A file for what this phone saves next (a bill, a confirmation, an attachment)."""
+        self.check_active(device)
+        expenses = self.entry.runtime_data.expenses
+        if expenses is None or self.expenses_level(device) != gf.EXPENSES_EDIT:
+            raise GuestError("forbidden", 403)
+        if len(files) != 1:
+            raise GuestError("invalid", 422)
+        return dict(expenses.hold(*files[0]))
+
+    async def async_send_document(
+        self,
+        device: dict[str, Any],
+        files: list[tuple[bytes, str]],
+        client_id: str,
+        shared: bool,
+        by_name: bool = False,
+    ) -> None:
+        """A contract or a bill from a phone that may change the expenses (checked before)."""
+        self.check_active(device)
+        expenses = self.entry.runtime_data.expenses
+        if expenses is None or self.expenses_level(device) != gf.EXPENSES_EDIT:
+            raise GuestError("forbidden", 403)
+        try:
+            await expenses.submit(
+                files,
+                source="share" if shared else "app",
+                who=str(device["name"]),
+                device=str(device["id"]),
+                client_id=client_id,
+                sort=shared and not by_name and self._own_shifts(device),
+            )
+        except ExpenseError as err:
+            raise GuestError(err.code, err.status) from None
+
+    def _own_shifts(self, device: dict[str, Any]) -> bool:
+        """The phone may also send photos of its shifts: a shared picture may be either."""
+        return bool(device.get("has_shifts")) and device.get("person_id") in self._persons()
+
     def shift_photo(self, device: dict[str, Any]) -> tuple[Any, str]:
         """The shift photo manager and the person a phone may send photos for: its own shifts'
         person, and only when the adult gave it shifts. Anyone else is refused."""
@@ -2676,7 +2806,10 @@ class GuestManager:
     @staticmethod
     def push_allowed(device: dict[str, Any]) -> bool:
         """Notifications (changes, new appointments, answers) or reminders: either needs push."""
-        return bool(device.get("notify")) or gf.has(device, gf.REMINDERS)
+        given = device.get("expenses") or gf.EXPENSES_NONE
+        return (
+            bool(device.get("notify")) or gf.has(device, gf.REMINDERS) or given != gf.EXPENSES_NONE
+        )
 
     def _listeners(self, kind: str = "") -> list[dict[str, Any]]:
         """Phones that receive pushes; with ``kind`` "notify" or "reminders", only those that

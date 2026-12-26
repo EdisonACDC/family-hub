@@ -34,6 +34,7 @@ COPIES = {
     "i18n.js": "panel-i18n.js",
     "mdi.js": "panel-mdi.js",
     "photo.js": "panel-photo.js",
+    "expenses.js": "panel-expenses.js",
     "manual.js": "panel-manual.js",
     "manual-data.js": "panel-manual-data.js",
     "app.css": "panel.css",
@@ -67,7 +68,7 @@ def full_page() -> str:
         f'  <script src="{BASE}bridge.js?v={ver}"></script>\n'
         f'  <script src="{BASE}panel-app.js?v={ver}"></script>',
     )
-    for name in ("i18n.js", "mdi.js", "photo.js", "manual.js", "manual-data.js"):
+    for name in ("i18n.js", "mdi.js", "photo.js", "expenses.js", "manual.js", "manual-data.js"):
         page = page.replace(f'src="static/{name}?v={ver}"', f'src="{BASE}panel-{name}?v={ver}"')
     if "static/" in page:
         raise SystemExit("index.html of the panel refers to a file this script does not copy")
