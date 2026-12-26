@@ -1,5 +1,57 @@
 # Changelog: Family Hub UI (add-on)
 
+## 0.14.0
+
+### Italiano
+
+Stabile. Riassume le beta 0.13.1b1–b4 e 0.14.0b1; nessuna modifica incompatibile. Il modulo «Spese di casa» è spento finché un adulto non lo accende.
+
+- **Spese di casa** (☰ › Impostazioni, o nella procedura guidata): abbonamenti, contratti, assicurazioni e bollette, solo per gli adulti. Family Hub calcola da solo l'ultimo giorno per disdire, anche con i rinnovi automatici. I numeri di carta e gli IBAN sono rifiutati.
+- **Carica contratto**: da foto o PDF, anche più pagine, l'AI già usata per i turni legge e la voce viene salvata da sola, con «Annulla» per 7 giorni. Ciò che non è certo non viene inventato: la voce è «Da completare» e arriva una domanda. Le bollette entrano nello storico della loro voce. L'opzione si può spegnere: allora controlli tu prima di salvare.
+- **Prepara la disdetta**: una lettera A4 in PDF, già compilata, nella lingua e secondo l'uso del Paese, con testo modificabile, email pronta, «Segna come spedita», sollecito dopo 14 giorni e chiusura alla data di fine.
+- **Scadenze nel calendario del pannello**, con promemoria 30 giorni prima, 7 giorni prima e il giorno stesso alle 9:00, sul telefono e su Alexa (che non dice mai importi). Valgono gli orari di silenzio.
+- **Storico, riepilogo con grafici, CSV** da esportare e importare, avviso di aumento di prezzo, quattro sensori facoltativi, «Cerca alternative» con i siti di confronto del tuo Paese.
+- **Web app**: permesso «Spese di casa» per ogni telefono (Nessuno, Vedere, Vedere e modificare) e modello «Familiare adulto». Mai per bambini, nonni e babysitter. Funziona senza internet, e «Condividi» su Android accetta PDF e più file.
+- **Correzione**: nella web app «Semplice», dopo «Condividi» di una foto dei turni ora compare davvero il messaggio che dice che cosa è successo.
+- **▶ Guarda come si fa**: accanto al titolo di ogni finestra, e in ogni passo della procedura guidata, un pulsante apre un breve video delle schermate vere, in italiano, tedesco o inglese, con i sottotitoli e gli stessi passi scritti. Nel menu ☰ c'è l'elenco **Manuale e video** con 15 sezioni; bambini e invitati vedono solo le loro. I video sono sulle GitHub Pages di questo progetto e si caricano solo quando premi play: niente cookie, niente tracciamento; GitHub, come ogni sito, vede l'indirizzo IP di chi guarda.
+- **Foto turni con l'AI predefinita**: se in «AI che legge le foto» non hai scelto niente, Family Hub usa l'AI predefinita di Home Assistant, purché sappia leggere le immagini. **Da sapere**: chi non aveva scelto un'AI, ma ne ha una predefinita, ora può mandare foto e queste vanno a quell'AI. Per non farlo scegli **Nessuna: non leggere le foto**.
+- **Come attivo l'AI in Home Assistant?** In Foto turni quattro passi con un pulsante ciascuno, compresa una prova con un'immagine senza dati tuoi. La procedura guidata ha un nuovo passo facoltativo, «Turni e foto turni».
+- **Altre correzioni**: con «Riduci trasparenza» i pulsanti principali si leggono di nuovo; sugli schermi larghi circa 1280 px il meteo non copre più il periodo.
+
+### English
+
+Stable. Sums up the betas 0.13.1b1–b4 and 0.14.0b1; no breaking changes. The "Household expenses" module is off until an adult turns it on.
+
+- **Household expenses** (☰ › Settings, or in the guide): subscriptions, contracts, insurance and bills, for adults only. Family Hub works out the last day to cancel by itself, automatic renewals included. Card numbers and IBANs are refused.
+- **Upload contract**: from photos or a PDF, several pages too, the AI already used for the shifts reads it and the entry is saved by itself, with "Undo" for 7 days. What is not certain is never made up: the entry is "To be completed" and you get a question. Bills go into the history of their entry. The option can be turned off: then you check before saving.
+- **Prepare the cancellation**: an A4 letter in PDF, already filled in, in the language and manner of your country, with a text you can change, an e-mail ready to send, "Mark as sent", a reminder to chase after 14 days, and closing on the end date.
+- **Deadlines in the panel's calendar**, with reminders 30 days before, 7 days before and on the day at 9:00, on the phone and on Alexa (which never says amounts). Quiet hours apply.
+- **History, summary with charts, CSV** export and import, a notice when a price goes up, four optional sensors, "Find alternatives" with the comparison sites of your country.
+- **Web app**: a "Household expenses" permission for each phone (Nothing, See, See and change) and an "Adult of the family" template. Never for children, grandparents and babysitters. It works without internet, and "Share" on Android takes PDFs and several files.
+- **Fix**: in the "Simple" web app, after sharing a shift photo the message that says what happened is now really shown.
+- **▶ See how it works**: beside the title of every window, and in every step of the setup guide, a button opens a short video of the real screens, in English, German or Italian, with subtitles and the same steps written. The menu ☰ has the list **Manual and videos** with 15 sections; children and invited people see only theirs. The videos are on this project's GitHub Pages and load only when you press play: no cookies, no tracking; GitHub, like any site, sees the viewer's IP address.
+- **Shift photos with the default AI**: if nothing is chosen under "AI that reads the photos", Family Hub uses Home Assistant's default AI, as long as it can read pictures. **Good to know**: if you had not chosen an AI but have a default one, photos can now be sent and go to that AI. To prevent it choose **None: do not read the photos**.
+- **How do I add the AI to Home Assistant?** In Shift photo, four steps with a button each, including a try with a picture that has none of your data. The setup guide has a new, optional step, "Shifts and shift photo".
+- **Other fixes**: with "Reduce transparency" the main buttons can be read again; on screens about 1280 px wide the weather no longer covers the period.
+
+### Deutsch
+
+Stabil. Fasst die Betas 0.13.1b1–b4 und 0.14.0b1 zusammen; keine inkompatiblen Änderungen. Das Modul „Haushaltskosten“ ist aus, bis ein Erwachsener es einschaltet.
+
+- **Haushaltskosten** (☰ › Einstellungen oder in der Anleitung): Abos, Verträge, Versicherungen und Rechnungen, nur für Erwachsene. Family Hub berechnet den letzten Tag zum Kündigen selbst, auch bei automatischer Verlängerung. Kartennummern und IBAN werden abgelehnt.
+- **Vertrag laden**: Aus Fotos oder PDF, auch mit mehreren Seiten, liest die KI, die schon die Schichten liest, und der Eintrag wird von selbst gespeichert, mit „Rückgängig“ für 7 Tage. Was nicht sicher ist, wird nie erfunden: Der Eintrag ist „Unvollständig“, und du bekommst eine Frage. Rechnungen kommen in den Verlauf ihres Eintrags. Die Option lässt sich ausschalten: Dann prüfst du vor dem Speichern.
+- **Kündigung vorbereiten**: ein fertig ausgefüllter A4-Brief als PDF in Sprache und Form deines Landes, mit änderbarem Text, fertiger E-Mail, „Als verschickt markieren“, Erinnerung ans Nachfassen nach 14 Tagen und Schließen am Enddatum.
+- **Fristen im Kalender des Panels**, mit Erinnerungen 30 Tage vorher, 7 Tage vorher und am Tag selbst um 9:00, auf dem Handy und über Alexa (die nie Beträge nennt). Ruhezeiten gelten.
+- **Verlauf, Übersicht mit Diagrammen, CSV** zum Exportieren und Importieren, Hinweis bei Preiserhöhung, vier freiwillige Sensoren, „Alternativen suchen“ mit den Vergleichsseiten deines Landes.
+- **Web-App**: Erlaubnis „Haushaltskosten“ für jedes Handy (Nichts, Ansehen, Ansehen und ändern) und die Vorlage „Erwachsenes Familienmitglied“. Nie für Kinder, Großeltern und Babysitter. Sie funktioniert ohne Internet, und „Teilen“ unter Android nimmt PDFs und mehrere Dateien an.
+- **Korrektur**: In der „einfachen“ Web-App erscheint nach dem Teilen eines Schicht-Fotos jetzt wirklich die Meldung, was passiert ist.
+- **▶ So geht's**: Neben dem Titel jedes Fensters und in jedem Schritt des Einrichtungsassistenten öffnet ein Knopf ein kurzes Video der echten Bildschirme, auf Deutsch, Englisch oder Italienisch, mit Untertiteln und denselben Schritten als Text. Im Menü ☰ gibt es die Liste **Handbuch und Videos** mit 15 Abschnitten; Kinder und Eingeladene sehen nur ihre. Die Videos liegen auf den GitHub Pages dieses Projekts und laden erst bei der Wiedergabe: keine Cookies, kein Tracking; GitHub sieht wie jede Website die IP-Adresse.
+- **Schicht-Fotos mit der Standard-KI**: Ist bei „KI, die die Fotos liest“ nichts gewählt, nutzt Family Hub die Standard-KI von Home Assistant, sofern sie Bilder lesen kann. **Gut zu wissen**: Wer keine KI gewählt hatte, aber eine Standard-KI hat, kann jetzt Fotos senden, und sie gehen an diese KI. Um das zu verhindern, wähle **Keine: Fotos nicht lesen**.
+- **Wie aktiviere ich die KI in Home Assistant?** Unter Schicht-Foto vier Schritte mit je einem Knopf, samt Probe mit einem Bild ohne deine Daten. Der Einrichtungsassistent hat einen neuen, freiwilligen Schritt „Schichten und Schicht-Foto“.
+- **Weitere Korrekturen**: Mit „Transparenz verringern“ sind die Hauptknöpfe wieder lesbar; bei rund 1280 px Breite verdeckt das Wetter den Zeitraum nicht mehr.
+
+☕ Se Family Hub ti è utile, offrimi un caffè: https://ko-fi.com/edisonacdc
+
 ## 0.14.0b1
 
 ### Italiano
