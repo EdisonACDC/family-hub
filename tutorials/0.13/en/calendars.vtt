@@ -1,0 +1,25 @@
+WEBVTT
+
+1
+00:00:00.500 --> 00:00:08.000
+Open the menu, then “Guided setup”, and go to step 3.
+
+2
+00:00:08.500 --> 00:00:16.600
+Each category is a calendar. Press “Add” and write its name, for example Sport.
+
+3
+00:00:17.100 --> 00:00:21.900
+Choose a colour that differs from the others.
+
+4
+00:00:22.400 --> 00:00:30.900
+Go to the last step and press “Save”: the calendar appears in Home Assistant too.
+
+5
+00:00:31.400 --> 00:00:36.400
+The calendar icon at the top opens the “Calendars” list.
+
+6
+00:00:36.900 --> 00:00:43.600
+Turn a calendar off to hide it on this screen: its events are not deleted.

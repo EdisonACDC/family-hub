@@ -1,0 +1,33 @@
+WEBVTT
+
+1
+00:00:00.500 --> 00:00:08.100
+In the menu open “Shifts”, then “Shift photo”.
+
+2
+00:00:08.600 --> 00:00:15.900
+It needs an AI. Press “How do I turn on the AI in Home Assistant?”: 4 steps.
+
+3
+00:00:16.400 --> 00:00:22.600
+Step 1: “Open Google AI Studio” and create the free key.
+
+4
+00:00:23.100 --> 00:00:28.500
+Step 2: “Open in Home Assistant” and paste the key.
+
+5
+00:00:29.000 --> 00:00:35.800
+Step 3: come back and press “Done, check”. The AI is chosen by itself.
+
+6
+00:00:36.300 --> 00:00:41.500
+Step 4: “Try the AI”. If it works, you are done.
+
+7
+00:00:43.100 --> 00:00:47.900
+Write the name as it appears in the shift table.
+
+8
+00:00:49.800 --> 00:01:06.400
+Choose or take the photo: the shifts go into the calendar. The photo is not saved.

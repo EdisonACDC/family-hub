@@ -1,0 +1,25 @@
+WEBVTT
+
+1
+00:00:00.050 --> 00:00:03.900
+In the menu open “External calendars”.
+
+2
+00:00:04.050 --> 00:00:09.433
+Write a name and choose the type, for example school holidays.
+
+3
+00:00:09.583 --> 00:00:13.433
+Choose whom it is for: it is optional.
+
+4
+00:00:13.583 --> 00:00:20.500
+With “From link” you paste the ICS address. With “From file” you upload an .ics file.
+
+5
+00:00:20.650 --> 00:00:26.500
+Press “Add”: Family Hub reads the calendar and keeps it up to date.
+
+6
+00:00:26.650 --> 00:00:31.367
+Its events appear among the others, read only.

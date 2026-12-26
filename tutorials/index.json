@@ -1,0 +1,475 @@
+{
+  "version": "0.14",
+  "languages": [
+    "it",
+    "de",
+    "en"
+  ],
+  "sections": {
+    "setup": {
+      "title": {
+        "it": "Procedura guidata",
+        "de": "Anleitung in 7 Schritten",
+        "en": "Guided setup"
+      },
+      "size": [
+        1280,
+        720
+      ],
+      "films": {
+        "it": {
+          "duration": 64.5,
+          "video": "0.14/it/setup.mp4",
+          "poster": "0.14/it/setup.jpg",
+          "subtitles": "0.14/it/setup.vtt"
+        },
+        "de": {
+          "duration": 64.5,
+          "video": "0.14/de/setup.mp4",
+          "poster": "0.14/de/setup.jpg",
+          "subtitles": "0.14/de/setup.vtt"
+        },
+        "en": {
+          "duration": 64.5,
+          "video": "0.14/en/setup.mp4",
+          "poster": "0.14/en/setup.jpg",
+          "subtitles": "0.14/en/setup.vtt"
+        }
+      }
+    },
+    "people": {
+      "title": {
+        "it": "Persone, colori e ruoli",
+        "de": "Personen, Farben und Rollen",
+        "en": "People, colours and roles"
+      },
+      "size": [
+        1280,
+        720
+      ],
+      "films": {
+        "it": {
+          "duration": 52.5,
+          "video": "0.14/it/people.mp4",
+          "poster": "0.14/it/people.jpg",
+          "subtitles": "0.14/it/people.vtt"
+        },
+        "de": {
+          "duration": 52.5,
+          "video": "0.14/de/people.mp4",
+          "poster": "0.14/de/people.jpg",
+          "subtitles": "0.14/de/people.vtt"
+        },
+        "en": {
+          "duration": 52.5,
+          "video": "0.14/en/people.mp4",
+          "poster": "0.14/en/people.jpg",
+          "subtitles": "0.14/en/people.vtt"
+        }
+      }
+    },
+    "calendars": {
+      "title": {
+        "it": "Calendari e categorie",
+        "de": "Kalender und Kategorien",
+        "en": "Calendars and categories"
+      },
+      "size": [
+        1280,
+        720
+      ],
+      "films": {
+        "it": {
+          "duration": 45.6,
+          "video": "0.14/it/calendars.mp4",
+          "poster": "0.14/it/calendars.jpg",
+          "subtitles": "0.14/it/calendars.vtt"
+        },
+        "de": {
+          "duration": 45.6,
+          "video": "0.14/de/calendars.mp4",
+          "poster": "0.14/de/calendars.jpg",
+          "subtitles": "0.14/de/calendars.vtt"
+        },
+        "en": {
+          "duration": 45.6,
+          "video": "0.14/en/calendars.mp4",
+          "poster": "0.14/en/calendars.jpg",
+          "subtitles": "0.14/en/calendars.vtt"
+        }
+      }
+    },
+    "events": {
+      "title": {
+        "it": "Nuovo evento, modificare e spostare",
+        "de": "Neuer Termin, ändern und verschieben",
+        "en": "New event, changing and moving"
+      },
+      "size": [
+        1280,
+        720
+      ],
+      "films": {
+        "it": {
+          "duration": 57.2,
+          "video": "0.14/it/events.mp4",
+          "poster": "0.14/it/events.jpg",
+          "subtitles": "0.14/it/events.vtt"
+        },
+        "de": {
+          "duration": 57.2,
+          "video": "0.14/de/events.mp4",
+          "poster": "0.14/de/events.jpg",
+          "subtitles": "0.14/de/events.vtt"
+        },
+        "en": {
+          "duration": 57.2,
+          "video": "0.14/en/events.mp4",
+          "poster": "0.14/en/events.jpg",
+          "subtitles": "0.14/en/events.vtt"
+        }
+      }
+    },
+    "repeats": {
+      "title": {
+        "it": "Ripetizioni e date scelte",
+        "de": "Wiederholungen und ausgewählte Termine",
+        "en": "Repeats and chosen dates"
+      },
+      "size": [
+        1280,
+        720
+      ],
+      "films": {
+        "it": {
+          "duration": 46.1,
+          "video": "0.14/it/repeats.mp4",
+          "poster": "0.14/it/repeats.jpg",
+          "subtitles": "0.14/it/repeats.vtt"
+        },
+        "de": {
+          "duration": 46.1,
+          "video": "0.14/de/repeats.mp4",
+          "poster": "0.14/de/repeats.jpg",
+          "subtitles": "0.14/de/repeats.vtt"
+        },
+        "en": {
+          "duration": 46.1,
+          "video": "0.14/en/repeats.mp4",
+          "poster": "0.14/en/repeats.jpg",
+          "subtitles": "0.14/en/repeats.vtt"
+        }
+      }
+    },
+    "reminders": {
+      "title": {
+        "it": "Promemoria, notifiche e Alexa",
+        "de": "Erinnerungen, Mitteilungen und Alexa",
+        "en": "Reminders, notifications and Alexa"
+      },
+      "size": [
+        1280,
+        720
+      ],
+      "films": {
+        "it": {
+          "duration": 52.0,
+          "video": "0.14/it/reminders.mp4",
+          "poster": "0.14/it/reminders.jpg",
+          "subtitles": "0.14/it/reminders.vtt"
+        },
+        "de": {
+          "duration": 52.0,
+          "video": "0.14/de/reminders.mp4",
+          "poster": "0.14/de/reminders.jpg",
+          "subtitles": "0.14/de/reminders.vtt"
+        },
+        "en": {
+          "duration": 52.0,
+          "video": "0.14/en/reminders.mp4",
+          "poster": "0.14/en/reminders.jpg",
+          "subtitles": "0.14/en/reminders.vtt"
+        }
+      }
+    },
+    "waste": {
+      "title": {
+        "it": "Raccolta rifiuti",
+        "de": "Müllabfuhr",
+        "en": "Rubbish collection"
+      },
+      "size": [
+        1280,
+        720
+      ],
+      "films": {
+        "it": {
+          "duration": 49.7,
+          "video": "0.14/it/waste.mp4",
+          "poster": "0.14/it/waste.jpg",
+          "subtitles": "0.14/it/waste.vtt"
+        },
+        "de": {
+          "duration": 49.7,
+          "video": "0.14/de/waste.mp4",
+          "poster": "0.14/de/waste.jpg",
+          "subtitles": "0.14/de/waste.vtt"
+        },
+        "en": {
+          "duration": 49.7,
+          "video": "0.14/en/waste.mp4",
+          "poster": "0.14/en/waste.jpg",
+          "subtitles": "0.14/en/waste.vtt"
+        }
+      }
+    },
+    "lists": {
+      "title": {
+        "it": "Liste: spesa e attività",
+        "de": "Listen: Einkauf und Aufgaben",
+        "en": "Lists: shopping and to-dos"
+      },
+      "size": [
+        1280,
+        720
+      ],
+      "films": {
+        "it": {
+          "duration": 48.1,
+          "video": "0.14/it/lists.mp4",
+          "poster": "0.14/it/lists.jpg",
+          "subtitles": "0.14/it/lists.vtt"
+        },
+        "de": {
+          "duration": 48.1,
+          "video": "0.14/de/lists.mp4",
+          "poster": "0.14/de/lists.jpg",
+          "subtitles": "0.14/de/lists.vtt"
+        },
+        "en": {
+          "duration": 48.1,
+          "video": "0.14/en/lists.mp4",
+          "poster": "0.14/en/lists.jpg",
+          "subtitles": "0.14/en/lists.vtt"
+        }
+      }
+    },
+    "shifts": {
+      "title": {
+        "it": "Turni: tipi e inserimento",
+        "de": "Schichten: Arten und Eintragen",
+        "en": "Shifts: types and entering them"
+      },
+      "size": [
+        1280,
+        720
+      ],
+      "films": {
+        "it": {
+          "duration": 53.4,
+          "video": "0.14/it/shifts.mp4",
+          "poster": "0.14/it/shifts.jpg",
+          "subtitles": "0.14/it/shifts.vtt"
+        },
+        "de": {
+          "duration": 53.4,
+          "video": "0.14/de/shifts.mp4",
+          "poster": "0.14/de/shifts.jpg",
+          "subtitles": "0.14/de/shifts.vtt"
+        },
+        "en": {
+          "duration": 53.4,
+          "video": "0.14/en/shifts.mp4",
+          "poster": "0.14/en/shifts.jpg",
+          "subtitles": "0.14/en/shifts.vtt"
+        }
+      }
+    },
+    "shift-photo": {
+      "title": {
+        "it": "Foto turni e AI in Home Assistant",
+        "de": "Schicht-Foto und KI in Home Assistant",
+        "en": "Shift photo and AI in Home Assistant"
+      },
+      "size": [
+        1280,
+        720
+      ],
+      "films": {
+        "it": {
+          "duration": 68.4,
+          "video": "0.14/it/shift-photo.mp4",
+          "poster": "0.14/it/shift-photo.jpg",
+          "subtitles": "0.14/it/shift-photo.vtt"
+        },
+        "de": {
+          "duration": 68.4,
+          "video": "0.14/de/shift-photo.mp4",
+          "poster": "0.14/de/shift-photo.jpg",
+          "subtitles": "0.14/de/shift-photo.vtt"
+        },
+        "en": {
+          "duration": 68.4,
+          "video": "0.14/en/shift-photo.mp4",
+          "poster": "0.14/en/shift-photo.jpg",
+          "subtitles": "0.14/en/shift-photo.vtt"
+        }
+      }
+    },
+    "expenses": {
+      "title": {
+        "it": "Spese di casa, contratti e disdette",
+        "de": "Haushaltskosten, Verträge und Kündigungen",
+        "en": "Household expenses, contracts and cancelling"
+      },
+      "size": [
+        1280,
+        720
+      ],
+      "films": {
+        "it": {
+          "duration": 76.5,
+          "video": "0.14/it/expenses.mp4",
+          "poster": "0.14/it/expenses.jpg",
+          "subtitles": "0.14/it/expenses.vtt"
+        },
+        "de": {
+          "duration": 76.5,
+          "video": "0.14/de/expenses.mp4",
+          "poster": "0.14/de/expenses.jpg",
+          "subtitles": "0.14/de/expenses.vtt"
+        },
+        "en": {
+          "duration": 76.5,
+          "video": "0.14/en/expenses.mp4",
+          "poster": "0.14/en/expenses.jpg",
+          "subtitles": "0.14/en/expenses.vtt"
+        }
+      }
+    },
+    "phone": {
+      "title": {
+        "it": "Web app per il telefono",
+        "de": "Web-App für das Handy",
+        "en": "Web app for the phone"
+      },
+      "size": [
+        720,
+        1280
+      ],
+      "films": {
+        "it": {
+          "duration": 43.7,
+          "video": "0.14/it/phone.mp4",
+          "poster": "0.14/it/phone.jpg",
+          "subtitles": "0.14/it/phone.vtt"
+        },
+        "de": {
+          "duration": 43.7,
+          "video": "0.14/de/phone.mp4",
+          "poster": "0.14/de/phone.jpg",
+          "subtitles": "0.14/de/phone.vtt"
+        },
+        "en": {
+          "duration": 43.7,
+          "video": "0.14/en/phone.mp4",
+          "poster": "0.14/en/phone.jpg",
+          "subtitles": "0.14/en/phone.vtt"
+        }
+      }
+    },
+    "offline": {
+      "title": {
+        "it": "Uso senza internet",
+        "de": "Ohne Internet nutzen",
+        "en": "Using it without internet"
+      },
+      "size": [
+        720,
+        1280
+      ],
+      "films": {
+        "it": {
+          "duration": 43.6,
+          "video": "0.14/it/offline.mp4",
+          "poster": "0.14/it/offline.jpg",
+          "subtitles": "0.14/it/offline.vtt"
+        },
+        "de": {
+          "duration": 43.6,
+          "video": "0.14/de/offline.mp4",
+          "poster": "0.14/de/offline.jpg",
+          "subtitles": "0.14/de/offline.vtt"
+        },
+        "en": {
+          "duration": 43.6,
+          "video": "0.14/en/offline.mp4",
+          "poster": "0.14/en/offline.jpg",
+          "subtitles": "0.14/en/offline.vtt"
+        }
+      }
+    },
+    "external": {
+      "title": {
+        "it": "Calendario esterno e link ICS",
+        "de": "Externer Kalender und ICS-Link",
+        "en": "External calendar and ICS link"
+      },
+      "size": [
+        1280,
+        720
+      ],
+      "films": {
+        "it": {
+          "duration": 40.2,
+          "video": "0.14/it/external.mp4",
+          "poster": "0.14/it/external.jpg",
+          "subtitles": "0.14/it/external.vtt"
+        },
+        "de": {
+          "duration": 40.2,
+          "video": "0.14/de/external.mp4",
+          "poster": "0.14/de/external.jpg",
+          "subtitles": "0.14/de/external.vtt"
+        },
+        "en": {
+          "duration": 40.2,
+          "video": "0.14/en/external.mp4",
+          "poster": "0.14/en/external.jpg",
+          "subtitles": "0.14/en/external.vtt"
+        }
+      }
+    },
+    "screen": {
+      "title": {
+        "it": "Schermo, tema e lingua",
+        "de": "Bildschirm, Design und Sprache",
+        "en": "Screen, theme and language"
+      },
+      "size": [
+        1280,
+        720
+      ],
+      "films": {
+        "it": {
+          "duration": 39.1,
+          "video": "0.14/it/screen.mp4",
+          "poster": "0.14/it/screen.jpg",
+          "subtitles": "0.14/it/screen.vtt"
+        },
+        "de": {
+          "duration": 39.1,
+          "video": "0.14/de/screen.mp4",
+          "poster": "0.14/de/screen.jpg",
+          "subtitles": "0.14/de/screen.vtt"
+        },
+        "en": {
+          "duration": 39.1,
+          "video": "0.14/en/screen.mp4",
+          "poster": "0.14/en/screen.jpg",
+          "subtitles": "0.14/en/screen.vtt"
+        }
+      }
+    }
+  }
+}
